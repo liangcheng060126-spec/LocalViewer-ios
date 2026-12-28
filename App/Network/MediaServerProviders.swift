@@ -114,7 +114,8 @@ extension HTTPRemoteProvider {
         let total = (container[plex ? "totalSize" : "TotalRecordCount"] as? NSNumber)?.intValue ?? 0
         var next: URL?
         if !entries.isEmpty, start + entries.count < total {
-            parts?.queryItems = (parts?.queryItems ?? []).filter { $0.name != field } + [URLQueryItem(name: field, value: String(start + entries.count))]; next = parts?.url
+            let existing = parts?.queryItems ?? []
+            parts?.queryItems = existing.filter { $0.name != field } + [URLQueryItem(name: field, value: String(start + entries.count))]; next = parts?.url
         }
         return RemotePage(entries: entries, next: next)
     }
