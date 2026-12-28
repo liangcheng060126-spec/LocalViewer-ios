@@ -367,11 +367,12 @@ def main():
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
     require(target['settings']['base']['GENERATE_INFOPLIST_FILE'] == 'NO', 'Generated plist conflict')
     actions = parsed['.github/workflows/ios-unsigned-ipa.yml']
-    require(actions['on']['push']['branches'] == ['ios-custom'] and 'workflow_dispatch' in actions['on'], 'Workflow triggers')
+    require(actions['on']['push']['branches'] == ['main', 'ios-custom'] and 'workflow_dispatch' in actions['on'], 'Workflow triggers')
     require(actions['jobs']['ipa']['runs-on'] == 'macos-15', 'GitHub runner')
     require(parsed['codemagic.yaml']['workflows']['ios-unsigned-ipa']['environment']['xcode'] == '16.4', 'Codemagic Xcode')
     trigger = parsed['codemagic.yaml']['workflows']['ios-unsigned-ipa']['triggering']
-    require(trigger['events'] == ['push'] and trigger['branch_patterns'][0]['pattern'] == 'ios-custom', 'Codemagic explicit orphan branch push trigger')
+    patterns = [entry['pattern'] for entry in trigger['branch_patterns']]
+    require(trigger['events'] == ['push'] and patterns == ['main', 'ios-custom'], 'Codemagic explicit branch push triggers')
     require('Using runner default Xcode' not in text('.github/workflows/ios-unsigned-ipa.yml') and 'exit 1' in text('.github/workflows/ios-unsigned-ipa.yml'), 'Missing Xcode 16.4 fails explicitly')
     print('PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers')
 

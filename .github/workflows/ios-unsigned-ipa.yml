@@ -2,7 +2,7 @@ name: LocalViewer Reader unsigned IPA
 on:
   workflow_dispatch:
   push:
-    branches: [ios-custom]
+    branches: [main, ios-custom]
 permissions:
   contents: read
 concurrency:
