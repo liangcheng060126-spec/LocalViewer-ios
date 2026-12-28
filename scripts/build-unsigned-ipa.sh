@@ -25,7 +25,10 @@ xcodebuild -resolvePackageDependencies \
   -clonedSourcePackagesDirPath "$packages" \
   -onlyUsePackageVersionsFromResolvedFile
 python3 scripts/verify-smb-package.py "$packages" "$lock_dir/Package.resolved"
-xcodebuild -list -project LocalViewerReader.xcodeproj
+xcodebuild -list -project LocalViewerReader.xcodeproj \
+  -clonedSourcePackagesDirPath "$packages" \
+  -onlyUsePackageVersionsFromResolvedFile \
+  -disableAutomaticPackageResolution
 channel="${LV_BUILD_CHANNEL:-local}"
 [[ "$channel" == github || "$channel" == codemagic || "$channel" == local ]]
 xcodebuild \

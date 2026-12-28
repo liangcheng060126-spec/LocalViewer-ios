@@ -22,7 +22,8 @@ def pins(path):
 def main():
     packages, lock = map(Path, sys.argv[1:])
     expected = pins(ROOT / 'Config/Package.resolved')
-    assert pins(lock) == expected, 'SwiftPM pin drift'
+    actual = pins(lock)
+    assert actual == expected, f'SwiftPM pin drift: actual={actual} expected={expected}'
     candidates = [p for p in (packages / 'checkouts').iterdir() if p.name.lower() == 'amsmb2']
     assert len(candidates) == 1, 'AMSMB2 source checkout missing'
     source = candidates[0]
