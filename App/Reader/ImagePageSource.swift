@@ -10,10 +10,12 @@ protocol ReaderPageSource: AnyObject {
     func render(page: Int, target: CGSize) throws -> UIImage
     func textOffset(page: Int) -> Int?
     func page(forTextOffset offset: Int) -> Int
+    func metadata(page: Int) -> [String: String]
 }
 extension ReaderPageSource {
     func textOffset(page: Int) -> Int? { nil }
     func page(forTextOffset offset: Int) -> Int { 0 }
+    func metadata(page: Int) -> [String: String] { [:] }
 }
 
 final class ImagePageSource: ReaderPageSource {
@@ -28,12 +30,18 @@ final class ImagePageSource: ReaderPageSource {
         guard let type = UTType(filenameExtension: url.pathExtension) else { return false }
         return type.conforms(to: .image)
     }
-    init(url: URL) throws {
+    init(url: URL, sort: SortField = .name, descending: Bool = false) throws {
         if ["zip", "cbz"].contains(url.pathExtension.lowercased()) {
             let zip = try ZIPReader(url: url)
             archive = zip; files = []
             pages = zip.entries.filter { !$0.directory && $0.visible && Self.supported(URL(fileURLWithPath: $0.name)) }
-                .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+                .sorted { a, b in
+                    let order: ComparisonResult
+                    if sort == .size, a.size != b.size { order = a.size < b.size ? .orderedAscending : .orderedDescending }
+                    else if sort == .date, a.modified != b.modified { order = (a.modified ?? .distantPast) < (b.modified ?? .distantPast) ? .orderedAscending : .orderedDescending }
+                    else { order = NaturalSort.compare(a.name, b.name) }
+                    return order == (descending ? .orderedDescending : .orderedAscending)
+                }
             if let metadata = zip.entries.first(where: { $0.visible && ($0.name as NSString).lastPathComponent.lowercased() == "comicinfo.xml" }),
                let data = try? zip.data(for: metadata, limit: ComicInfoParser.maxBytes) { comic = ComicInfoParser.parse(data) }
             else { comic = nil }
@@ -52,7 +60,14 @@ final class ImagePageSource: ReaderPageSource {
                     if values.isRegularFile == true, file.lastPathComponent.lowercased() == "comicinfo.xml", metadata == nil || file.deletingLastPathComponent() == url { metadata = file }
                     guard found.count <= ZIPReader.maxEntries else { throw DocumentError.tooLarge }
                 }
-                files = found.sorted { $0.path.localizedStandardCompare($1.path) == .orderedAscending }
+                let records = try found.map { file in (file, try file.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey])) }
+                files = records.sorted { a, b in
+                    let order: ComparisonResult
+                    if sort == .size, a.1.fileSize != b.1.fileSize { order = (a.1.fileSize ?? 0) < (b.1.fileSize ?? 0) ? .orderedAscending : .orderedDescending }
+                    else if sort == .date, a.1.contentModificationDate != b.1.contentModificationDate { order = (a.1.contentModificationDate ?? .distantPast) < (b.1.contentModificationDate ?? .distantPast) ? .orderedAscending : .orderedDescending }
+                    else { order = NaturalSort.compare(a.0.path, b.0.path) }
+                    return order == (descending ? .orderedDescending : .orderedAscending)
+                }.map { $0.0 }
                 comic = metadata.flatMap { Self.readMetadata($0) }
             } else { files = Self.supported(url) ? [url] : []; comic = nil }
         }
@@ -104,14 +119,32 @@ final class ImagePageSource: ReaderPageSource {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else { throw DocumentError.corrupt }
         return UIImage(cgImage: image)
     }
+    func metadata(page: Int) -> [String: String] {
+        guard let source = try? imageSource(page: page) else { return [:] }
+        return ReaderMetadata.image(source, name: archive == nil ? files[page].lastPathComponent : pages[page].name)
+    }
 }
 
 enum PageSourceFactory {
-    static func open(url: URL, kind: ReaderKind, charset: TextCharset, width: CGFloat = 360, height: CGFloat = 640, font: Int = 24, line: Int = 150, isCancelled: @escaping () -> Bool = { false }) throws -> ReaderPageSource {
+    static func open(url: URL, kind: ReaderKind, charset: TextCharset, width: CGFloat = 360, height: CGFloat = 640, font: Int = 24, line: Int = 150, sort: SortField = .name, descending: Bool = false, epubImages: Bool = false, pdfPassword: String? = nil, textStyle: TextAppearance = TextAppearance(), isCancelled: @escaping () -> Bool = { false }) throws -> ReaderPageSource {
+        let ext = url.pathExtension.lowercased()
+        if ext == "epub" { return try EPUBPageSource(url: url, imagesOnly: epubImages, size: CGSize(width: width, height: height), font: font, line: line, style: textStyle, isCancelled: isCancelled) }
+        if ["tar", "cbt"].contains(ext) { return try TARPageSource(url: url, sort: sort, descending: descending) }
+        if ["html", "htm", "fb2", "md", "markdown"].contains(ext) {
+            let handle = try FileHandle(forReadingFrom: url); defer { try? handle.close() }
+            guard try handle.seekToEnd() <= UInt64(SafeXML.maxBytes) else { throw DocumentError.tooLarge }
+            try handle.seek(toOffset: 0)
+            let bytes = try handle.readToEnd() ?? Data()
+            let markup: MarkupDocument
+            if ["md", "markdown"].contains(ext) { markup = EbookMarkup.markdown(try TextDecoder.decode(bytes, preferred: charset).text) }
+            else { markup = try EbookMarkup.parse(SafeXML.parse(bytes), path: url.lastPathComponent) }
+            let chapters = try ChapterParser.parse(markup.text, isCancelled: isCancelled)
+            return try TextPageSource(text: chapters.text, chapters: chapters.chapters, spans: markup.spans, size: CGSize(width: width, height: height), font: font, line: line, style: textStyle, isCancelled: isCancelled)
+        }
         switch kind {
-        case .image: return try ImagePageSource(url: url)
-        case .pdf: return try PDFPageSource(url: url)
-        case .text: return try TextPageSource(url: url, charset: charset, size: CGSize(width: width, height: height), font: font, line: line, isCancelled: isCancelled)
+        case .image: return try ImagePageSource(url: url, sort: sort, descending: descending)
+        case .pdf: return try PDFPageSource(url: url, password: pdfPassword)
+        case .text: return try TextPageSource(url: url, charset: charset, size: CGSize(width: width, height: height), font: font, line: line, style: textStyle, isCancelled: isCancelled)
         }
     }
 }

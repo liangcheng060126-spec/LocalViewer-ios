@@ -10,6 +10,9 @@ final class RenderPipeline {
         let offsets: [Int]
         let anchors: [[TextLineAnchor]]
         let charset: TextCharset?
+        let epubImageMode: Bool?
+        let epubChapters: [EPUBChapterAnchor]
+        let epubHasImages: Bool
     }
     private let queue: OperationQueue = {
         let queue = OperationQueue(); queue.name = "LocalViewer.pages"; queue.maxConcurrentOperationCount = 1; queue.qualityOfService = .userInitiated; return queue
@@ -17,7 +20,7 @@ final class RenderPipeline {
     private var source: ReaderPageSource?
     private let cache = NSCache<NSString, UIImage>()
     init() { cache.totalCostLimit = 96 * 1024 * 1024 }
-    func load(url: URL, kind: ReaderKind, charset: TextCharset, size: CGSize, font: Int, line: Int, completion: @escaping (Result<Metadata, Error>) -> Void) {
+    func load(url: URL, kind: ReaderKind, charset: TextCharset, size: CGSize, font: Int, line: Int, sort: SortField = .name, descending: Bool = false, epubImages: Bool = false, pdfPassword: String? = nil, textStyle: TextAppearance = TextAppearance(), completion: @escaping (Result<Metadata, Error>) -> Void) {
         queue.cancelAllOperations()
         let operation = BlockOperation()
         operation.addExecutionBlock { [weak self, weak operation] in
@@ -25,11 +28,12 @@ final class RenderPipeline {
             let result: Result<Metadata, Error>
             do {
                 self.source = nil; self.cache.removeAllObjects()
-                let source = try PageSourceFactory.open(url: url, kind: kind, charset: charset, width: size.width, height: size.height, font: font, line: line, isCancelled: { [weak operation] in operation?.isCancelled == true })
+                let source = try PageSourceFactory.open(url: url, kind: kind, charset: charset, width: size.width, height: size.height, font: font, line: line, sort: sort, descending: descending, epubImages: epubImages, pdfPassword: pdfPassword, textStyle: textStyle, isCancelled: { [weak operation] in operation?.isCancelled == true })
                 guard !operation.isCancelled else { return }
                 self.source = source
-                result = .success(Metadata(count: source.pageCount, contents: source.contents, lineHeight: (source as? TextPageSource)?.lineHeight ?? 0,
-                                           offsets: kind == .text ? (0..<source.pageCount).map { source.textOffset(page: $0) ?? 0 } : [], anchors: (source as? TextPageSource)?.pages.map(\.anchors) ?? [], charset: (source as? TextPageSource)?.charset))
+                let text = (source as? TextPageSource) ?? (source as? EPUBPageSource)?.textSource
+                result = .success(Metadata(count: source.pageCount, contents: source.contents, lineHeight: text?.lineHeight ?? 0,
+                                           offsets: text != nil ? (0..<source.pageCount).map { source.textOffset(page: $0) ?? 0 } : [], anchors: text?.pages.map(\.anchors) ?? [], charset: text?.charset, epubImageMode: (source as? EPUBPageSource).map { $0.textSource == nil }, epubChapters: (source as? EPUBPageSource)?.chapterAnchors ?? [], epubHasImages: (source as? EPUBPageSource)?.document.imagePaths.isEmpty == false))
             } catch { result = .failure(error) }
             guard !operation.isCancelled else { return }
             DispatchQueue.main.async { if !operation.isCancelled { completion(result) } }
@@ -57,10 +61,13 @@ final class RenderPipeline {
         queue.cancelAllOperations()
         queue.addOperation { [weak self] in self?.source = nil; self?.cache.removeAllObjects() }
     }
+    func metadata(page: Int, completion: @escaping ([String: String]) -> Void) {
+        queue.addOperation { [weak self] in let values = self?.source?.metadata(page: page) ?? [:]; DispatchQueue.main.async { completion(values) } }
+    }
 }
 
 @MainActor final class ReaderSession: ObservableObject {
-    let book: Book
+    @Published private(set) var book: Book
     let preferences: ReaderPreferences
     let store: LibraryStore
     let pipeline = RenderPipeline()
@@ -72,6 +79,7 @@ final class RenderPipeline {
     @Published private(set) var contents: [ContentsEntry] = []
     @Published var layout: ReadingMode
     @Published var menuVisible = true
+    @Published private(set) var interactionGeneration = 0
     @Published var showContents = false
     @Published var showImageMenu = false
     @Published private(set) var generation = 0
@@ -94,21 +102,45 @@ final class RenderPipeline {
     var stopAction: (() -> Void)?
     private var saveTask: Task<Void, Never>?
     private var sourceURL: URL?
+    private let suppliedURL: URL?
+    private let accessLease: FilesLease?
+    private let saveToLibrary: Bool
+    private var pdfPassword: String?
+    @Published var imageSort: SortField = .name
+    @Published var imageDescending = false
+    @Published var epubImages = false
+    @Published private(set) var epubHasImages = false
+    private var epubChapters: [EPUBChapterAnchor] = []
     private var loadedFont = 24
     private var loadedLine = 150
+    private var loadedStyle = TextAppearance()
+    private var theme: ThemeColors?
     private var open = false
     private var loadGeneration = 0
     private var successfulSnapshot: (progress: ReadingProgress, count: Int, charset: TextCharset)
     private var failedPages = Set<Int>()
 
-    init(book: Book, store: LibraryStore, preferences: ReaderPreferences) {
+    init(book: Book, store: LibraryStore, preferences: ReaderPreferences, sourceURL: URL? = nil, lease: FilesLease? = nil, saveToLibrary: Bool = true) {
         self.book = book; self.store = store; self.preferences = preferences
+        suppliedURL = sourceURL; accessLease = lease; self.saveToLibrary = saveToLibrary
         page = book.progress.realPage; pageCount = book.pageCount; progress = book.progress
         layout = preferences.layout; charset = book.charset
         requestedCharset = book.charset
         successfulSnapshot = (book.progress, book.pageCount, book.charset)
+        imageSort = SortField.allCases[min(2, max(0, preferences.integer("reader_sort_" + book.id.uuidString)))]
+        imageDescending = preferences.bool("reader_descending_" + book.id.uuidString)
+        epubImages = preferences.bool("reader_epub_images_" + book.id.uuidString)
     }
     var horizontal: Bool { layout.horizontal || (layout == .webtoon && book.kind == .image && viewport.width > viewport.height && preferences.integer("pref_webtoon_landscape_mode") == 1) }
+    var textStyle: TextAppearance {
+        var style = preferences.textAppearance
+        style.background = theme?.background.hex; style.foreground = theme?.foreground.hex
+        if preferences.integer("reader_background") == 1 { style.background = 0; style.foreground = 0xFFFFFF }
+        if preferences.integer("reader_background") == 2 { style.background = 0xF5EDD4; style.foreground = 0x252525 }
+        return style
+    }
+    var readerBackground: UIColor { textStyle.background.map { UIColor(rgb: $0) } ?? .systemBackground }
+    func setTheme(_ colors: ThemeColors) { guard theme != colors else { return }; theme = colors; preferencesChanged() }
     var rtl: Bool { layout == .rightToLeft || (horizontal && continuous && preferences.bool("pref_webtoon_rtl")) }
     var continuous: Bool { layout.continuous }
     var autoMode: AutoTurnMode { preferences.autoMode(kind: book.kind, layout: layout) }
@@ -128,7 +160,8 @@ final class RenderPipeline {
     func begin() {
         guard !open else { return }; open = true
         Task {
-            let url = await store.sourceURL(book)
+            let url: URL
+            if let supplied = suppliedURL { url = supplied } else { url = await store.sourceURL(book) }
             guard open else { return }; sourceURL = url; reload()
         }
     }
@@ -140,14 +173,20 @@ final class RenderPipeline {
         let attemptedCharset = requested ?? requestedCharset
         requestedCharset = attemptedCharset
         loadedFont = preferences.integer("pref_ebook_font_size"); loadedLine = preferences.integer("pref_ebook_line_height")
-        pipeline.load(url: url, kind: book.kind, charset: attemptedCharset, size: viewport, font: loadedFont, line: loadedLine) { [weak self] result in
+        loadedStyle = textStyle
+        pipeline.load(url: url, kind: book.kind, charset: attemptedCharset, size: viewport, font: loadedFont, line: loadedLine, sort: imageSort, descending: imageDescending, epubImages: epubImages, pdfPassword: pdfPassword, textStyle: loadedStyle) { [weak self] result in
             guard let self = self, self.open, token == self.loadGeneration else { return }
             switch result {
             case .failure(let error): self.requestedCharset = self.charset; self.errorKey = Self.message(error)
             case .success(let metadata):
+                if let imageMode = metadata.epubImageMode { self.book.kind = imageMode ? .image : .text }
+                self.epubHasImages = metadata.epubHasImages; self.epubChapters = metadata.epubChapters
                 self.pageCount = metadata.count; self.contents = metadata.contents; self.lineHeight = metadata.lineHeight
                 self.chapterPages = metadata.contents.map(\.page)
                 self.offsets = metadata.offsets; self.anchors = metadata.anchors
+                if let id = self.progress.chapterID, let anchor = metadata.epubChapters.first(where: { $0.id == id }), !metadata.offsets.isEmpty {
+                    self.progress.characterOffset = anchor.offset + min(EPUBParser.maxTotalText, max(0, self.progress.chapterOffset ?? 0))
+                }
                 if let offset = self.progress.characterOffset, !metadata.offsets.isEmpty {
                     self.page = TextNavigation.page(for: offset, starts: metadata.offsets)
                     if self.continuous, metadata.anchors.indices.contains(self.page), offset > metadata.offsets[self.page] {
@@ -176,6 +215,8 @@ final class RenderPipeline {
         }
     }
     func clearError() { errorKey = nil }
+    func actionFailed() { errorKey = "error_save" }
+    func unlockPDF(_ password: String) { pdfPassword = password; reload() }
     func resized(_ size: CGSize) {
         guard size.width > 0, size.height > 0, abs(size.width - viewport.width) > 1 || abs(size.height - viewport.height) > 1 else { return }
         stopAction?(); viewport = size
@@ -184,7 +225,7 @@ final class RenderPipeline {
     }
     func preferencesChanged() {
         guard ready else { return }
-        if book.kind == .text && (loadedFont != preferences.integer("pref_ebook_font_size") || loadedLine != preferences.integer("pref_ebook_line_height")) { reload() }
+        if book.kind == .text && (loadedFont != preferences.integer("pref_ebook_font_size") || loadedLine != preferences.integer("pref_ebook_line_height") || loadedStyle != textStyle) { reload() }
         else { stopAction?(); invalidateCanvas() }
     }
     func selectLayout(_ mode: ReadingMode) {
@@ -215,7 +256,10 @@ final class RenderPipeline {
         if self.page != safe { self.page = safe }
         let chapter = chapterPages.first.map { $0 <= safe } == true ? TextNavigation.page(for: safe, starts: chapterPages) : nil
         let anchor = anchors.indices.contains(safe) ? (anchors[safe].last(where: { $0.fraction <= fraction })?.offset ?? offsets[safe]) : nil
-        let next = ReadingProgress(realPage: safe, chapterIndex: chapter, characterOffset: anchor, pageFraction: ReaderRules.clamp(fraction, 0, 1))
+        var next = ReadingProgress(realPage: safe, chapterIndex: chapter, characterOffset: anchor, pageFraction: ReaderRules.clamp(fraction, 0, 1))
+        if let epub = epubChapters.last(where: { book.kind == .text ? $0.offset <= (anchor ?? offsets[safe]) : $0.page <= safe }) {
+            next.chapterID = epub.id; next.chapterOffset = book.kind == .text ? max(0, (anchor ?? offsets[safe]) - epub.offset) : max(0, safe - epub.page)
+        }
         guard progress != next else { return }; progress = next
         successfulSnapshot = (next, pageCount, charset); scheduleSave()
     }
@@ -227,6 +271,7 @@ final class RenderPipeline {
         }
     }
     private func persist() async {
+        guard saveToLibrary else { return }
         let snapshot = successfulSnapshot
         do { try await store.saveProgress(id: book.id, progress: snapshot.progress, pageCount: snapshot.count, charset: snapshot.charset) }
         catch { errorKey = "error_save" }
@@ -234,12 +279,15 @@ final class RenderPipeline {
     func flush() { saveTask?.cancel(); saveTask = nil; Task { await persist() } }
     func end() {
         stopAction?(); flush(); open = false; loadGeneration += 1; invalidateCanvas(); pipeline.close()
+        pdfPassword = nil
         scrollAction = nil; pageAction = nil; jumpAction = nil; zoomAction = nil; zoomPanAction = nil; zoomScaleAction = nil; zoomTargetAction = nil; resetGestureAction = nil
     }
     @discardableResult func turn(_ direction: Int) -> Bool { pageAction?(direction) ?? false }
     @discardableResult func scroll(_ distance: Double) -> Bool { scrollAction?(distance) ?? false }
-    func jump(_ page: Int) { stopAction?(); jumpAction?(min(max(0, page), max(0, pageCount - 1)), 0) }
+    func jump(_ page: Int, userInitiated: Bool = true) { if userInitiated { noteInteraction() }; stopAction?(); jumpAction?(min(max(0, page), max(0, pageCount - 1)), 0) }
+    func noteInteraction() { interactionGeneration &+= 1 }
     func tap(at point: CGPoint) {
+        noteInteraction()
         let action = ReaderRules.tap(x: Double(point.x / max(1, viewport.width)), y: Double(point.y / max(1, viewport.height)), horizontal: horizontal, rtl: rtl)
         switch action {
         case .menu: menuVisible.toggle()
@@ -248,4 +296,18 @@ final class RenderPipeline {
         }
     }
     func openContents() { stopAction?(); showContents = true }
+    var isEPUB: Bool { book.sourceName.lowercased().hasSuffix(".epub") }
+    func selectImageSort(_ field: SortField, descending: Bool) {
+        guard imageSort != field || imageDescending != descending else { return }
+        imageSort = field; imageDescending = descending
+        preferences.set("reader_sort_" + book.id.uuidString, SortField.allCases.firstIndex(of: field) ?? 0)
+        preferences.set("reader_descending_" + book.id.uuidString, descending)
+        page = 0; progress = ReadingProgress(); reload()
+    }
+    func toggleEPUBMode() {
+        preferences.rememberProgress(progress, key: "epub_progress_\(epubImages)_" + book.id.uuidString)
+        epubImages.toggle(); preferences.set("reader_epub_images_" + book.id.uuidString, epubImages)
+        progress = preferences.readingProgress(key: "epub_progress_\(epubImages)_" + book.id.uuidString) ?? ReadingProgress()
+        page = progress.realPage; reload()
+    }
 }

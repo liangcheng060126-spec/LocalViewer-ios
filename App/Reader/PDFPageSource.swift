@@ -6,9 +6,9 @@ final class PDFPageSource: ReaderPageSource {
     private let document: PDFDocument
     let contents: [ContentsEntry]
     var pageCount: Int { document.pageCount }
-    init(url: URL) throws {
+    init(url: URL, password: String? = nil) throws {
         guard let document = PDFDocument(url: url) else { throw DocumentError.corrupt }
-        guard !document.isLocked else { throw DocumentError.encrypted }
+        if document.isLocked { guard let password = password, document.unlock(withPassword: password) else { throw DocumentError.encrypted } }
         guard document.pageCount > 0 else { throw DocumentError.empty }
         self.document = document
         var entries: [ContentsEntry] = []

@@ -30,6 +30,8 @@ xcodebuild \
   ONLY_ACTIVE_ARCH=NO \
   ARCHS=arm64 \
   LV_BUILD_CHANNEL="$channel" \
+  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
+  GCC_TREAT_WARNINGS_AS_ERRORS=YES \
   build
 app="$derived/Build/Products/Release-iphoneos/LocalViewerReader.app"
 plist="$app/Info.plist"
@@ -49,8 +51,8 @@ echo "$platform"
 echo "$platform" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { exit !(ok && !bad) }'
 version="$(read_plist CFBundleShortVersionString)"
 build="$(read_plist CFBundleVersion)"
-test "$version" = 1.0.0
-test "$build" = 1
+test "$version" = 1.1.0
+test "$build" = 2
 test ! -f "$app/embedded.mobileprovision"
 test ! -d "$app/_CodeSignature"
 test -f "$app/Assets.car"

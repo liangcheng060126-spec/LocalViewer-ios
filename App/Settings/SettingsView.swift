@@ -5,6 +5,7 @@ import Foundation
     @ObservedObject var preferences: ReaderPreferences
     var diagnostics: DiagnosticsService?
     var store: LibraryStore?
+    @Environment(\.themeTokens) private var theme
     var body: some View {
         Form {
             Section("gestures") {
@@ -27,15 +28,20 @@ import Foundation
                 Picker("pdf_landscape", selection: integer("pref_pdf_webtoon_landscape_mode")) { Text("vertical_continuous").tag(1); Text("dual_pages").tag(2) }
             }
             Section("text_settings") {
+                Picker("font_family", selection: integer("pref_ebook_font_family")) { Text("font_system").tag(0); Text("font_serif").tag(1); Text("font_monospace").tag(2) }
                 Stepper("\(NSLocalizedString("font_size", comment: "")): \(preferences.integer("pref_ebook_font_size"))", value: integer("pref_ebook_font_size"), in: 12...48)
                 Stepper("\(NSLocalizedString("line_height", comment: "")): \(preferences.integer("pref_ebook_line_height"))%", value: integer("pref_ebook_line_height"), in: 100...200, step: 10)
                 Picker("charset", selection: integer("pref_ebook_charset")) { ForEach(TextCharset.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0.rawValue) } }
+                Stepper("\(NSLocalizedString("paragraph_spacing", comment: "")): \(preferences.integer("pref_ebook_paragraph_spacing"))", value: integer("pref_ebook_paragraph_spacing"), in: 0...40, step: 2)
+                Stepper("\(NSLocalizedString("first_line_indent", comment: "")): \(preferences.integer("pref_ebook_first_indent"))", value: integer("pref_ebook_first_indent"), in: 0...4)
+                Stepper("\(NSLocalizedString("text_margin", comment: "")): \(preferences.integer("pref_ebook_margin"))", value: integer("pref_ebook_margin"), in: 4...64, step: 2)
+                Picker("text_alignment", selection: integer("pref_ebook_alignment")) { Text("alignment_natural").tag(0); Text("alignment_left").tag(1); Text("alignment_justified").tag(2); Text("alignment_center").tag(3) }
             }
             if let diagnostics = diagnostics, let store = store {
                 Section("diagnostics") { NavigationLink("diagnostics") { DiagnosticsView(service: diagnostics, store: store) } }
             }
-            Section("about") { Text("LocalViewer Reader 1.0.0 (1)"); Text("rules_baseline").font(.caption); Text("offline_notice").font(.caption) }
-        }.navigationTitle("settings")
+            Section("about") { Text("LocalViewer Reader 1.1.0 (2)"); Text("rules_baseline").font(.caption); Text("offline_notice").font(.caption) }
+        }.scrollContentBackground(.hidden).background(theme.background).navigationTitle("settings")
     }
     private func integer(_ key: String) -> Binding<Int> { Binding(get: { preferences.integer(key) }, set: { preferences.set(key, $0) }) }
     private func boolean(_ key: String) -> Binding<Bool> { Binding(get: { preferences.bool(key) }, set: { preferences.set(key, $0) }) }

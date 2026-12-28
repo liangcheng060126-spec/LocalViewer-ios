@@ -11,8 +11,8 @@ enum BuildChannel: String, Codable { case github, codemagic, local }
 enum DeviceClass: String, Codable { case iphone, ipad, other }
 struct DiagnosticReport: Encodable {
     let schemaVersion = 1
-    let appVersion = "1.0.0"
-    let build = 1
+    let appVersion = "1.1.0"
+    let build = 2
     let rulesVersion = "1.14.28.1"
     let buildChannel: BuildChannel
     let deviceClass: DeviceClass

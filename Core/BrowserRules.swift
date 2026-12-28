@@ -1,0 +1,120 @@
+import Foundation
+
+enum SortField: String, Codable, CaseIterable { case name, date, size; var label: String { "sort_" + rawValue } }
+enum CoverRatio: String, Codable, CaseIterable { case portrait, galleryPortrait, square, natural; var label: String { "ratio_" + rawValue } }
+enum SubtitleMode: String, Codable, CaseIterable { case info, filename, author, series; var label: String { "subtitle_" + rawValue } }
+enum BrowseMode: Int, Codable, CaseIterable { case gallery, media, video, folders, documents, automatic, music }
+struct FolderPreferences: Codable, Equatable {
+    var field: SortField = .name
+    var descending: [String: Bool] = [:]
+    var grid = true
+    var ratio: CoverRatio = .square
+    var subtitle: SubtitleMode = .info
+    var cellWidth = 100
+    var favoritesFirst = true
+    var mode: BrowseMode = .automatic
+    var reversed: Bool { descending[field.rawValue] ?? false }
+    static func key(source: UUID, directory: String) throws -> String { source.uuidString + ":" + (try ResourceLocation.normalized(directory)) }
+}
+enum NaturalSort {
+    static func compare(_ a: String, _ b: String) -> ComparisonResult {
+        a.compare(b, options: [.numeric, .caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+    }
+}
+enum BrowserRules {
+    static func accepts(_ kind: MediaKind, mode: BrowseMode) -> Bool {
+        if kind == .directory { return true }
+        switch mode {
+        case .automatic: return true
+        case .gallery: return [.gallery, .image, .archive].contains(kind)
+        case .media: return [.image, .gallery, .video, .audio].contains(kind)
+        case .video: return kind == .video
+        case .folders: return false
+        case .documents: return [.pdf, .text, .epub, .ebook].contains(kind)
+        case .music: return [.audio, .playlist].contains(kind)
+        }
+    }
+    static func sorted(_ items: [MediaItem], preferences: FolderPreferences, favorites: Set<ResourceID> = []) -> [MediaItem] {
+        items.sorted { a, b in
+            if preferences.favoritesFirst, favorites.contains(a.id) != favorites.contains(b.id) { return favorites.contains(a.id) }
+            let comparison: ComparisonResult
+            switch preferences.field {
+            case .name: comparison = NaturalSort.compare(a.title, b.title)
+            case .date: comparison = a.modified == b.modified ? .orderedSame : a.modified < b.modified ? .orderedAscending : .orderedDescending
+            case .size: comparison = a.size == b.size ? .orderedSame : a.size < b.size ? .orderedAscending : .orderedDescending
+            }
+            if comparison == .orderedSame {
+                let x = a.id.sourceID.uuidString + a.id.objectID, y = b.id.sourceID.uuidString + b.id.objectID
+                return x < y
+            }
+            return comparison == (preferences.reversed ? .orderedDescending : .orderedAscending)
+        }
+    }
+}
+enum HistoryCategory: Int, Codable, CaseIterable {
+    case standard = 0, ebooks = 1, all = 2, galleries = 3, videos = 4, music = 5, files = 6, opds = 7, servers = 8
+    var label: String { "history_category_\(rawValue)" }
+}
+struct HistoryEntry: Codable, Identifiable, Equatable {
+    var id: ResourceID
+    var date: Date
+    var directory: Bool
+}
+struct HistoryPolicy: Codable, Equatable {
+    var enabled = true
+    var recordDirectories = true
+    var recordSearches = true
+    var enabledMask = 0x1FE
+    var defaultMask = 504
+    var defaultCategory: HistoryCategory = .standard
+    func permits(_ item: MediaItem) -> Bool { enabled && (item.kind != .directory || recordDirectories) && enabledMask & (1 << HistoryRules.category(item).rawValue) != 0 }
+}
+enum HistoryRules {
+    static func category(_ item: MediaItem) -> HistoryCategory {
+        switch item.sourceKind {
+        case .opds: return .opds
+        case .plex, .emby, .jellyfin: return .servers
+        case .navidrome: return .music
+        default: break
+        }
+        switch item.kind {
+        case .gallery, .image, .archive: return .galleries
+        case .video: return .videos
+        case .audio, .playlist: return .music
+        case .text, .epub, .ebook, .pdf: return .ebooks
+        default: return .files
+        }
+    }
+    static func matches(_ item: MediaItem, category: HistoryCategory, mask: Int = 504) -> Bool {
+        guard !item.hidden, !item.trashed else { return false }
+        if category == .all { return true }
+        let actual = self.category(item)
+        return category == .standard ? mask & (1 << actual.rawValue) != 0 : actual == category
+    }
+}
+enum SearchRules {
+    static func matches(_ item: MediaItem, query: String) -> Bool {
+        let words = query.split(whereSeparator: { $0.isWhitespace }).prefix(32)
+        let haystack = [item.title, item.location.relativePath, item.book?.comic?.series ?? "", item.book?.comic?.writer ?? ""].joined(separator: " ")
+        return words.allSatisfy { haystack.range(of: String($0), options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+    }
+    static func remember(_ query: String, in values: [String], enabled: Bool) -> [String] {
+        let value = String(query.trimmingCharacters(in: .whitespacesAndNewlines).prefix(256))
+        guard enabled, !value.isEmpty else { return values }
+        return Array(([value] + values.filter { $0.caseInsensitiveCompare(value) != .orderedSame }).prefix(50))
+    }
+}
+enum SelectionAction: String, CaseIterable { case favorite, share, export, trash, restore, delete }
+enum SelectionRules {
+    static func permits(_ action: SelectionAction, item: MediaItem) -> Bool {
+        guard !item.hidden else { return false }
+        switch action {
+        case .favorite: return !item.trashed && item.capabilities.contains(.read)
+        case .share, .export: return !item.trashed && item.capabilities.contains(.download)
+        case .trash: return !item.trashed && item.sourceKind == .imported && item.capabilities.contains(.trash)
+        case .restore: return item.trashed && item.sourceKind == .imported && item.capabilities.contains(.restore)
+        case .delete: return item.trashed && item.sourceKind == .imported && item.capabilities.contains(.delete)
+        }
+    }
+    static func eligible(_ action: SelectionAction, items: [MediaItem]) -> [MediaItem] { items.filter { permits(action, item: $0) } }
+}

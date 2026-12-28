@@ -12,6 +12,7 @@ struct ZIPEntry: Equatable {
     let compressedSize: Int
     let size: Int
     let localOffset: UInt64
+    var modified: Date? = nil
     var directory: Bool { name.hasSuffix("/") }
     var visible: Bool { !name.split(separator: "/").contains { $0.hasPrefix(".") || $0 == "__MACOSX" } }
 }
@@ -77,7 +78,10 @@ final class ZIPReader {
                 guard n <= extraEnd - extra - 4 else { throw DocumentError.corrupt }
                 extra += 4 + n
             }
-            let entry = ZIPEntry(name: name, nameBytes: bytes, flags: flags, method: method, crc: directory.u32(cursor + 16), compressedSize: Int(compressed), size: Int(size), localOffset: offset)
+            var entry = ZIPEntry(name: name, nameBytes: bytes, flags: flags, method: method, crc: directory.u32(cursor + 16), compressedSize: Int(compressed), size: Int(size), localOffset: offset)
+            let date = directory.u16(cursor + 14), time = directory.u16(cursor + 12)
+            var calendar = Calendar(identifier: .gregorian); calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+            entry.modified = calendar.date(from: DateComponents(year: 1980 + Int(date >> 9), month: Int((date >> 5) & 15), day: Int(date & 31), hour: Int(time >> 11), minute: Int((time >> 5) & 63), second: Int(time & 31) * 2))
             // Validate every local header now, including entries that will never be rendered.
             _ = try dataStart(entry, handle: handle)
             entries.append(entry)

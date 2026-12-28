@@ -168,11 +168,11 @@ def check_swift(path):
         elif c in ')]}':
             require(stack and stack.pop() == {')': '(', ']': '[', '}': '{'}[c], f'{path.name}: bracket mismatch')
     require(not stack, f'{path.name}: unclosed brackets')
-    forbidden = [r'@Observable\b', r'\bimport SwiftData\b', r'\bContentUnavailableView\b', r'\bcontainerRelativeFrame\s*\(', r'\bscrollPosition\s*\(', r'\bsensoryFeedback\s*\(', r'\bMeshGradient\b', r'\bphaseAnimator\s*\(', r'\.onChange\([^\n]*\)\s*\{\s*\w+\s*,\s*\w+\s+in']
+    forbidden = [r'@Observable\b', r'#Preview\b', r'\.symbolEffect\b', r'\bimport SwiftData\b', r'\bContentUnavailableView\b', r'\bcontainerRelativeFrame\s*\(', r'\bscrollPosition\s*\(', r'\bsensoryFeedback\s*\(', r'\bMeshGradient\b', r'\bphaseAnimator\s*\(', r'\.onChange\([^\n]*\)\s*\{\s*\w+\s*,\s*\w+\s+in']
     for pattern in forbidden:
         require(not re.search(pattern, clean), f'{path.name}: post-iOS16 API {pattern}')
     require('URLSession' not in clean and 'NWConnection' not in clean and 'WKWebView' not in clean, path.name + ': Stage 0/1 network code')
-    if path.parent.name == 'Core':
+    if (ROOT / 'Core') in path.parents:
         require(not re.search(r'import\s+(UIKit|SwiftUI|PDFKit|ImageIO|CoreText|Combine)\b', clean), path.name + ': UI framework in core')
     if re.search(r'class\s+\w+\s*:\s*(?:UIKit\.)?UIGestureRecognizer\b', clean):
         require(re.search(r'^import UIKit\.UIGestureRecognizerSubclass\s*$', clean, re.M), path.name + ': missing recognizer subclass module')
@@ -337,6 +337,60 @@ def audit_regressions():
     print('PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)')
 
 
+def audit_milestone_one(settings, en, zh):
+    groups = {
+        'Core': 'MediaModels BrowserRules CatalogSnapshot ComicSeries EPUBParser EbookMarkup ProbeLatch SafeXML TARReader ThemeRules TextAppearance PaletteCatalog',
+        'App/Shell': 'AppShell AppRouter', 'App/Theme': 'ThemeStore',
+        'App/Browse': 'BrowseHome FilesAccess FileActions ArchiveBrowser',
+        'App/History': 'HistoryView', 'App/Library': 'MediaIndex MediaGrid LibraryHome',
+        'App/Reader': 'EPUBPageSource ReaderHUD ReaderMetadata', 'App/Settings': 'LocalSettings',
+        'Tests/ReaderCoreTests': 'MilestoneModelTests EPUBTests DiagnosticsConcurrencyTests TARTests'
+    }
+    for folder, names in groups.items():
+        for name in names.split(): require((ROOT / folder / (name + '.swift')).is_file(), 'M1 file ' + name)
+    project = text('project.yml')
+    require('packages:' not in project and 'dependencies:' not in project, 'M1 app has zero external dependencies')
+    report = text('Core/DiagnosticReport.swift')
+    require('let appVersion = "' + settings['MARKETING_VERSION'] + '"' in report and 'let build = ' + settings['CURRENT_PROJECT_VERSION'] in report, 'Diagnostic version matches project')
+    build = text('scripts/build-unsigned-ipa.sh')
+    require('test "$version" = ' + settings['MARKETING_VERSION'] in build and 'test "$build" = ' + settings['CURRENT_PROJECT_VERSION'] in build, 'IPA version matches project')
+    require('SWIFT_TREAT_WARNINGS_AS_ERRORS=YES' in build, 'Cloud Swift warnings are build failures')
+    shell = text('App/Shell/AppShell.swift')
+    for token in ['NavigationStack', 'NavigationSplitView', 'TabView', 'libraryPath', 'browsePath', 'historyPath', 'settingsPath', 'fullScreenCover']:
+        require(token in shell, 'M1 navigation ' + token)
+    require('case library, browse, history, settings' in text('App/Shell/AppRouter.swift'), 'Exact four-tab order')
+    require(en['library'] == 'Library' and zh['library'] == '图库' and zh['browse'] == '浏览' and zh['history'] == '历史', 'Exact navigation labels')
+    latch = text('Core/ProbeLatch.swift')
+    require('class ProbeLatch: @unchecked Sendable' in latch, 'Locked latch explicitly Sendable')
+    body = swift_body(latch, 'func finish(')
+    require(body.index('lock.lock()') < body.index('continuation = nil') < body.index('lock.unlock()') < body.index('resume(returning:'), 'Latch clears once and resumes outside lock')
+    files = text('App/Browse/FilesAccess.swift')
+    for token in ['bookmarkData', 'bookmarkDataIsStale', 'startAccessingSecurityScopedResource', 'stopAccessingSecurityScopedResource', 'isSymbolicLinkKey', 'Task.checkCancellation']:
+        require(token in files, 'Bookmark/scanning boundary ' + token)
+    rules = text('Core/BrowserRules.swift')
+    require('var defaultMask = 504' in rules and 'sourceKind == .imported' in rules, 'History mask and destructive ownership guard')
+    require('media-index-v1.json' in text('App/Library/MediaIndex.swift') and 'next.validated()' in text('App/Library/MediaIndex.swift'), 'Versioned validated atomic catalog')
+    for value in ['0x2F3E46', '0x354F52', '0x52796F', '0x84A98C', '0xCAD2C5', '0x1B232A', '0x2D4A53', '0x86B3C4', '0xD0E4EE', '0xF7FBFF']:
+        require(value in text('Core/PaletteCatalog.swift'), 'Exact Android shade ' + value)
+    require(re.findall(r'Palette\(id: (\d+),', text('Core/PaletteCatalog.swift')) == [str(i) for i in range(1, 70)], 'All 69 original palette IDs')
+    for i in range(1, 70): require('palette_' + str(i) in en and 'palette_' + str(i) in zh, 'Translated palette ' + str(i))
+    for token in ['META-INF/container.xml', 'manifest', 'spine', 'navpoint', 'encryption.xml', 'maxTotalText']:
+        require(token in text('Core/EPUBParser.swift'), 'EPUB parse/safety ' + token)
+    require('externalEntityResolvingPolicy = .never' in text('Core/SafeXML.swift'), 'Shared XML refuses external entities')
+    # Check literal UI keys, then enumerate dynamically generated key families.
+    pattern = r'\b(?:Text|Button|Label|Menu|Section|Picker|Toggle|NavigationLink|DisclosureGroup|LabeledContent|SecureField|TextField|NSLocalizedString)\(\s*"([A-Za-z][a-z0-9_-]*)"'
+    for path in (ROOT / 'App').rglob('*.swift'):
+        for key in re.findall(pattern, path.read_text(encoding='utf-8')):
+            require(key in en and key in zh, str(path.relative_to(ROOT)) + ': untranslated UI key ' + key)
+    for prefix, values in [('media_', 'directory gallery image archive pdf text epub ebook video audio playlist disc file'.split()), ('history_category_', range(9)), ('browse_mode_', range(7)), ('theme_', [-1, 0, 1]), ('source_', ['available', 'stale', 'revoked', 'offline']), ('sort_', ['name', 'date', 'size']), ('ratio_', ['portrait', 'galleryPortrait', 'square', 'natural']), ('subtitle_', ['info', 'filename', 'author', 'series'])]:
+        for value in values: require(prefix + str(value) in en, 'Dynamic UI key ' + prefix + str(value))
+    require('testTimeoutAndCompletionRaceResumesExactlyOnce' in text('Tests/ReaderCoreTests/DiagnosticsConcurrencyTests.swift'), 'Latch race regression')
+    info = plistlib.loads((ROOT / 'Config/Info.plist').read_bytes())
+    require({'org.idpf.epub-container', 'public.audio', 'public.movie', 'public.tar-archive', 'moe.tarsin.localviewer.cbt'} <= set(info['CFBundleDocumentTypes'][0]['LSItemContentTypes']), 'M1 actual document types registered')
+    require('Apple libcompression (arm64 macOS 15 / Xcode 16.4)' in text('Tests/ReaderCoreTests/ArchiveTests.swift'), 'Apple Compression compatibility assertion preserved')
+    print('PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates')
+
+
 def main():
     required = ['README.md', 'LICENSE', 'NOTICE', '.gitattributes', '.gitignore', 'project.yml', 'Package.swift', 'codemagic.yaml', '.github/workflows/ios-unsigned-ipa.yml', 'Config/Info.plist', 'Resources/PrivacyInfo.xcprivacy']
     groups = {
@@ -361,7 +415,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.0.0', 'CURRENT_PROJECT_VERSION': '1', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '2', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -408,7 +462,7 @@ def main():
         require(en[key] == a and zh[key] == b, 'Exact reader copy ' + key)
     print(f'PASS {len(en)} bilingual keys, placeholders and five exact reading labels')
 
-    swift_files = sorted(list((ROOT / 'Core').glob('*.swift')) + list((ROOT / 'App').rglob('*.swift')) + list((ROOT / 'Tests').rglob('*.swift')))
+    swift_files = sorted(list((ROOT / 'Core').rglob('*.swift')) + list((ROOT / 'App').rglob('*.swift')) + list((ROOT / 'Tests').rglob('*.swift')))
     sources = [check_swift(path) for path in swift_files]
     require(sum(source.count('@main') for source, _ in sources) == 1, 'Unique app entry')
     package = text('Package.swift')
@@ -424,6 +478,7 @@ def main():
     require('externalEntityResolvingPolicy = .never' in all_source and '<!DOCTYPE' in all_source, 'XML external entity boundary')
     print(f'PASS {len(swift_files)} Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards')
     audit_regressions()
+    audit_milestone_one(settings, en, zh)
 
     report = text('Core/DiagnosticReport.swift')
     expected = {'schema_version','app_version','build','rules_version','build_channel','device_class','system_version','is_physical_device','probes'}

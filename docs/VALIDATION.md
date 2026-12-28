@@ -1,5 +1,7 @@
 # 实施验证与首次编译关注点
 
+> 以下为 Stage 1 历史验证记录。当前 1.1.0 (2) M1 的功能、104 项 XCTest 登记、370 组双语资源及本轮 Windows 实测请以 `MILESTONE-1.md`、`m1-windows-verification.txt` 为准；本轮未执行 Swift／Xcode／真机验收。
+
 日期：2026-12-29。工作树 `E:/GPT/LocalViewer-ios-custom`，分支 `ios-custom`。设计契约为 `E:/GPT/LocalViewer-ios-design-spec-63a.md` 全部 16 节；本次完整通读并处理 `E:/GPT/LocalViewer-ios-second-audit-63a.md` 全部 P0/P1、P2 与 CI/资源章节。
 
 基线为独立 orphan 根提交 `f8e1e1b5a3e8f4d72401599008fc9d8e2e44ce68`。本次新增本地修复提交，保留该唯一根，不合入 Android 历史、不推送远端。提交 SHA 在交付回复中给出，避免文档引用自身提交。

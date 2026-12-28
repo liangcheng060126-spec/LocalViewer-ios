@@ -4,13 +4,15 @@ import UniformTypeIdentifiers
 
 @MainActor struct DocumentPicker: UIViewControllerRepresentable {
     var folder: Bool
+    var multiple = true
     var selected: ([URL]) -> Void
     func makeCoordinator() -> Coordinator { Coordinator(selected: selected) }
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
         let cbz = UTType(filenameExtension: "cbz") ?? UTType(importedAs: "moe.tarsin.localviewer.cbz", conformingTo: .zip)
-        let types: [UTType] = folder ? [.folder] : [.image, .pdf, .zip, .plainText, cbz]
+        let epub = UTType(filenameExtension: "epub") ?? UTType(importedAs: "org.idpf.epub-container", conformingTo: .data)
+        let types: [UTType] = folder ? [.folder] : [.image, .pdf, .zip, .plainText, .audio, .movie, .html, .data, epub, cbz]
         let picker = UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: false)
-        picker.allowsMultipleSelection = true; picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = multiple; picker.delegate = context.coordinator
         return picker
     }
     func updateUIViewController(_ controller: UIDocumentPickerViewController, context: Context) {}

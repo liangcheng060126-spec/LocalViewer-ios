@@ -1,47 +1,147 @@
 import Foundation
 import Combine
 
+struct ReaderPresentation: Identifiable {
+    var id: ResourceID { item.id }
+    let item: MediaItem
+    let book: Book
+    let url: URL
+    let lease: FilesLease?
+}
 @MainActor final class AppModel: ObservableObject {
     @Published private(set) var books: [Book] = []
+    @Published private(set) var catalog = CatalogSnapshot()
     @Published private(set) var busy = false
     @Published var errorKey: String?
+    @Published var selectedReader: ReaderPresentation?
+    var pendingReaderID: ResourceID?
+    @Published var preview: ReaderPresentation?
+    @Published var importing = false
+    @Published var importFolder = false
+    @Published var authorizing = false
+    var replacingSource: UUID?
     let preferences = ReaderPreferences()
     let diagnostics = DiagnosticsService()
+    let theme = ThemeStore()
+    let router = AppRouter()
+    let filesAccess = FilesAccess()
     private(set) var store: LibraryStore?
+    private(set) var index: MediaIndex?
     init() {
-        do { store = try LibraryStore() }
-        catch { errorKey = "error_library" }
-        Task { await refresh() }
+        do {
+            let library = try LibraryStore(); store = library
+            index = try MediaIndex(root: library.root)
+        } catch { errorKey = "error_library" }
+        Task {
+            if let store = store, let index = index { do { try await index.migrateHistory(await store.snapshot()) } catch { errorKey = "error_library" } }
+            await refresh(); await scanSources()
+        }
     }
+    var media: [MediaItem] {
+        var result = (try? LegacyLibraryMigration.items(books)) ?? []
+        result += catalog.externalItems
+        let saved = Dictionary(uniqueKeysWithValues: catalog.progress.map { ($0.id, $0.progress) })
+        return result.map { value in
+            var item = value
+            if let progress = saved[item.id], item.sourceKind != .imported { item.book?.progress = progress.reading; item.book?.pageCount = progress.pageCount }
+            return item
+        }
+    }
+    var favorites: Set<ResourceID> { Set(catalog.favorites) }
     func refresh() async {
         if let store = store { books = await store.snapshot() }
+        if let index = index { catalog = await index.snapshot(); await store?.setHistoryPolicy(catalog.historyPolicy) }
     }
-    func importURLs(_ urls: [URL]) {
-        guard !busy, let store = store else { return }; busy = true
-        let charset = TextCharset(rawValue: preferences.integer("pref_ebook_charset")) ?? .automatic
+    func execute(_ operation: @escaping @MainActor () async throws -> Void) {
+        guard !busy else { return }; busy = true
         Task {
             defer { busy = false }
-            for url in urls {
-                do { _ = try await store.importDocument(url, charset: charset) }
-                catch { errorKey = ReaderSession.message(error) }
-            }
+            do { try await operation() } catch { errorKey = ReaderSession.message(error) }
             await refresh()
         }
     }
-    func move(_ book: Book, trash: Bool) {
-        guard !busy, let store = store else { return }; busy = true
-        Task {
-            defer { busy = false }
-            do { try await store.move(book.id, toTrash: trash); await refresh() }
-            catch { errorKey = "error_library" }
+    func importURLs(_ urls: [URL]) {
+        guard let store = store else { return }
+        let charset = TextCharset(rawValue: preferences.integer("pref_ebook_charset")) ?? .automatic
+        execute { for url in urls { _ = try await store.importDocument(url, charset: charset) } }
+    }
+    func authorize(_ urls: [URL]) {
+        let replacement = replacingSource; replacingSource = nil
+        guard let index = index else { return }
+        execute {
+            for url in urls {
+                let source = try await self.filesAccess.authorize(url, replacing: replacement)
+                try await index.setSource(source, items: nil)
+                let (updated, items) = try await self.filesAccess.scan(source)
+                try await index.setSource(updated, items: items)
+            }
         }
     }
-    func delete(_ book: Book) {
-        guard !busy, let store = store else { return }; busy = true
+    func scanSources() async {
+        guard !busy, let index = index else { return }; busy = true
+        defer { busy = false }
+        for source in catalog.sources {
+            do { let (updated, items) = try await filesAccess.scan(source); try await index.setSource(updated, items: items) }
+            catch {
+                var failed = source
+                let cocoa = error as NSError
+                if case FilesAccessFailure.stale = error { failed.availability = .stale }
+                else { failed.availability = cocoa.domain == NSCocoaErrorDomain && cocoa.code == NSFileReadNoPermissionError ? .revoked : .offline }
+                do { try await index.setSource(failed, items: nil) } catch { errorKey = "error_library" }
+            }
+        }
+        await refresh()
+    }
+    func resolve(_ item: MediaItem) async throws -> (URL, FilesLease?) {
+        if item.sourceKind == .imported, let book = item.book, let store = store { return (await store.sourceURL(book), nil) }
+        guard let source = catalog.sources.first(where: { $0.id == item.id.sourceID }) else { throw DocumentError.unavailable }
+        let resolved = try await filesAccess.lease(source)
+        if resolved.source != source { try await index?.setSource(resolved.source, items: nil) }
+        return (try resolved.lease.resolve(item.location.relativePath), resolved.lease)
+    }
+    func open(_ item: MediaItem) {
+        guard !busy, !item.trashed else { return }
+        execute {
+            let (url, lease) = try await self.resolve(item)
+            try await self.index?.record(item)
+            let book = item.book ?? Book(id: UUID(), title: item.title, kind: .image, sourceName: url.lastPathComponent, fingerprint: item.id.objectID, pageCount: 0, imported: item.modified)
+            let presentation = ReaderPresentation(item: item, book: book, url: url, lease: lease)
+            if item.kind.readerKind != nil { self.selectedReader = presentation } else { self.preview = presentation }
+        }
+    }
+    func favorite(_ items: [MediaItem], value: Bool = true) {
+        guard let index = index else { return }
+        let valid = SelectionRules.eligible(.favorite, items: items).map(\.id)
+        execute { try await index.favorite(valid, value: value) }
+    }
+    func batch(_ action: SelectionAction, ids: Set<ResourceID>) {
+        guard let store = store else { return }
+        execute {
+            let current = self.media.filter { ids.contains($0.id) }
+            for item in SelectionRules.eligible(action, items: current) {
+                guard let book = item.book else { continue }
+                switch action {
+                case .trash: try await store.move(book.id, toTrash: true)
+                case .restore: try await store.move(book.id, toTrash: false)
+                case .delete: try await store.delete(book.id)
+                default: break
+                }
+            }
+        }
+    }
+    func move(_ book: Book, trash: Bool) { batch(trash ? .trash : .restore, ids: [.imported(book.id)]) }
+    func delete(_ book: Book) { batch(.delete, ids: [.imported(book.id)]) }
+    func rememberSearch(_ query: String) { guard let index = index else { return }; execute { try await index.search(query) } }
+    func saveFolder(_ key: String, preferences: FolderPreferences) { guard let index = index else { return }; execute { try await index.setFolder(key, preferences: preferences) } }
+    func policy(_ policy: HistoryPolicy) { guard let index = index else { return }; execute { try await index.setPolicy(policy) } }
+    func clearHistory(_ id: ResourceID? = nil) { guard let index = index else { return }; execute { try await index.clearHistory(id: id) } }
+    func clearSearches() { guard let index = index else { return }; execute { try await index.clearSearches() } }
+    func removeSource(_ id: UUID) { guard let index = index else { return }; execute { try await index.removeSource(id) } }
+    func didRead(_ presentation: ReaderPresentation, progress: ReadingProgress, count: Int) {
+        guard let index = index else { return }
         Task {
-            defer { busy = false }
-            do { try await store.delete(book.id); await refresh() }
-            catch { errorKey = "error_library" }
+            do { try await index.saveProgress(presentation.id, progress: MediaProgress(reading: progress, pageCount: count)) } catch { errorKey = "error_save" }
+            await refresh()
         }
     }
 }

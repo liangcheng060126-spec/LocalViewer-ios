@@ -1,0 +1,233 @@
+import SwiftUI
+import UIKit
+
+private struct ScrollAnchorsKey: PreferenceKey {
+    static var defaultValue: [ResourceID: CGFloat] = [:]
+    static func reduce(value: inout [ResourceID: CGFloat], nextValue: () -> [ResourceID: CGFloat]) { value.merge(nextValue(), uniquingKeysWith: { $1 }) }
+}
+private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; let size: Int64 }
+@MainActor struct MediaCover: View {
+    let item: MediaItem
+    let favorite: Bool
+    let ratio: CoverRatio
+    var model: AppModel?
+    @State private var image: UIImage?
+    @Environment(\.themeTokens) private var theme
+    private var aspect: CGFloat {
+        if ratio == .square { return 1 }
+        if ratio == .natural, let image = image { return min(3, max(0.33, image.size.width / max(1, image.size.height))) }
+        if ratio == .galleryPortrait && ![MediaKind.gallery, .archive].contains(item.kind) { return 1 }
+        return 1 / sqrt(2)
+    }
+    var body: some View {
+        ZStack(alignment: .topTrailing) {
+            ZStack {
+                theme.container
+                if let image = image { Image(uiImage: image).resizable().scaledToFit() }
+                else { Image(systemName: item.kind == .directory ? "folder" : item.kind == .audio ? "music.note" : item.kind == .video ? "film" : "book.closed").font(.largeTitle).foregroundColor(theme.accent) }
+            }.aspectRatio(aspect, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
+            if favorite { Image(systemName: "star.fill").foregroundColor(.yellow).padding(8).background(.ultraThinMaterial).clipShape(Circle()).padding(4).accessibilityLabel(Text("favorite")) }
+            VStack { Spacer(); HStack { Text(LocalizedStringKey(item.kind.label)); Spacer(); if let book = item.book, book.pageCount > 0 { Text("\(min(book.pageCount, book.progress.realPage + 1))/\(book.pageCount)") } }.font(.caption2).padding(6).background(.ultraThinMaterial) }.clipShape(RoundedRectangle(cornerRadius: 20))
+        }.task(id: CoverRequest(id: item.id, modified: item.modified, size: item.size)) {
+            image = nil
+            guard let id = item.book?.id else { return }
+            let loaded = await Task.detached(priority: .utility) { () -> UIImage? in
+                guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+                return UIImage(contentsOfFile: cache.appendingPathComponent("Covers").appendingPathComponent(id.uuidString + ".jpg").path)
+            }.value
+            if let loaded = loaded { if !Task.isCancelled { image = loaded } }
+            else if let model = model {
+                do {
+                    let (url, lease) = try await model.resolve(item)
+                    let data = try await CoverLoader.shared.load(url: url, id: id)
+                    withExtendedLifetime(lease) {}
+                    if !Task.isCancelled { image = UIImage(data: data) }
+                } catch { /* Keep the format icon; opening exposes a retryable source error. */ }
+            }
+        }
+    }
+}
+@MainActor struct MediaCollection: View {
+    @ObservedObject var model: AppModel
+    let items: [MediaItem]
+    let context: String
+    var librarySections = false
+    var trash = false
+    var searchItems: [MediaItem]?
+    @State private var query = ""
+    @State private var preferences = FolderPreferences()
+    @State private var selection = Set<ResourceID>()
+    @State private var selecting = false
+    @State private var confirmation: SelectionAction?
+    @State private var package: ExportPackage?
+    @State private var recentExpanded = false
+    @State private var favoritesExpanded = false
+    @State private var restoredAnchor = false
+    @Environment(\.themeTokens) private var theme
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    private var visible: [MediaItem] { BrowserRules.sorted((query.isEmpty ? items : searchItems ?? items).filter { SearchRules.matches($0, query: query) && BrowserRules.accepts($0.kind, mode: preferences.mode) }, preferences: preferences, favorites: model.favorites) }
+    private var selected: [MediaItem] { model.media.filter { selection.contains($0.id) } }
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 16) {
+                    if librarySections { libraryStrips }
+                    if visible.isEmpty { emptyState }
+                    if preferences.grid {
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(preferences.cellWidth)), spacing: sizeClass == .regular ? 16 : 12)], alignment: .leading, spacing: 12) {
+                            ForEach(visible) { item in cell(item, grid: true).id(item.id) }
+                        }
+                    } else {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: sizeClass == .regular ? 2 : 1), alignment: .leading, spacing: 12) {
+                            ForEach(visible) { item in cell(item, grid: false).id(item.id) }
+                        }
+                    }
+                }.padding(sizeClass == .regular ? 20 : 12)
+            }.coordinateSpace(name: context).background(theme.background)
+                .onPreferenceChange(ScrollAnchorsKey.self) { values in
+                    guard restoredAnchor else { return }
+                    if let nearest = values.filter({ $0.value >= -10 }).min(by: { a, b in a.value == b.value ? a.key.objectID < b.key.objectID : a.value < b.value }) { model.router.setAnchor(nearest.key, key: context) }
+                }
+                .onAppear {
+                    preferences = model.catalog.folders[context] ?? defaultPreferences
+                    restore(proxy)
+                }
+                .onChange(of: visible.count) { _ in restore(proxy) }
+        }
+        .searchable(text: $query, prompt: Text("search_local"))
+        .searchSuggestions { if query.isEmpty { ForEach(model.catalog.searches, id: \.self) { Text($0).searchCompletion($0) } } }
+        .onSubmit(of: .search) { model.rememberSearch(query) }
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) { displayMenu }
+            ToolbarItemGroup(placement: .navigationBarTrailing) {
+                Button(selecting ? "cancel" : "select") { selecting.toggle(); selection = [] }
+                if !trash { ImportMenu(model: model) }
+            }
+        }
+        .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
+        .sheet(item: $package) { ExportSheet(package: $0) }
+        .confirmationDialog("batch_confirm", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible) {
+            if let action = confirmation {
+                Button(LocalizedStringKey(action == .delete ? "delete_permanently" : "move_trash"), role: .destructive) { model.batch(action, ids: selection); selection = []; confirmation = nil }
+            }
+            Button("cancel", role: .cancel) { confirmation = nil }
+        }
+    }
+    private func restore(_ proxy: ScrollViewProxy) {
+        guard !restoredAnchor, !visible.isEmpty else { return }
+        restoredAnchor = true
+        if let anchor = model.router.anchor(context), visible.contains(where: { $0.id == anchor }) { DispatchQueue.main.async { proxy.scrollTo(anchor, anchor: .top) } }
+    }
+    private var defaultPreferences: FolderPreferences {
+        var result = FolderPreferences()
+        result.grid = model.preferences.bool("browser_grid")
+        result.ratio = CoverRatio.allCases[min(3, max(0, model.preferences.integer("browser_ratio")))]
+        result.cellWidth = min(200, max(50, model.preferences.integer("browser_cell_width")))
+        result.subtitle = SubtitleMode.allCases[min(3, max(0, model.preferences.integer("browser_subtitle")))]
+        if librarySections || context.hasPrefix("history:") { result.field = .date; result.descending["date"] = true }
+        return result
+    }
+    private func persist() { model.saveFolder(context, preferences: preferences) }
+    private var displayMenu: some View {
+        Menu {
+            Button(preferences.grid ? "display_list" : "display_grid") { preferences.grid.toggle(); persist() }
+            Picker("cover_ratio", selection: $preferences.ratio) { ForEach(CoverRatio.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) } }.onChange(of: preferences.ratio) { _ in persist() }
+            Picker("subtitle", selection: $preferences.subtitle) { ForEach(SubtitleMode.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) } }.onChange(of: preferences.subtitle) { _ in persist() }
+            ForEach(SortField.allCases, id: \.rawValue) { field in Button(LocalizedStringKey(field.label)) { preferences.field = field; persist() } }
+            Button(preferences.reversed ? "sort_ascending" : "sort_descending") { preferences.descending[preferences.field.rawValue] = !preferences.reversed; persist() }
+            Toggle("favorites_first", isOn: $preferences.favoritesFirst).onChange(of: preferences.favoritesFirst) { _ in persist() }
+            Picker("content_mode", selection: $preferences.mode) { ForEach(BrowseMode.allCases, id: \.rawValue) { Text(LocalizedStringKey("browse_mode_\($0.rawValue)")).tag($0) } }.onChange(of: preferences.mode) { _ in persist() }
+            Button("refresh") { Task { await model.scanSources() } }
+        } label: { Image(systemName: "line.3.horizontal.decrease.circle") }.accessibilityLabel(Text("display_options"))
+    }
+    @ViewBuilder private var libraryStrips: some View {
+        DisclosureGroup("recent_opened", isExpanded: $recentExpanded) { strip(recentItems) }
+        DisclosureGroup("favorites", isExpanded: $favoritesExpanded) { strip(items.filter { model.favorites.contains($0.id) }) }
+        let continuing = recentItems.filter { ($0.book?.progress.realPage ?? 0) > 0 }
+        if !continuing.isEmpty { DisclosureGroup("continue_reading") { strip(continuing) } }
+    }
+    private var recentItems: [MediaItem] {
+        let lookup = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        return Array(model.catalog.history.filter { !$0.directory }.sorted { $0.date > $1.date }.compactMap { lookup[$0.id] }.prefix(50))
+    }
+    private func strip(_ values: [MediaItem]) -> some View {
+        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 12) { ForEach(values) { item in Button { model.open(item) } label: { VStack { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: .square, model: model); Text(item.title).font(.caption).lineLimit(2) }.frame(width: 100) }.buttonStyle(.plain) } } }
+    }
+    private func subtitle(_ item: MediaItem) -> String {
+        switch preferences.subtitle {
+        case .filename: return (item.location.relativePath as NSString).lastPathComponent
+        case .author: return item.book?.comic?.writer ?? NSLocalizedString(item.kind.label, comment: "")
+        case .series: return [item.book?.comic?.series, item.book?.comic?.number].compactMap { $0 }.joined(separator: " · ")
+        case .info: return ByteCountFormatter.string(fromByteCount: item.size, countStyle: .file) + " · " + NSLocalizedString(item.kind.label, comment: "")
+        }
+    }
+    private func cell(_ item: MediaItem, grid: Bool) -> some View {
+        Button {
+            if selecting { toggle(item.id) }
+            else if item.kind == .directory { model.router.selected = .browse; model.router.browsePath.append(.folder(item.id.sourceID, item.location.relativePath)) }
+            else { model.open(item) }
+        } label: {
+            Group {
+                if grid {
+                    VStack(alignment: .leading, spacing: 6) { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: preferences.ratio, model: model); Text(item.title).font(.subheadline).lineLimit(item.book?.comic == nil ? 2 : 3); Text(subtitle(item)).font(.caption2).foregroundColor(.secondary).lineLimit(1) }
+                } else {
+                    HStack(spacing: 12) { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: .square, model: model).frame(width: 40, height: 40); VStack(alignment: .leading) { Text(item.title).lineLimit(2); Text(subtitle(item)).font(.caption).foregroundColor(.secondary) }; Spacer() }
+                }
+            }.overlay(alignment: .topLeading) { if selecting { Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle").font(.title2).padding(6).background(.regularMaterial).clipShape(Circle()) } }
+        }.buttonStyle(.plain)
+            .onLongPressGesture { selecting = true; selection.insert(item.id) }
+            .contextMenu {
+                Button(model.favorites.contains(item.id) ? "unfavorite" : "favorite") { model.favorite([item], value: !model.favorites.contains(item.id)) }.disabled(!SelectionRules.permits(.favorite, item: item))
+                Button("share") { export([item], save: false) }.disabled(!SelectionRules.permits(.share, item: item))
+                Button("save_as") { export([item], save: true) }.disabled(!SelectionRules.permits(.export, item: item))
+                if context.hasPrefix("history:") { Button("remove_history", role: .destructive) { model.clearHistory(item.id) } }
+                if item.kind == .archive { NavigationLink("browse_archive", value: AppRoute.archive(item.id)) }
+                if item.sourceKind == .files { NavigationLink("open_directory", value: AppRoute.folder(item.id.sourceID, item.kind == .directory || item.kind == .gallery ? item.location.relativePath : item.parent)) }
+                if trash { Button("restore") { model.batch(.restore, ids: [item.id]) }; Button("delete_permanently", role: .destructive) { selection = [item.id]; confirmation = .delete } }
+                else { Button("move_trash", role: .destructive) { selection = [item.id]; confirmation = .trash }.disabled(!SelectionRules.permits(.trash, item: item)) }
+            }
+            .background(GeometryReader { geometry in Color.clear.preference(key: ScrollAnchorsKey.self, value: [item.id: geometry.frame(in: .named(context)).minY]) })
+    }
+    private func toggle(_ id: ResourceID) { if selection.contains(id) { selection.remove(id) } else { selection.insert(id) } }
+    private var selectionBar: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text(String(format: NSLocalizedString("selected_count", comment: ""), selection.count))
+                Spacer(); Button("select_all") { selection = Set(visible.map(\.id)) }; Button("invert_selection") { selection = Set(visible.map(\.id)).subtracting(selection) }
+            }
+            HStack {
+                actionButton(.favorite, key: "favorite") { model.favorite(selected) }
+                actionButton(.export, key: "save_as") { export(selected, save: true) }
+                actionButton(.share, key: "share") { export(selected, save: false) }
+                if trash { actionButton(.restore, key: "restore") { model.batch(.restore, ids: selection) }; actionButton(.delete, key: "delete_permanently") { confirmation = .delete } }
+                else { actionButton(.trash, key: "move_trash") { confirmation = .trash } }
+            }.font(.caption)
+        }.padding(12).background(.regularMaterial).disabled(model.busy)
+    }
+    private func actionButton(_ action: SelectionAction, key: String, perform: @escaping () -> Void) -> some View {
+        let count = SelectionRules.eligible(action, items: selected).count
+        return Button(action: perform) { VStack { Text(LocalizedStringKey(key)); Text(String(format: NSLocalizedString("eligible_skipped", comment: ""), count, selected.count - count)).font(.caption2) } }.disabled(count == 0)
+    }
+    private func export(_ items: [MediaItem], save: Bool) {
+        let eligible = SelectionRules.eligible(save ? .export : .share, items: items)
+        model.execute {
+            var urls: [URL] = [], leases: [FilesLease] = []
+            for item in eligible { let (url, lease) = try await model.resolve(item); urls.append(url); if let lease = lease { leases.append(lease) } }
+            package = try await FileActions.shared.prepare(urls, save: save)
+            withExtendedLifetime(leases) {}
+        }
+    }
+    private var emptyState: some View {
+        VStack(alignment: .leading, spacing: 16) { Text("library_empty").foregroundColor(.secondary); if !trash && query.isEmpty { Button("import_files") { model.importFolder = false; model.importing = true }; Button("authorize_folder") { model.authorizing = true } } }.padding(.vertical, 24)
+    }
+}
+@MainActor struct ImportMenu: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        Menu {
+            Button("import_files") { model.importFolder = false; model.importing = true }
+            Button("import_folder") { model.importFolder = true; model.importing = true }
+            Button("authorize_folder") { model.authorizing = true }
+        } label: { Image(systemName: "plus") }.disabled(model.busy || model.store == nil).accessibilityLabel(Text("import_files"))
+    }
+}

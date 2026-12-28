@@ -3,15 +3,7 @@ import UIKit
 import PDFKit
 import Combine
 
-private final class ProbeLatch {
-    private let lock = NSLock()
-    private var continuation: CheckedContinuation<ProbeStatus, Never>?
-    init(_ continuation: CheckedContinuation<ProbeStatus, Never>) { self.continuation = continuation }
-    func finish(_ status: ProbeStatus) {
-        lock.lock(); let next = continuation; continuation = nil; lock.unlock()
-        next?.resume(returning: status)
-    }
-}
+// ProbeLatch lives in Core so the exact timeout/completion race is unit tested.
 
 @MainActor final class DiagnosticsService: ObservableObject {
     @Published private(set) var report: DiagnosticReport?

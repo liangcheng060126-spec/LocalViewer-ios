@@ -37,11 +37,12 @@ enum LibraryJournal {
         try FileManager.default.removeItem(at: journal)
         return operation.next
     }
-    static func saveProgress(id: UUID, progress: ReadingProgress, pageCount: Int, charset: TextCharset, books: [Book], root: URL) throws -> [Book] {
+    static func saveProgress(id: UUID, progress: ReadingProgress, pageCount: Int, charset: TextCharset, books: [Book], root: URL, recordHistory: Bool = true) throws -> [Book] {
         var next = try recoverPending(root: root) ?? LibraryIndex.validated(books)
         guard let index = next.firstIndex(where: { $0.id == id }) else { return next }
         next[index].progress = progress; next[index].pageCount = pageCount
-        next[index].lastRead = Date(); next[index].charset = charset
+        if recordHistory { next[index].lastRead = Date() }
+        next[index].charset = charset
         next = try LibraryIndex.validated(next)
         try writeIndex(next, root: root)
         return next

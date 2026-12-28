@@ -2,6 +2,13 @@ LocalViewer Reader for iOS
 Native Swift implementation; Android reading-rule baseline 1.14.28.1.
 GPL-3.0; see LICENSE.
 
+The 69 numbered palette values and theme-role mapping are ported from the
+authorized local Android LocalViewer 1.14.28.1 source (ColorPalettes.kt,
+Theme.kt and SolarizedColors.kt). Original numbering and palette names are
+retained. This is source code/data included under this project's GPL-3.0,
+not a third-party runtime package. Apple system frameworks supply all M1
+runtime functionality.
+
 TXT heading detection vocabulary adapted from txtautotoc:
 https://github.com/cchenhen/txtautotoc
 

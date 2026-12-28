@@ -5,6 +5,8 @@ struct ReadingProgress: Codable, Equatable {
     var chapterIndex: Int?
     var characterOffset: Int?
     var pageFraction = 0.0
+    var chapterID: String?
+    var chapterOffset: Int?
 }
 struct Book: Codable, Identifiable, Equatable {
     var id: UUID
@@ -20,6 +22,10 @@ struct Book: Codable, Identifiable, Equatable {
     var charset: TextCharset = .automatic
     var detectedWideCover: Bool?
     var comic: ComicMetadata?
+    // Optional additions preserve synthesized decoding of every Stage 1 record.
+    var mediaKind: MediaKind?
+    var byteCount: Int64?
+    var modified: Date?
 }
 struct ContentsEntry: Identifiable, Equatable {
     var id: Int

@@ -1,0 +1,135 @@
+import SwiftUI
+
+@MainActor struct LocalSettingsRoot: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        List {
+            NavigationLink("settings_general", value: AppRoute.settings("general"))
+            NavigationLink("settings_sources", value: AppRoute.settings("sources"))
+            NavigationLink("settings_privacy", value: AppRoute.settings("privacy"))
+            NavigationLink("settings_downloads", value: AppRoute.settings("downloads"))
+            NavigationLink("settings_advanced", value: AppRoute.settings("advanced"))
+            NavigationLink("about", value: AppRoute.settings("about"))
+        }.scrollContentBackground(.hidden).navigationTitle("settings")
+    }
+}
+@MainActor struct LocalSettingsPage: View {
+    @ObservedObject var model: AppModel
+    let section: String
+    var body: some View {
+        Group {
+            switch section {
+            case "general": GeneralSettings(model: model, preferences: model.preferences)
+            case "sources": SourceSettings(model: model)
+            case "privacy": PrivacySettings(model: model)
+            case "downloads": DownloadSettings(model: model)
+            case "advanced": StorageSettings(model: model)
+            case "appearance": ThemePicker(theme: model.theme)
+            case "reader": SettingsView(preferences: model.preferences, diagnostics: nil, store: nil)
+            case "filters": ReaderFilters(preferences: model.preferences)
+            case "series": List(ComicSeries.grouped(model.media)) { series in NavigationLink(value: AppRoute.series(series.id)) { VStack(alignment: .leading) { Text(series.title); Text(series.writer ?? "").font(.caption); Text(String(format: NSLocalizedString("series_chapter_count", comment: ""), series.chapters.count)).font(.caption) } } }.navigationTitle("comic_series")
+            case "about": AboutSettings()
+            default: Text("error_unavailable")
+            }
+        }
+    }
+}
+@MainActor private struct GeneralSettings: View {
+    @ObservedObject var model: AppModel
+    @ObservedObject var preferences: ReaderPreferences
+    var body: some View {
+        Form {
+            Section("appearance") { NavigationLink("appearance", value: AppRoute.settings("appearance")); Toggle("navigation_persistent", isOn: bool("navigation_persistent")); Toggle("library_reselect_music", isOn: bool("library_reselect_music")) }
+            Section("browse_grid") {
+                Toggle("display_grid", isOn: bool("browser_grid"))
+                Stepper("\(NSLocalizedString("grid_width", comment: "")): \(preferences.integer("browser_cell_width"))", value: int("browser_cell_width"), in: 50...200, step: 10)
+                Picker("cover_ratio", selection: int("browser_ratio")) { ForEach(Array(CoverRatio.allCases.enumerated()), id: \.offset) { index, ratio in Text(LocalizedStringKey(ratio.label)).tag(index) } }
+                Picker("subtitle", selection: int("browser_subtitle")) { ForEach(Array(SubtitleMode.allCases.enumerated()), id: \.offset) { index, mode in Text(LocalizedStringKey(mode.label)).tag(index) } }
+                Button("reset_folder_overrides") { guard let index = model.index else { return }; model.execute { try await index.resetFolders() } }
+            }
+            Section("reader_settings") { NavigationLink("reader_settings", value: AppRoute.settings("reader")); NavigationLink("reader_filters", value: AppRoute.settings("filters")) }
+            Section("trash") { NavigationLink("trash", value: AppRoute.trash) }
+        }.scrollContentBackground(.hidden).navigationTitle("settings_general")
+    }
+    private func bool(_ key: String) -> Binding<Bool> { Binding(get: { preferences.bool(key) }, set: { preferences.set(key, $0) }) }
+    private func int(_ key: String) -> Binding<Int> { Binding(get: { preferences.integer(key) }, set: { preferences.set(key, $0) }) }
+}
+@MainActor private struct SourceSettings: View {
+    @ObservedObject var model: AppModel
+    @State private var removing: UUID?
+    var body: some View {
+        List {
+            Section("folders") {
+                ForEach(model.catalog.sources) { source in
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(source.name)
+                        Text(LocalizedStringKey("source_" + source.availability.rawValue)).font(.caption).foregroundColor(.secondary)
+                        Toggle("source_library_role", isOn: Binding(get: { source.libraryRole }, set: { value in var next = source; next.libraryRole = value; guard let index = model.index else { return }; model.execute { try await index.setSource(next, items: nil) } }))
+                        HStack { Button("reauthorize") { model.replacingSource = source.id; model.authorizing = true }; Spacer(); Button("remove_source", role: .destructive) { removing = source.id } }.buttonStyle(.borderless)
+                    }.padding(.vertical, 4)
+                }
+                Button("authorize_folder") { model.authorizing = true }
+            }
+            Button("refresh") { Task { await model.scanSources() } }
+        }.scrollContentBackground(.hidden).navigationTitle("settings_sources")
+            .confirmationDialog("remove_source_confirm", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+                Button("remove_source", role: .destructive) { if let id = removing { model.removeSource(id) }; removing = nil }; Button("cancel", role: .cancel) {}
+            }
+    }
+}
+@MainActor private struct PrivacySettings: View {
+    @ObservedObject var model: AppModel
+    @State private var clearing = false
+    var body: some View {
+        Form {
+            Section("history") {
+                Toggle("history_record", isOn: Binding(get: { model.catalog.historyPolicy.enabled }, set: { value in var policy = model.catalog.historyPolicy; policy.enabled = value; model.policy(policy) }))
+                Toggle("history_directories", isOn: Binding(get: { model.catalog.historyPolicy.recordDirectories }, set: { value in var policy = model.catalog.historyPolicy; policy.recordDirectories = value; model.policy(policy) }))
+                Toggle("search_history_record", isOn: Binding(get: { model.catalog.historyPolicy.recordSearches }, set: { value in var policy = model.catalog.historyPolicy; policy.recordSearches = value; model.policy(policy) }))
+                Picker("history_default_filter", selection: Binding(get: { model.catalog.historyPolicy.defaultCategory }, set: { value in var policy = model.catalog.historyPolicy; policy.defaultCategory = value; model.policy(policy) })) {
+                    ForEach(HistoryCategory.allCases.filter { ![HistoryCategory.opds, .servers].contains($0) }, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) }
+                }
+                ForEach([HistoryCategory.galleries, .videos, .music, .ebooks, .files], id: \.rawValue) { category in
+                    Toggle(LocalizedStringKey(category.label), isOn: Binding(get: { model.catalog.historyPolicy.enabledMask & (1 << category.rawValue) != 0 }, set: { enabled in var policy = model.catalog.historyPolicy; if enabled { policy.enabledMask |= 1 << category.rawValue } else { policy.enabledMask &= ~(1 << category.rawValue) }; model.policy(policy) }))
+                }
+                DisclosureGroup("history_default_mask") {
+                    ForEach([HistoryCategory.galleries, .videos, .music, .ebooks, .files], id: \.rawValue) { category in Toggle(LocalizedStringKey(category.label), isOn: Binding(get: { model.catalog.historyPolicy.defaultMask & (1 << category.rawValue) != 0 }, set: { enabled in var policy = model.catalog.historyPolicy; if enabled { policy.defaultMask |= 1 << category.rawValue } else { policy.defaultMask &= ~(1 << category.rawValue) }; model.policy(policy) })) }
+                }
+            }
+            Section("history_cleanup") { Button("clear_history", role: .destructive) { clearing = true }; Button("clear_search_history", role: .destructive) { model.clearSearches() } }
+        }.scrollContentBackground(.hidden).navigationTitle("settings_privacy")
+            .confirmationDialog("clear_history_confirm", isPresented: $clearing, titleVisibility: .visible) { Button("clear_history", role: .destructive) { model.clearHistory() }; Button("cancel", role: .cancel) {} }
+    }
+}
+@MainActor private struct DownloadSettings: View {
+    @ObservedObject var model: AppModel
+    var body: some View {
+        Form {
+            Section("local_export") { Text("local_export_help"); NavigationLink("browse", value: AppRoute.folder(ResourceID.importedSource, "")); Button("import_files") { model.importFolder = false; model.importing = true } }
+        }.scrollContentBackground(.hidden).navigationTitle("settings_downloads")
+    }
+}
+@MainActor private struct StorageSettings: View {
+    @ObservedObject var model: AppModel
+    @State private var bytes: Int64 = 0
+    @State private var deleting = false
+    var body: some View {
+        Form {
+            Section("storage") {
+                LabeledContent("storage_used", value: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
+                Text(String(format: NSLocalizedString("indexed_count", comment: ""), model.media.count))
+                NavigationLink("trash", value: AppRoute.trash)
+                Button("empty_trash", role: .destructive) { deleting = true }.disabled(!model.books.contains(where: \.trashed))
+                Button("clear_cover_cache") { model.execute { try await model.store?.clearCoverCache() } }
+                Button("refresh") { Task { await model.scanSources(); bytes = await model.store?.storageBytes() ?? 0 } }
+            }
+            if let store = model.store { Section("diagnostics") { NavigationLink("diagnostics") { DiagnosticsView(service: model.diagnostics, store: store) } } }
+        }.scrollContentBackground(.hidden).navigationTitle("settings_advanced").task { bytes = await model.store?.storageBytes() ?? 0 }
+            .confirmationDialog("delete_confirm", isPresented: $deleting, titleVisibility: .visible) { Button("empty_trash", role: .destructive) { model.batch(.delete, ids: Set(model.media.filter(\.trashed).map(\.id))) }; Button("cancel", role: .cancel) {} }
+    }
+}
+private struct AboutSettings: View {
+    var body: some View {
+        Form { Section("about") { LabeledContent("version", value: "1.1.0 (2)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice") } }.scrollContentBackground(.hidden).navigationTitle("about")
+    }
+}

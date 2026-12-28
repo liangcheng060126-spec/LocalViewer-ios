@@ -1,6 +1,8 @@
 # LocalViewer Reader — iOS 原生分支
 
-独立 SwiftUI / UIKit 本地阅读器，Stage 0 + Stage 1 实现，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.0.0 (1)`。
+独立 SwiftUI / UIKit 本地阅读器，已在 Stage 1 基础上实现全功能对齐蓝图的 **Milestone 1**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.1.0 (2)`。本地静态检查通过；本次变更的 macOS XCTest、Xcode 与真机结果待云端验收。
+
+M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独立导航和浏览窗口恢复；69 个原编号调色板、Colorful Dark、AMOLED 与系统配色；长期 Files 文件夹授权和本地分类索引；网格／列表、目录独立排序、多选、收藏、分享／另存、回收站；分类历史和搜索记录；安全 EPUB 正文／图像双路径及 ComicInfo 系列；缩略图 HUD、排版、亮度／色温／灰度、常亮、幻灯片和当前页导出。完整实施与验收范围见 [M1 交付记录](docs/MILESTONE-1.md)。
 
 本分支是与 Android 历史无父提交关系的 `ios-custom` 根分支。Android 工作树、其他分支和 ADB 设备不参与构建或运行。
 
@@ -11,8 +13,8 @@
 - 固定 XcodeGen 2.44.1；官方包 SHA-256：`a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73`。
 - Windows：`python scripts/verify-ios.py`；Git Bash 分别执行 `bash -n scripts/install-xcodegen.sh` 和 `bash -n scripts/build-unsigned-ipa.sh`。
 - macOS：`swift test`，然后 `bash scripts/build-unsigned-ipa.sh`。脚本也会先运行静态检查及核心测试。
-- GitHub Actions 仅在 `ios-custom` push 或手动 dispatch 时构建；默认分支尚未注册此工作流时，首次使用由 push 入口触发。Codemagic 可手动选取本分支，两者调用同一打包脚本。
-- 产物：`build/ios-artifacts/LocalViewerReader-1.0.0-1-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、无签名/描述文件，以及可执行文件、图标与双语资源。
+- GitHub Actions 和 Codemagic 在 `main`／`ios-custom` push 时构建，GitHub 另支持手动 dispatch；两者调用同一打包脚本。
+- 产物：`build/ios-artifacts/LocalViewerReader-1.1.0-2-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、无签名/描述文件，以及可执行文件、图标与双语资源，并将 Swift/C 编译警告视为构建失败。
 
 Windows 结构检查不能替代 Swift 类型检查、macOS `swift test`、Xcode 编译和 iPhone 验收。本次不自动推送远端。未签名 IPA 需通过有效签名方式安装。
 
@@ -46,4 +48,4 @@ ComicInfo.xml 限制 1…524,288 字节、深度≤32，拒绝 DTD/实体声明�
 
 文件职责见 `docs/FILE-MANIFEST.md`，验证与重点风险见 `docs/VALIDATION.md`。SwiftPM 测试覆盖速度曲线、方向锁、点击/双击、播放积分、双页、编码、目录、XML、ZIP 与白名单。首次云构建应先确认 `swift test`，再审查 Xcode SDK/Swift 类型结果。真机需覆盖 D01–D20：导入、极速连点、长按方向锁、浮条、捏合/长按缩放、横屏/RTL/独页封面、目录边缘手势、字符锚点、锁屏/来电、回收站和长时间高速播放。
 
-Stage 2 网络来源与音视频、Stage 3 媒体服务器不在此版本范围。许可证 GPL-3.0；章节词汇来源的 MIT 声明保留在 NOTICE。
+M2 网络来源与传输、M3 完整音视频播放器及兼容解码、M4 加密备份与高级格式不在本版本范围。音视频已能导入、索引、搜索、收藏与导出，打开使用系统 Quick Look。许可证 GPL-3.0；章节词汇来源的 MIT 声明保留在 NOTICE。

@@ -6,6 +6,7 @@ actor LibraryStore {
     let root: URL
     let covers: URL
     private var books: [Book] = []
+    private var historyPolicy = HistoryPolicy()
     private let manager = FileManager.default
     init() throws {
         let fm = FileManager.default
@@ -23,6 +24,7 @@ actor LibraryStore {
         try LibraryJournal.writeIndex(books, root: root)
     }
     func snapshot() -> [Book] { books }
+    func setHistoryPolicy(_ policy: HistoryPolicy) { historyPolicy = policy }
     func sourceURL(_ book: Book) -> URL {
         root.appendingPathComponent(book.trashed ? "Trash" : "Library").appendingPathComponent(book.id.uuidString).appendingPathComponent("source").appendingPathComponent(book.sourceName)
     }
@@ -67,27 +69,36 @@ actor LibraryStore {
         try Self.validateImportTree(local)
         let values = try local.resourceValues(forKeys: [.isDirectoryKey])
         let ext = local.pathExtension.lowercased()
-        let kind: ReaderKind = values.isDirectory == true ? .image : ext == "pdf" ? .pdf : ext == "txt" ? .text : .image
-        let pageSource = try PageSourceFactory.open(url: local, kind: kind, charset: charset)
+        let mediaKind = values.isDirectory == true ? MediaKind.gallery : MediaKind.classify(name)
+        var kind: ReaderKind = mediaKind.readerKind ?? .image
+        if ext == "epub", let document = try? EPUBParser.parse(ZIPReader(url: local)), !document.hasBodyText { kind = .image }
+        let pageSource: ReaderPageSource?
+        do { pageSource = mediaKind.readerKind == nil ? nil : try PageSourceFactory.open(url: local, kind: kind, charset: charset) }
+        catch DocumentError.encrypted where mediaKind == .pdf { pageSource = nil }
         let fingerprint = try Self.fingerprint(local)
         if let existing = books.first(where: { $0.fingerprint == fingerprint && !$0.trashed }) { return existing }
         var book = Book(id: id, title: external.deletingPathExtension().lastPathComponent, kind: kind, sourceName: name,
-                        fingerprint: fingerprint, pageCount: pageSource.pageCount, imported: Date())
+                        fingerprint: fingerprint, pageCount: pageSource?.pageCount ?? 0, imported: Date())
         book.charset = charset
+        book.mediaKind = mediaKind
+        let fileValues = try local.resourceValues(forKeys: [.fileSizeKey, .contentModificationDateKey])
+        book.byteCount = Int64(fileValues.fileSize ?? 0); book.modified = fileValues.contentModificationDate
         if let image = pageSource as? ImagePageSource {
             book.comic = image.comic
             if let title = image.comic?.title { book.title = title }
         }
-        book.detectedWideCover = pageSource.aspectRatio(page: 0) > 1
+        if let epub = pageSource as? EPUBPageSource, let title = epub.document.title, !title.isEmpty { book.title = title }
+        if let tar = pageSource as? TARPageSource { book.comic = tar.comic }
+        book.detectedWideCover = (pageSource?.aspectRatio(page: 0) ?? 0.7) > 1
         try LibraryJournal.write(book, to: stage.appendingPathComponent("metadata.json"))
         // Rendering here is serialized with library operations; no detached mutation of the source.
-        try await ThumbnailService(root: covers).create(id: id, source: pageSource)
+        if let pageSource = pageSource { try await ThumbnailService(root: covers).create(id: id, source: pageSource) }
         try recoverPending()
         try transact(Operation(kind: .importing, id: id, next: books + [book]))
         committed = true
         return book
     }
-    private static func validateImportTree(_ url: URL) throws {
+    static func validateImportTree(_ url: URL) throws {
         let fm = FileManager.default
         let keys: Set<URLResourceKey> = [.isSymbolicLinkKey, .isRegularFileKey, .isDirectoryKey, .fileSizeKey]
         let first = try url.resourceValues(forKeys: keys)
@@ -141,11 +152,21 @@ actor LibraryStore {
         // Commit recovered state to actor memory before a later progress write
         // can fail. Otherwise a removed journal could leave stale actor state.
         try recoverPending()
-        books = try LibraryJournal.saveProgress(id: id, progress: progress, pageCount: pageCount, charset: charset, books: books, root: root)
+        let item = try LegacyLibraryMigration.items(books.filter { $0.id == id }).first
+        books = try LibraryJournal.saveProgress(id: id, progress: progress, pageCount: pageCount, charset: charset, books: books, root: root, recordHistory: item.map { historyPolicy.permits($0) } ?? false)
     }
     func validateIndex() -> Bool {
         guard let bytes = try? Data(contentsOf: root.appendingPathComponent("library.json")), let decoded = try? JSONDecoder().decode([Book].self, from: bytes) else { return false }
         guard let validated = try? LibraryIndex.validated(decoded) else { return false }
         return validated == books && !manager.fileExists(atPath: root.appendingPathComponent("operations.json").path)
+    }
+    func storageBytes() -> Int64 {
+        guard let iterator = manager.enumerator(at: root, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey]) else { return 0 }
+        var total: Int64 = 0
+        for case let url as URL in iterator { if let values = try? url.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]), values.isRegularFile == true { total += Int64(values.fileSize ?? 0) } }
+        return total
+    }
+    func clearCoverCache() throws {
+        for url in try manager.contentsOfDirectory(at: covers, includingPropertiesForKeys: nil) where url.pathExtension == "jpg" { try manager.removeItem(at: url) }
     }
 }

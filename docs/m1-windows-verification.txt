@@ -1,0 +1,32 @@
+LocalViewer Reader M1 1.1.0 (2) Windows verification, 2026-12-29
+Branch ios-custom; baseline a9a257de204b6c5ce95093e842ee4147424d7b36
+Swift/Xcode/XCTest/device execution: not available or not run locally.
+Command: python scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 370 bilingual keys, placeholders and five exact reading labels
+PASS 71 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 96 files; 104 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 15238 checks; structural verification only, macOS swift test / xcodebuild still required
+Command: python -S scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 370 bilingual keys, placeholders and five exact reading labels
+PASS 71 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 96 files; 104 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 15235 checks; structural verification only, macOS swift test / xcodebuild still required
+PASS bash -n scripts/build-unsigned-ipa.sh
+PASS bash -n scripts/install-xcodegen.sh
+Swift grammar parse: 71 files, 0 errors; not SDK type checking
+PASS git diff --cached --check
+PASS original 32 XCTest source files unchanged, including Apple libcompression assertion

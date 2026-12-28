@@ -63,6 +63,8 @@ import UIKit
     }
     func refresh() {
         guard isViewLoaded, generation != session.generation || (session.ready && visibleSpread.pageCount != session.pageCount) else { return }
+        let background = session.readerBackground
+        view.backgroundColor = background; collection.backgroundColor = background
         generation = session.generation
         pendingRestore = true
         if !driver.active { gestures?.reset() }
@@ -106,6 +108,7 @@ import UIKit
         let token = generation
         let target = CGSize(width: min(4096, max(1, view.bounds.width * UIScreen.main.scale)), height: min(4096, max(1, view.bounds.height * UIScreen.main.scale)))
         cell.configure(pages: pages, gap: session.preferences.bool("pref_dual_page_gap") ? 8 : 0)
+        cell.setBackground(view.backgroundColor ?? .systemBackground)
         gestures?.coordinate(cell.zoom.panGestureRecognizer)
         let binding = cell.binding
         cell.onRetry = { [weak self, weak cell] in
@@ -158,7 +161,7 @@ import UIKit
         return CGSize(width: max(1, size.width), height: min(32000, max(1, size.width / max(0.05, ratio))))
     }
     func scrollViewDidScroll(_ scrollView: UIScrollView) { captureProgress() }
-    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { if driver.active { driver.stop() } }
+    func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { session.noteInteraction(); if driver.active { driver.stop() } }
     func captureProgress() {
         guard !pendingRestore, session.ready, session.canvasReady, generation == session.generation, visibleSpread.count > 0 else { return }
         let viewport = CGRect(origin: collection.contentOffset, size: collection.bounds.size)
@@ -243,6 +246,10 @@ import UIKit
 }
 
 @MainActor final class ReaderPageCell: UICollectionViewCell, UIScrollViewDelegate {
+    func setBackground(_ color: UIColor) {
+        backgroundColor = color; contentView.backgroundColor = color
+        for image in images { image.backgroundColor = color }
+    }
     let zoom = UIScrollView()
     private let stack = UIStackView()
     private var images: [UIImageView] = []

@@ -6,7 +6,7 @@ import UIKit
     @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
-            LibraryView(model: model)
+            AppShell(model: model)
                 .onOpenURL { model.importURLs([$0]) }
                 .task { if let store = model.store { model.diagnostics.scheduleAutomatic(store: store) } }
                 .onChange(of: scenePhase) { phase in
