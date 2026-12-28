@@ -11,11 +11,15 @@ settings:
     SWIFT_STRICT_CONCURRENCY: minimal
     IPHONEOS_DEPLOYMENT_TARGET: "16.0"
     MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    CURRENT_PROJECT_VERSION: "3"
     TARGETED_DEVICE_FAMILY: "1,2"
     SUPPORTS_MACCATALYST: NO
     ENABLE_BITCODE: NO
     LV_BUILD_CHANNEL: local
+packages:
+  AMSMB2:
+    url: https://github.com/amosavian/AMSMB2.git
+    revision: 1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0
 targets:
   LocalViewerReader:
     type: application
@@ -25,6 +29,12 @@ targets:
       - path: App
       - path: Core
       - path: Resources
+    dependencies:
+      - package: AMSMB2
+        product: AMSMB2
+        embed: true
+      - sdk: Security.framework
+      - sdk: Network.framework
     settings:
       base:
         PRODUCT_NAME: LocalViewerReader

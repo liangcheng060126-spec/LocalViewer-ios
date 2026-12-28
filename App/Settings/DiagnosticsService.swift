@@ -42,7 +42,7 @@ import Combine
             var statuses: [Probe: ProbeStatus] = [:]
             for probe in Probe.allCases {
                 if Task.isCancelled { return nil }
-                if probe == .realDeviceGestures { statuses[probe] = .untested; continue }
+                if probe == .realDeviceGestures || probe == .smbRuntime { statuses[probe] = .untested; continue }
                 if Date().timeIntervalSince(start) > 5 { statuses[probe] = .timeout; continue }
                 let budget = min(1.2, max(0, 5 - Date().timeIntervalSince(start)))
                 statuses[probe] = await Self.timed(probe, store: store, budget: budget)
@@ -112,7 +112,15 @@ import Combine
                 let json = try report.json()
                 guard let object = try JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any] else { return false }
                 return Set(object.keys) == Set(DiagnosticReport.CodingKeys.allCases.map(\.rawValue)) && !["secret.pdf", "https://", "192.168.1.1", "token", "password", "UDID", "stack"].contains(where: { json.contains($0) })
-            case .libraryIndex, .realDeviceGestures: return false
+            case .networkPolicy:
+                let a = URL(string: "https://primary.invalid/")!, b = URL(string: "https://alternate.invalid/")!
+                let redirected = try NetworkPolicy.redirect(from: a, to: b, headers: ["Authorization": "probe"], allowHTTP: false, hops: 0)
+                return redirected.1.isEmpty && !NetworkPolicy.sameOrigin(a, b)
+            case .networkParsers:
+                let data = Data("<feed xmlns=\"http://www.w3.org/2005/Atom\"><entry><id>probe</id><title>probe</title><link type=\"application/epub+zip\" rel=\"http://opds-spec.org/acquisition\" href=\"book.epub\"/></entry></feed>".utf8)
+                return try OPDSParser.parse(data, base: URL(string: "https://probe.invalid/")!).entries.first?.kind == .epub
+            case .transferRules: return try TransferRules.applying(.pause, to: .running) == .paused && TransferRules.applying(.resume, to: .paused) == .queued
+            case .libraryIndex, .realDeviceGestures, .smbRuntime: return false
             }
         } catch { return false }
     }

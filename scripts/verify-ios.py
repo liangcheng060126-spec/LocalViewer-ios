@@ -171,7 +171,10 @@ def check_swift(path):
     forbidden = [r'@Observable\b', r'#Preview\b', r'\.symbolEffect\b', r'\bimport SwiftData\b', r'\bContentUnavailableView\b', r'\bcontainerRelativeFrame\s*\(', r'\bscrollPosition\s*\(', r'\bsensoryFeedback\s*\(', r'\bMeshGradient\b', r'\bphaseAnimator\s*\(', r'\.onChange\([^\n]*\)\s*\{\s*\w+\s*,\s*\w+\s+in']
     for pattern in forbidden:
         require(not re.search(pattern, clean), f'{path.name}: post-iOS16 API {pattern}')
-    require('URLSession' not in clean and 'NWConnection' not in clean and 'WKWebView' not in clean, path.name + ': Stage 0/1 network code')
+    network_directories = [ROOT / 'App' / name for name in ['Network', 'Sources', 'Transfers']]
+    network_allowed = any(folder in path.parents for folder in network_directories)
+    require(network_allowed or ('URLSession' not in clean and 'NWConnection' not in clean and 'NWBrowser' not in clean), path.name + ': network outside dedicated adapters')
+    require('WKWebView' not in clean, path.name + ': embedded web runtime')
     if (ROOT / 'Core') in path.parents:
         require(not re.search(r'import\s+(UIKit|SwiftUI|PDFKit|ImageIO|CoreText|Combine)\b', clean), path.name + ': UI framework in core')
     if re.search(r'class\s+\w+\s*:\s*(?:UIKit\.)?UIGestureRecognizer\b', clean):
@@ -349,7 +352,7 @@ def audit_milestone_one(settings, en, zh):
     for folder, names in groups.items():
         for name in names.split(): require((ROOT / folder / (name + '.swift')).is_file(), 'M1 file ' + name)
     project = text('project.yml')
-    require('packages:' not in project and 'dependencies:' not in project, 'M1 app has zero external dependencies')
+    require('AMSMB2' in project and 'VLCKit' not in project, 'M2 adds only the approved SMB app dependency')
     report = text('Core/DiagnosticReport.swift')
     require('let appVersion = "' + settings['MARKETING_VERSION'] + '"' in report and 'let build = ' + settings['CURRENT_PROJECT_VERSION'] in report, 'Diagnostic version matches project')
     build = text('scripts/build-unsigned-ipa.sh')
@@ -391,6 +394,51 @@ def audit_milestone_one(settings, en, zh):
     print('PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates')
 
 
+def audit_milestone_two(project, en, zh):
+    require(project['packages'] == {'AMSMB2': {'url': 'https://github.com/amosavian/AMSMB2.git', 'revision': '1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0'}}, 'Exact AMSMB2 4.0.3 source pin')
+    dependencies = project['targets']['LocalViewerReader']['dependencies']
+    require(dependencies[0] == {'package': 'AMSMB2', 'product': 'AMSMB2', 'embed': 'true'}, 'App embeds dynamic SMB product')
+    require({value['sdk'] for value in dependencies[1:]} == {'Security.framework', 'Network.framework'}, 'Native security / discovery frameworks')
+    pins = json.loads(text('Config/Package.resolved'))['pins']
+    require({pin['identity']: pin['state']['revision'] for pin in pins} == {'amsmb2': '1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0', 'swift-atomics': 'cd142fd2f64be2100422d658e7411e39489da985'}, 'All direct/transitive package pins')
+    credentials = text('App/Sources/CredentialStore.swift')
+    for marker in ['kSecClassGenericPassword', 'kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly', 'id.uuidString + ":" + field.rawValue', 'SecItemCopyMatching', 'SecItemUpdate', 'SecItemDelete']:
+        require(marker in credentials, 'Keychain boundary ' + marker)
+    require('struct SourceCredentials: Codable' not in credentials, 'Credential values cannot be JSON encoded')
+    config = text('Core/NetworkPolicy.swift').split('struct NetworkSource', 1)[1].split('struct AlternateApproval', 1)[0]
+    require(not re.search(r'var\s+(password|token|username)\b', config), 'Persisted source has no credential fields')
+    transport = text('App/Network/HTTPTransport.swift')
+    for marker in ['URLSessionConfiguration.ephemeral', 'httpCookieStorage = nil', 'urlCredentialStorage = nil', 'urlCache = nil', 'NSURLAuthenticationMethodHTTPDigest', 'NSURLAuthenticationMethodHTTPBasic', 'authenticationScope', 'cancelAuthenticationChallenge', 'NetworkPolicy.redirect', 'session.bytes', 'session.upload', 'Task.checkCancellation']:
+        require(marker in transport, 'HTTP boundary ' + marker)
+    require('performDefaultHandling' in transport and 'serverTrust' not in transport, 'System TLS trust only')
+    policy = text('Core/NetworkPolicy.swift')
+    for marker in ['hops < 8', 'sourceID == source.id', 'accountReference == source.accountReference', 'revision == source.revision', 'serverID == observedID', 'secretQuery', 'insecureTransport', 'catalogReadOnly']:
+        require(marker in policy, 'Route / approval / write policy ' + marker)
+    smb = text('App/Network/SMBProvider.swift')
+    for marker in ['import AMSMB2', 'actor SMBProvider', 'connectShare(name: share, encrypted:', 'listShares()', 'contentsOfDirectory(atPath:', 'attributesOfItem(atPath:', 'client.contents(atPath:', 'client.uploadItem(at:', 'client.disconnectShare()', 'withTaskCancellationHandler', 'isSymbolicLinkKey']:
+        require(marker in smb, 'Real SMB adapter ' + marker)
+    require('JSONEncoder' not in smb and '.encode(' not in smb, 'SMB manager never serialized')
+    queue = text('App/Transfers/TransferCenter.swift')
+    for marker in ['TransferRules.applying', 'TransferRules.mayStart', 'tasks[id]?.cancel()', 'await task.value', 'provider.read', 'provider.upload', 'store.importDocument', 'workspace.register', 'stat.validator', 'source.revision']:
+        require(marker in queue, 'Queue integration ' + marker)
+    require('SecureTransferRecord' in queue and 'field: .transferQueue' in queue, 'Credential-bearing queue descriptors persist only in Keychain')
+    require('LibraryJournal.write' not in text('App/Transfers/SecureTransferJournal.swift'), 'No credential-bearing transfer descriptor on disk')
+    for probe in ['network_policy', 'network_parsers', 'transfer_rules', 'smb_runtime']:
+        require('probe_' + probe in en and 'probe_' + probe in zh, 'Localized offline network probe ' + probe)
+    build = text('scripts/build-unsigned-ipa.sh')
+    for marker in ['-resolvePackageDependencies', '-onlyUsePackageVersionsFromResolvedFile', 'verify-smb-package.py', 'audit-embedded-frameworks.py', 'Frameworks/AMSMB2.framework', 'otool -L', '-warnings-as-errors']:
+        require(marker in build, 'Pinned-source and embedded-dylib build guard ' + marker)
+    for name in ['NetworkPolicyTests', 'NetworkParserTests', 'TransferAndRangeTests']:
+        require((ROOT / 'Tests/ReaderCoreTests' / (name + '.swift')).is_file(), 'M2 XCTest group ' + name)
+    for failure in 'invalidAddress insecureTransport authentication permission readOnly identityMismatch approvalRequired offline tls notFound conflict rangeUnsupported changed malformed tooLarge cancelled server'.split():
+        require('network_error_' + failure in en and 'network_error_' + failure in zh, 'Redacted error localization ' + failure)
+    for kind in 'webDAV smb opds plex emby jellyfin navidrome'.split():
+        require('network_kind_' + kind in en and 'network_kind_' + kind in zh, 'Protocol localization ' + kind)
+    for state in 'queued running paused failed completed cancelled'.split():
+        require('transfer_state_' + state in en and 'transfer_state_' + state in zh, 'Queue localization ' + state)
+    print('PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates')
+
+
 def main():
     required = ['README.md', 'LICENSE', 'NOTICE', '.gitattributes', '.gitignore', 'project.yml', 'Package.swift', 'codemagic.yaml', '.github/workflows/ios-unsigned-ipa.yml', 'Config/Info.plist', 'Resources/PrivacyInfo.xcprivacy']
     groups = {
@@ -415,7 +463,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '2', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '3', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -437,7 +485,12 @@ def main():
     require(info['LVReaderRulesVersion'] == '1.14.28.1', 'Rules baseline')
     require(info['CFBundleIdentifier'] == '$(PRODUCT_BUNDLE_IDENTIFIER)', 'Info bundle ID')
     require('moe.tarsin.localviewer.cbz' in info['CFBundleDocumentTypes'][0]['LSItemContentTypes'], 'CBZ registration')
-    require(not any('UsageDescription' in key for key in info), 'Unexpected permission prompt')
+    require({key for key in info if 'UsageDescription' in key} == {'NSLocalNetworkUsageDescription'}, 'Explicit local-network permission whitelist')
+    require(info['NSBonjourServices'] == ['_smb._tcp'], 'Real SMB Bonjour discovery declaration')
+    require(info['NSAppTransportSecurity'] == {'NSAllowsLocalNetworking': True}, 'ATS local-only exception; no arbitrary loads')
+    for language in ['en', 'zh-Hans']:
+        permission = strings(f'Resources/{language}.lproj/InfoPlist.strings')
+        require(set(permission) == {'NSLocalNetworkUsageDescription'} and bool(permission['NSLocalNetworkUsageDescription']), 'Localized permission copy')
     privacy = plistlib.loads((ROOT / 'Resources/PrivacyInfo.xcprivacy').read_bytes())
     require(privacy['NSPrivacyCollectedDataTypes'] == [] and privacy['NSPrivacyTracking'] is False, 'Privacy declaration')
     for path in (ROOT / 'Resources').rglob('*.json'): json.loads(path.read_text(encoding='utf-8'))
@@ -479,6 +532,7 @@ def main():
     print(f'PASS {len(swift_files)} Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards')
     audit_regressions()
     audit_milestone_one(settings, en, zh)
+    audit_milestone_two(project, en, zh)
 
     report = text('Core/DiagnosticReport.swift')
     expected = {'schema_version','app_version','build','rules_version','build_channel','device_class','system_version','is_physical_device','probes'}

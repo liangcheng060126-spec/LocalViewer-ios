@@ -17,6 +17,9 @@ workflows:
       xcode: "16.4"
       vars:
         LV_BUILD_CHANNEL: codemagic
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/build/DerivedData/SourcePackages
     scripts:
       - name: Verify, swift test and build
         script: |
@@ -27,3 +30,4 @@ workflows:
     artifacts:
       - build/ios-artifacts/*.ipa
       - build/ios-artifacts/SHA256SUMS.txt
+      - build/ios-artifacts/embedded-frameworks.json

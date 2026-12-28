@@ -5,6 +5,7 @@ import SwiftUI
     var body: some View {
         List {
             Section("storage") { NavigationLink("app_library", value: AppRoute.folder(ResourceID.importedSource, "")); NavigationLink("trash", value: AppRoute.trash) }
+            Section("network_sources") { NavigationLink("network_sources") { NetworkSourceManager(workspace: model.network) }; NavigationLink("network_transfers") { TransferPanel(workspace: model.network, center: model.network.transfers) } }
             Section("folders") {
                 ForEach(model.catalog.sources) { source in
                     NavigationLink(value: AppRoute.folder(source.id, "")) { VStack(alignment: .leading) { Text(source.name); Text(LocalizedStringKey("source_" + source.availability.rawValue)).font(.caption).foregroundColor(source.availability == .available ? .secondary : .orange) } }

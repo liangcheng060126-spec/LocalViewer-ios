@@ -1,3 +1,5 @@
+> 当前 M2 为 **1.1.0 (3)**。本轮结构检查、WSL Swift 核心测试、依赖核实和待云端/真机范围见 [MILESTONE-2.md](MILESTONE-2.md)。下文保留 Stage 1 历史记录。
+
 # 实施验证与首次编译关注点
 
 > 以下为 Stage 1 历史验证记录。当前 1.1.0 (2) M1 的功能、104 项 XCTest 登记、370 组双语资源及本轮 Windows 实测请以 `MILESTONE-1.md`、`m1-windows-verification.txt` 为准；本轮未执行 Swift／Xcode／真机验收。

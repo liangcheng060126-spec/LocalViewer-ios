@@ -56,10 +56,10 @@ final class DocumentTests: XCTestCase {
             guard let encoding = charset.encoding, let bytes = "中文測試".data(using: encoding) else {
                 #if canImport(Darwin)
                 XCTFail("Darwin baseline must support legacy Chinese encodings")
+                continue
                 #else
                 throw XCTSkip("Host Foundation does not provide legacy Chinese encodings")
                 #endif
-                continue
             }
             XCTAssertEqual(try TextDecoder.decode(bytes, preferred: charset).text, "中文測試")
         }

@@ -25,9 +25,11 @@ struct ReaderPresentation: Identifiable {
     let theme = ThemeStore()
     let router = AppRouter()
     let filesAccess = FilesAccess()
+    let network = NetworkWorkspace()
     private(set) var store: LibraryStore?
     private(set) var index: MediaIndex?
     init() {
+        network.model = self
         do {
             let library = try LibraryStore(); store = library
             index = try MediaIndex(root: library.root)
@@ -40,6 +42,8 @@ struct ReaderPresentation: Identifiable {
     var media: [MediaItem] {
         var result = (try? LegacyLibraryMigration.items(books)) ?? []
         result += catalog.externalItems
+        let activeBooks = Set(books.filter { !$0.trashed }.map(\.id))
+        result += network.items.filter { $0.book.map { activeBooks.contains($0.id) } == true }
         let saved = Dictionary(uniqueKeysWithValues: catalog.progress.map { ($0.id, $0.progress) })
         return result.map { value in
             var item = value
@@ -93,6 +97,10 @@ struct ReaderPresentation: Identifiable {
         await refresh()
     }
     func resolve(_ item: MediaItem) async throws -> (URL, FilesLease?) {
+        if item.sourceKind != .files, item.sourceKind != .imported, let book = item.book, let store = store {
+            guard let current = books.first(where: { $0.id == book.id }), !current.trashed else { throw DocumentError.unavailable }
+            return (await store.sourceURL(current), nil)
+        }
         if item.sourceKind == .imported, let book = item.book, let store = store { return (await store.sourceURL(book), nil) }
         guard let source = catalog.sources.first(where: { $0.id == item.id.sourceID }) else { throw DocumentError.unavailable }
         let resolved = try await filesAccess.lease(source)

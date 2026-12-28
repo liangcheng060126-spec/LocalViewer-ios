@@ -5,7 +5,9 @@ enum MediaKind: String, Codable, CaseIterable {
     case directory, gallery, image, archive, pdf, text, epub, ebook, video, audio, playlist, disc, file
     static func classify(_ name: String, directory: Bool = false) -> MediaKind {
         if directory { return .directory }
-        switch (name as NSString).pathExtension.lowercased() {
+        let leaf = name.split(separator: "/").last.map(String.init) ?? ""
+        let suffix = leaf.lastIndex(of: ".").flatMap { $0 == leaf.startIndex ? nil : String(leaf[leaf.index(after: $0)...]).lowercased() } ?? ""
+        switch suffix {
         case "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "tif", "tiff", "bmp", "avif": return .image
         case "zip", "cbz", "tar", "cbt": return .archive
         case "pdf": return .pdf

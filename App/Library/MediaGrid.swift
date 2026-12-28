@@ -142,13 +142,19 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
     }
     @ViewBuilder private var libraryStrips: some View {
         DisclosureGroup("recent_opened", isExpanded: $recentExpanded) { strip(recentItems) }
-        DisclosureGroup("favorites", isExpanded: $favoritesExpanded) { strip(items.filter { model.favorites.contains($0.id) }) }
+        DisclosureGroup("favorites", isExpanded: $favoritesExpanded) { strip(shelfItems.filter { model.favorites.contains($0.id) }) }
         let continuing = recentItems.filter { ($0.book?.progress.realPage ?? 0) > 0 }
         if !continuing.isEmpty { DisclosureGroup("continue_reading") { strip(continuing) } }
     }
     private var recentItems: [MediaItem] {
-        let lookup = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+        let lookup = Dictionary(uniqueKeysWithValues: shelfItems.map { ($0.id, $0) })
         return Array(model.catalog.history.filter { !$0.directory }.sorted { $0.date > $1.date }.compactMap { lookup[$0.id] }.prefix(50))
+    }
+    private var shelfItems: [MediaItem] {
+        let books = Set(items.compactMap { $0.book?.id }), ids = Set(items.map(\.id))
+        return items + model.media.filter { item in
+            !ids.contains(item.id) && item.sourceKind != .imported && item.sourceKind != .files && item.book.map { books.contains($0.id) } == true
+        }
     }
     private func strip(_ values: [MediaItem]) -> some View {
         ScrollView(.horizontal) { HStack(alignment: .top, spacing: 12) { ForEach(values) { item in Button { model.open(item) } label: { VStack { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: .square, model: model); Text(item.title).font(.caption).lineLimit(2) }.frame(width: 100) }.buttonStyle(.plain) } } }
@@ -218,7 +224,7 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         }
     }
     private var emptyState: some View {
-        VStack(alignment: .leading, spacing: 16) { Text("library_empty").foregroundColor(.secondary); if !trash && query.isEmpty { Button("import_files") { model.importFolder = false; model.importing = true }; Button("authorize_folder") { model.authorizing = true } } }.padding(.vertical, 24)
+        VStack(alignment: .leading, spacing: 16) { Text("library_empty").foregroundColor(.secondary); if !trash && query.isEmpty { Button("import_files") { model.importFolder = false; model.importing = true }; Button("authorize_folder") { model.authorizing = true }; NavigationLink("network_add_source") { NetworkSourceManager(workspace: model.network) } } }.padding(.vertical, 24)
     }
 }
 @MainActor struct ImportMenu: View {
@@ -228,6 +234,7 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
             Button("import_files") { model.importFolder = false; model.importing = true }
             Button("import_folder") { model.importFolder = true; model.importing = true }
             Button("authorize_folder") { model.authorizing = true }
+            NavigationLink("network_add_source") { NetworkSourceManager(workspace: model.network) }
         } label: { Image(systemName: "plus") }.disabled(model.busy || model.store == nil).accessibilityLabel(Text("import_files"))
     }
 }

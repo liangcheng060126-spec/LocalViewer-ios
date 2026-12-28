@@ -12,8 +12,19 @@ test "$xcode_version" = 16.4
 python3 scripts/verify-ios.py
 plutil -lint Config/Info.plist Resources/PrivacyInfo.xcprivacy
 plutil -lint Resources/en.lproj/Localizable.strings Resources/zh-Hans.lproj/Localizable.strings
-swift test
+plutil -lint Resources/en.lproj/InfoPlist.strings Resources/zh-Hans.lproj/InfoPlist.strings
+swift test -Xswiftc -warnings-as-errors
 bash scripts/install-xcodegen.sh
+lock_dir="$root/LocalViewerReader.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
+mkdir -p "$lock_dir"
+cp Config/Package.resolved "$lock_dir/Package.resolved"
+packages="$derived/SourcePackages"
+# Resolution may fetch the pinned repositories/submodule; never choose newer versions.
+xcodebuild -resolvePackageDependencies \
+  -project LocalViewerReader.xcodeproj -scheme LocalViewerReader \
+  -clonedSourcePackagesDirPath "$packages" \
+  -onlyUsePackageVersionsFromResolvedFile
+python3 scripts/verify-smb-package.py "$packages" "$lock_dir/Package.resolved"
 xcodebuild -list -project LocalViewerReader.xcodeproj
 channel="${LV_BUILD_CHANNEL:-local}"
 [[ "$channel" == github || "$channel" == codemagic || "$channel" == local ]]
@@ -24,6 +35,9 @@ xcodebuild \
   -sdk iphoneos \
   -destination 'generic/platform=iOS' \
   -derivedDataPath "$derived" \
+  -clonedSourcePackagesDirPath "$packages" \
+  -onlyUsePackageVersionsFromResolvedFile \
+  -disableAutomaticPackageResolution \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY="" \
@@ -52,7 +66,18 @@ echo "$platform" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { e
 version="$(read_plist CFBundleShortVersionString)"
 build="$(read_plist CFBundleVersion)"
 test "$version" = 1.1.0
-test "$build" = 2
+test "$build" = 3
+python3 scripts/verify-smb-package.py "$packages" "$lock_dir/Package.resolved"
+smb="$app/Frameworks/AMSMB2.framework"
+test -d "$smb"
+smb_executable="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$smb/Info.plist")"
+test "$smb_executable" = AMSMB2
+test -f "$smb/$smb_executable"
+test "$(xcrun lipo -archs "$smb/$smb_executable")" = arm64
+xcrun vtool -show-build "$smb/$smb_executable" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { exit !(ok && !bad) }'
+xcrun otool -L "$app/$executable" | grep -F '@rpath/AMSMB2.framework/AMSMB2'
+xcrun otool -D "$smb/$smb_executable" | grep -F '@rpath/AMSMB2.framework/AMSMB2'
+python3 scripts/audit-embedded-frameworks.py "$app"
 test ! -f "$app/embedded.mobileprovision"
 test ! -d "$app/_CodeSignature"
 test -f "$app/Assets.car"
@@ -70,7 +95,7 @@ name="LocalViewerReader-$version-$build-ios-arm64-unsigned.ipa"
   /usr/bin/zip -qry "$name" Payload
 )
 unzip -tq "$package/$name"
-unzip -Z1 "$package/$name" | python3 -c 'import sys; p="Payload/LocalViewerReader.app/"; names=set(sys.stdin.read().splitlines()); required={p+x for x in ["LocalViewerReader","Info.plist","Assets.car","en.lproj/Localizable.strings","zh-Hans.lproj/Localizable.strings","PrivacyInfo.xcprivacy"]}; assert required <= names'
+unzip -Z1 "$package/$name" | python3 -c 'import sys; p="Payload/LocalViewerReader.app/"; names=set(sys.stdin.read().splitlines()); required={p+x for x in ["LocalViewerReader","Info.plist","Assets.car","en.lproj/Localizable.strings","zh-Hans.lproj/Localizable.strings","en.lproj/InfoPlist.strings","zh-Hans.lproj/InfoPlist.strings","PrivacyInfo.xcprivacy","Frameworks/AMSMB2.framework/AMSMB2"]}; assert required <= names'
 mv "$package/$name" "$out/$name"
 (
   cd "$out"

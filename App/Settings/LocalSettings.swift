@@ -59,6 +59,7 @@ import SwiftUI
     @State private var removing: UUID?
     var body: some View {
         List {
+            Section("network_sources") { NavigationLink("network_sources") { NetworkSourceManager(workspace: model.network) } }
             Section("folders") {
                 ForEach(model.catalog.sources) { source in
                     VStack(alignment: .leading, spacing: 8) {
@@ -106,6 +107,7 @@ import SwiftUI
     var body: some View {
         Form {
             Section("local_export") { Text("local_export_help"); NavigationLink("browse", value: AppRoute.folder(ResourceID.importedSource, "")); Button("import_files") { model.importFolder = false; model.importing = true } }
+            Section("network_transfers") { NavigationLink("network_transfers") { TransferPanel(workspace: model.network, center: model.network.transfers) } }
         }.scrollContentBackground(.hidden).navigationTitle("settings_downloads")
     }
 }
@@ -130,6 +132,6 @@ import SwiftUI
 }
 private struct AboutSettings: View {
     var body: some View {
-        Form { Section("about") { LabeledContent("version", value: "1.1.0 (2)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice") } }.scrollContentBackground(.hidden).navigationTitle("about")
+        Form { Section("about") { LabeledContent("version", value: "1.1.0 (3)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice") } }.scrollContentBackground(.hidden).navigationTitle("about")
     }
 }

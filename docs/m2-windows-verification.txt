@@ -1,0 +1,48 @@
+$ python scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 473 bilingual keys, placeholders and five exact reading labels
+PASS 95 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 132 files; 173 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 20733 checks; structural verification only, macOS swift test / xcodebuild still required
+exit=0
+
+$ python -S scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 473 bilingual keys, placeholders and five exact reading labels
+PASS 95 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 132 files; 173 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 20730 checks; structural verification only, macOS swift test / xcodebuild still required
+exit=0
+
+$ python scripts/verify-smb-package.py build/PackageAudit Config/Package.resolved
+PASS AMSMB2 4.0.3 / libsmb2 source revisions, dynamic product and SwiftPM pins
+exit=0
+
+$ python build/parse-swift.py
+Swift grammar parse: 95 files, 0 errors; not SDK type checking
+exit=0
+
+$ git diff --check
+exit=0
+
+$ bash -n scripts/build-unsigned-ipa.sh
+PASS
+
+$ bash -n scripts/install-xcodegen.sh
+PASS
+
+Supplemental compile-only check: Swift 6.1.2 / Swift 5 / strict-concurrency=minimal / warnings-as-errors; actual Core and non-UI network/queue sources with temporary platform interface declarations. This is not Apple SDK type checking or an AMSMB2 binary-link test. Exit 0.

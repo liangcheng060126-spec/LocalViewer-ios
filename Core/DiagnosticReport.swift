@@ -5,6 +5,7 @@ enum Probe: String, Codable, CaseIterable, Hashable {
     case imageDecode = "image_decode", zipStored = "zip_stored", zipDeflate = "zip_deflate"
     case pdfRender = "pdf_render", txtEncoding = "txt_encoding", chapterParser = "chapter_parser"
     case turnRules = "turn_rules", privacyFilter = "privacy_filter", realDeviceGestures = "real_device_gestures"
+    case networkPolicy = "network_policy", networkParsers = "network_parsers", transferRules = "transfer_rules", smbRuntime = "smb_runtime"
 }
 enum ProbeStatus: String, Codable { case pass, fail, timeout, unknown, untested }
 enum BuildChannel: String, Codable { case github, codemagic, local }
@@ -12,7 +13,7 @@ enum DeviceClass: String, Codable { case iphone, ipad, other }
 struct DiagnosticReport: Encodable {
     let schemaVersion = 1
     let appVersion = "1.1.0"
-    let build = 2
+    let build = 3
     let rulesVersion = "1.14.28.1"
     let buildChannel: BuildChannel
     let deviceClass: DeviceClass

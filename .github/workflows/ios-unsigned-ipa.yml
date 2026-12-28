@@ -38,5 +38,6 @@ jobs:
           path: |
             build/ios-artifacts/*.ipa
             build/ios-artifacts/SHA256SUMS.txt
+            build/ios-artifacts/embedded-frameworks.json
           if-no-files-found: error
           compression-level: 0

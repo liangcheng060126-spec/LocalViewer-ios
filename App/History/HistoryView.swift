@@ -16,7 +16,11 @@ import SwiftUI
     var body: some View {
         VStack(spacing: 0) {
             Picker("history_filter", selection: $category) {
-                ForEach(HistoryCategory.allCases.filter { ![HistoryCategory.opds, .servers].contains($0) }, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) }
+                ForEach(HistoryCategory.allCases.filter { category in
+                    if category == .opds { return model.network.sources.contains { $0.kind == .opds } }
+                    if category == .servers { return model.network.sources.contains { [.plex, .emby, .jellyfin].contains($0.kind) } }
+                    return true
+                }, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) }
             }.pickerStyle(.menu)
             DisclosureGroup("directory_history", isExpanded: $expanded) {
                 ScrollView(.horizontal) { HStack { ForEach(model.catalog.history.filter(\.directory).prefix(50)) { entry in Button(entry.id.objectID.isEmpty ? NSLocalizedString("app_library", comment: "") : entry.id.objectID) { router.selected = .browse; router.browsePath.append(.folder(entry.id.sourceID, entry.id.objectID)) }.buttonStyle(.bordered) } } }.padding(.vertical, 4)

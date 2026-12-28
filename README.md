@@ -1,6 +1,6 @@
 # LocalViewer Reader — iOS 原生分支
 
-独立 SwiftUI / UIKit 本地阅读器，已在 Stage 1 基础上实现全功能对齐蓝图的 **Milestone 1**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.1.0 (2)`。本地静态检查通过；本次变更的 macOS XCTest、Xcode 与真机结果待云端验收。
+独立 SwiftUI / UIKit 本地阅读器，已在 Stage 1 基础上推进至全功能对齐蓝图的 **Milestone 2**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.1.0 (3)`。本地结构门禁与 WSL Swift 6.1.2 核心测试见 [M2 实施记录](docs/MILESTONE-2.md)；Xcode 16.4、AMSMB2 动态链接及真实服务器验收仍由云端和真机执行。
 
 M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独立导航和浏览窗口恢复；69 个原编号调色板、Colorful Dark、AMOLED 与系统配色；长期 Files 文件夹授权和本地分类索引；网格／列表、目录独立排序、多选、收藏、分享／另存、回收站；分类历史和搜索记录；安全 EPUB 正文／图像双路径及 ComicInfo 系列；缩略图 HUD、排版、亮度／色温／灰度、常亮、幻灯片和当前页导出。完整实施与验收范围见 [M1 交付记录](docs/MILESTONE-1.md)。
 
@@ -9,12 +9,12 @@ M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独�
 ## 工具链与构建
 
 - iOS 16.0；iPhone / iPad；Swift 5 语言模式（`SWIFT_VERSION=5.0`），并发检查 `minimal`。
-- 云端基线 Xcode 16.4；Swift Package tools 5.9；零第三方运行时依赖。
+- 云端基线 Xcode 16.4；Swift Package tools 5.9；ReaderCore 零第三方依赖，App target 固定接入动态 AMSMB2 4.0.3。
 - 固定 XcodeGen 2.44.1；官方包 SHA-256：`a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73`。
 - Windows：`python scripts/verify-ios.py`；Git Bash 分别执行 `bash -n scripts/install-xcodegen.sh` 和 `bash -n scripts/build-unsigned-ipa.sh`。
 - macOS：`swift test`，然后 `bash scripts/build-unsigned-ipa.sh`。脚本也会先运行静态检查及核心测试。
 - GitHub Actions 和 Codemagic 在 `main`／`ios-custom` push 时构建，GitHub 另支持手动 dispatch；两者调用同一打包脚本。
-- 产物：`build/ios-artifacts/LocalViewerReader-1.1.0-2-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、无签名/描述文件，以及可执行文件、图标与双语资源，并将 Swift/C 编译警告视为构建失败。
+- 产物：`build/ios-artifacts/LocalViewerReader-1.1.0-3-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、无签名/描述文件，以及可执行文件、图标与双语资源，并将 Swift/C 编译警告视为构建失败。
 
 Windows 结构检查不能替代 Swift 类型检查、macOS `swift test`、Xcode 编译和 iPhone 验收。本次不自动推送远端。未签名 IPA 需通过有效签名方式安装。
 
@@ -42,10 +42,10 @@ ZIP 支持 Stored / raw Deflate / data descriptor，随机访问中央目录与�
 
 ComicInfo.xml 限制 1…524,288 字节、深度≤32，拒绝 DTD/实体声明和外部实体。只读取根节点直接子字段 Series/Number/Title/Writer，每字段≤512 UTF-16 单元。错误元信息不阻止普通图书读取。
 
-首帧后约 2 秒自动运行轻量离线自检，与手动操作共享任务。设置中的“运行自检并复制报告”仅由用户操作复制。报告由枚举与固定字段类型构造，Markdown 内嵌同一份 JSON；只输出应用/规则版本、渠道、设备类别、系统主次版本、是否实体设备与固定探针状态。没有任意错误文本、书名、文件名、路径、内容、地址、凭据、Token、设备标识或堆栈字段。真实手势保持 `untested`，不以模拟探针推断通过。
+首帧后约 2 秒自动运行轻量离线自检，与手动操作共享任务。设置中的“运行自检并复制报告”仅由用户操作复制。报告由枚举与固定字段类型构造，Markdown 内嵌同一份 JSON；只输出应用/规则版本、渠道、设备类别、系统主次版本、是否实体设备与固定探针状态。没有任意错误文本、书名、文件名、路径、内容、地址、凭据、Token、设备标识或堆栈字段。真实手势和 SMB 互操作保持 `untested`，不以模拟探针推断通过。
 
 ## 复核与验收
 
 文件职责见 `docs/FILE-MANIFEST.md`，验证与重点风险见 `docs/VALIDATION.md`。SwiftPM 测试覆盖速度曲线、方向锁、点击/双击、播放积分、双页、编码、目录、XML、ZIP 与白名单。首次云构建应先确认 `swift test`，再审查 Xcode SDK/Swift 类型结果。真机需覆盖 D01–D20：导入、极速连点、长按方向锁、浮条、捏合/长按缩放、横屏/RTL/独页封面、目录边缘手势、字符锚点、锁屏/来电、回收站和长时间高速播放。
 
-M2 网络来源与传输、M3 完整音视频播放器及兼容解码、M4 加密备份与高级格式不在本版本范围。音视频已能导入、索引、搜索、收藏与导出，打开使用系统 Quick Look。许可证 GPL-3.0；章节词汇来源的 MIT 声明保留在 NOTICE。
+M2 接入 WebDAV/AList/OpenList、SMB2/3、OPDS 1.2/2、Plex、Emby/Jellyfin、Navidrome/Subsonic，来源编辑/测试、Keychain 凭据、批准的备用地址和统一传输中心均有实际业务接线。下载进入原书库并使用原阅读器；服务端直流接口供 M3 接入。详细范围、限制和未完成验收见 MILESTONE-2.md。M3 完整音视频播放器及兼容解码、M4 加密备份与高级格式不在本版本范围。音视频已能导入、索引、搜索、收藏与导出，打开使用系统 Quick Look。许可证 GPL-3.0；章节词汇来源的 MIT 声明保留在 NOTICE。
