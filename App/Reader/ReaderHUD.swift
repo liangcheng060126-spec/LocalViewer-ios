@@ -24,7 +24,7 @@ import UIKit
         Form {
             Section("reader_display") {
                 Toggle("keep_screen_on", isOn: bool("reader_keep_awake"))
-                Text("brightness"); Slider(value: Binding(get: { let saved = preferences.integer("reader_brightness"); return saved < 0 ? Double(UIScreen.main.brightness) * 100 : Double(saved) }, set: { preferences.set("reader_brightness", Int($0)) }), in: 5...100)
+                Text("brightness"); Slider(value: Binding<Double>(get: { let saved = preferences.integer("reader_brightness"); return saved < 0 ? Double(UIScreen.main.brightness) * 100.0 : Double(saved) }, set: { (value: Double) in preferences.set("reader_brightness", Int(value)) }), in: 5...100)
                 Button("brightness_system") { preferences.set("reader_brightness", -1) }
                 Text("color_temperature"); Slider(value: integerSlider("reader_temperature"), in: -100...100)
                 Toggle("grayscale", isOn: bool("reader_grayscale"))

@@ -69,7 +69,13 @@ extension EnvironmentValues { var themeTokens: ThemeTokens { get { self[ThemeTok
             }
         }.scrollContentBackground(.hidden).navigationTitle("appearance")
     }
-    private var paletteOptions: some View {
-        Group { Text("theme_system_palette").tag(0); ForEach(Palette.catalog, id: \.id) { HStack { Text(LocalizedStringKey($0.label)); Text("#\($0.id)") }.tag($0.id) } }
+    @ViewBuilder private var paletteOptions: some View {
+        Text("theme_system_palette").tag(0)
+        ForEach(Palette.catalog, id: \.id) { palette in
+            HStack {
+                Text(LocalizedStringKey(palette.label))
+                Text(verbatim: "#\(palette.id)")
+            }.tag(palette.id)
+        }
     }
 }
