@@ -357,7 +357,9 @@ def audit_milestone_one(settings, en, zh):
     require('let appVersion = "' + settings['MARKETING_VERSION'] + '"' in report and 'let build = ' + settings['CURRENT_PROJECT_VERSION'] in report, 'Diagnostic version matches project')
     build = text('scripts/build-unsigned-ipa.sh')
     require('test "$version" = ' + settings['MARKETING_VERSION'] in build and 'test "$build" = ' + settings['CURRENT_PROJECT_VERSION'] in build, 'IPA version matches project')
-    require('SWIFT_TREAT_WARNINGS_AS_ERRORS=YES' in build, 'Cloud Swift warnings are build failures')
+    app_yml = text('project.yml')
+    require('SWIFT_TREAT_WARNINGS_AS_ERRORS: YES' in app_yml and 'GCC_TREAT_WARNINGS_AS_ERRORS: YES' in app_yml, 'App target treats warnings as errors')
+    require('SWIFT_TREAT_WARNINGS_AS_ERRORS=YES' not in build, 'Avoid forcing Werror onto third-party SwiftPM targets')
     shell = text('App/Shell/AppShell.swift')
     for token in ['NavigationStack', 'NavigationSplitView', 'TabView', 'libraryPath', 'browsePath', 'historyPath', 'settingsPath', 'fullScreenCover']:
         require(token in shell, 'M1 navigation ' + token)

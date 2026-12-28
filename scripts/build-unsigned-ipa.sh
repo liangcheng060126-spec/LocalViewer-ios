@@ -44,8 +44,6 @@ xcodebuild \
   ONLY_ACTIVE_ARCH=NO \
   ARCHS=arm64 \
   LV_BUILD_CHANNEL="$channel" \
-  SWIFT_TREAT_WARNINGS_AS_ERRORS=YES \
-  GCC_TREAT_WARNINGS_AS_ERRORS=YES \
   build
 app="$derived/Build/Products/Release-iphoneos/LocalViewerReader.app"
 plist="$app/Info.plist"
