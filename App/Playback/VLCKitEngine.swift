@@ -41,7 +41,7 @@ import MobileVLCKit
     func pause() { intended = false; player.pause(); phase = .paused; changed?() }
     func seek(_ milliseconds: Int64) { player.time = VLCTime(number: NSNumber(value: max(0, milliseconds))) }
     func setRate(_ rate: Float) { desiredRate = rate; player.rate = rate }
-    func setVolume(_ volume: Float) { player.audio.volume = Int32(min(100, max(0, volume * 100))) }
+    func setVolume(_ volume: Float) { player.audio?.volume = Int32(min(100, max(0, volume * 100))) }
     func metadataSnapshot() -> (MusicTags, UIImage?) {
         guard let metadata = player.media?.metaData else { return (MusicTags(), nil) }
         return (MusicTags(title: metadata.title ?? "", artist: metadata.artist ?? "", album: metadata.album ?? "", track: Int(metadata.trackNumber)), metadata.artwork)

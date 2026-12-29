@@ -99,7 +99,7 @@ import UIKit
     func playbackArtwork(_ id: ResourceID) async -> UIImage? {
         guard let descriptor = playbackDescriptor(id), let provider = try? provider(id.sourceID) as? HTTPRemoteProvider else { return nil }
         do {
-            let source = await provider.source
+            let source = provider.source
             let target: URL
             switch source.kind {
             case .plex:
