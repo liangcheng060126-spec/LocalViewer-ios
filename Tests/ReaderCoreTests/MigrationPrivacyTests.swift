@@ -183,7 +183,7 @@ final class MilestoneDiagnosticTests: XCTestCase {
     func testDeviceAcceptanceNeverInheritedFromOfflineProbe() throws {
         let report = DiagnosticReport(channel: .local, device: .iphone, systemMajor: 16, systemMinor: 0, physical: false, statuses: [.backupCrypto: .pass])
         for probe in MilestoneProbes.deviceOnly { XCTAssertEqual(report.probes[probe.rawValue], .untested) }
-        XCTAssertEqual(report.build, 8)
+        XCTAssertEqual(report.build, 9)
     }
     func testExpandedReportContainsOnlyFixedWhitelistEnums() throws {
         let statuses = Dictionary(uniqueKeysWithValues: Probe.allCases.map { ($0, ProbeStatus.pass) })
