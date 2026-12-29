@@ -157,7 +157,7 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         }
     }
     private func strip(_ values: [MediaItem]) -> some View {
-        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 12) { ForEach(values) { item in Button { model.open(item) } label: { VStack { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: .square, model: model); Text(item.title).font(.caption).lineLimit(2) }.frame(width: 100) }.buttonStyle(.plain) } } }
+        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 12) { ForEach(values) { item in Button { open(item) } label: { VStack { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: .square, model: model); Text(item.title).font(.caption).lineLimit(2) }.frame(width: 100) }.buttonStyle(.plain) } } }
     }
     private func subtitle(_ item: MediaItem) -> String {
         switch preferences.subtitle {
@@ -171,7 +171,7 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         Button {
             if selecting { toggle(item.id) }
             else if item.kind == .directory { model.router.selected = .browse; model.router.browsePath.append(.folder(item.id.sourceID, item.location.relativePath)) }
-            else { model.open(item) }
+            else { open(item) }
         } label: {
             Group {
                 if grid {
@@ -195,6 +195,12 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
             .background(GeometryReader { geometry in Color.clear.preference(key: ScrollAnchorsKey.self, value: [item.id: geometry.frame(in: .named(context)).minY]) })
     }
     private func toggle(_ id: ResourceID) { if selection.contains(id) { selection.remove(id) } else { selection.insert(id) } }
+    private func open(_ item: MediaItem) {
+        guard [.audio, .video].contains(item.kind) else { model.open(item); return }
+        if context.hasPrefix("history:") { model.playback.openHistory(item); return }
+        let siblings = model.media.filter { $0.id.sourceID == item.id.sourceID && ($0.sourceKind == .imported || $0.parent == item.parent) && $0.kind == item.kind && !$0.hidden && !$0.trashed }
+        model.playback.open(item, siblings: BrowserRules.sorted(siblings, preferences: preferences, favorites: model.favorites))
+    }
     private var selectionBar: some View {
         VStack(spacing: 8) {
             HStack {

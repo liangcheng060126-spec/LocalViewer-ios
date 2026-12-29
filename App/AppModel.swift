@@ -26,10 +26,12 @@ struct ReaderPresentation: Identifiable {
     let router = AppRouter()
     let filesAccess = FilesAccess()
     let network = NetworkWorkspace()
+    let playback = PlaybackCoordinator()
     private(set) var store: LibraryStore?
     private(set) var index: MediaIndex?
     init() {
         network.model = self
+        playback.connect(self)
         do {
             let library = try LibraryStore(); store = library
             index = try MediaIndex(root: library.root)
@@ -44,6 +46,8 @@ struct ReaderPresentation: Identifiable {
         result += catalog.externalItems
         let activeBooks = Set(books.filter { !$0.trashed }.map(\.id))
         result += network.items.filter { $0.book.map { activeBooks.contains($0.id) } == true }
+        var indexedIDs = Set(result.map(\.id))
+        result += network.playbackItems.filter { indexedIDs.insert($0.id).inserted }
         let saved = Dictionary(uniqueKeysWithValues: catalog.progress.map { ($0.id, $0.progress) })
         return result.map { value in
             var item = value
@@ -101,7 +105,10 @@ struct ReaderPresentation: Identifiable {
             guard let current = books.first(where: { $0.id == book.id }), !current.trashed else { throw DocumentError.unavailable }
             return (await store.sourceURL(current), nil)
         }
-        if item.sourceKind == .imported, let book = item.book, let store = store { return (await store.sourceURL(book), nil) }
+        if item.sourceKind == .imported, let book = item.book, let store = store {
+            guard let current = books.first(where: { $0.id == book.id }), !current.trashed else { throw DocumentError.unavailable }
+            return (await store.sourceURL(current), nil)
+        }
         guard let source = catalog.sources.first(where: { $0.id == item.id.sourceID }) else { throw DocumentError.unavailable }
         let resolved = try await filesAccess.lease(source)
         if resolved.source != source { try await index?.setSource(resolved.source, items: nil) }
@@ -109,6 +116,7 @@ struct ReaderPresentation: Identifiable {
     }
     func open(_ item: MediaItem) {
         guard !busy, !item.trashed else { return }
+        if [.video, .audio, .playlist].contains(item.kind) { playback.open(item); return }
         execute {
             let (url, lease) = try await self.resolve(item)
             try await self.index?.record(item)

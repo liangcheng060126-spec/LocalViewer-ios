@@ -5,6 +5,8 @@ import SwiftUI
     var body: some View {
         List {
             NavigationLink("settings_general", value: AppRoute.settings("general"))
+            NavigationLink("settings_video", value: AppRoute.settings("video"))
+            NavigationLink("settings_music", value: AppRoute.settings("music"))
             NavigationLink("settings_sources", value: AppRoute.settings("sources"))
             NavigationLink("settings_privacy", value: AppRoute.settings("privacy"))
             NavigationLink("settings_downloads", value: AppRoute.settings("downloads"))
@@ -20,6 +22,8 @@ import SwiftUI
         Group {
             switch section {
             case "general": GeneralSettings(model: model, preferences: model.preferences)
+            case "video": PlaybackSettings(coordinator: model.playback, preferences: model.playback.preferences, video: true)
+            case "music": PlaybackSettings(coordinator: model.playback, preferences: model.playback.preferences, video: false)
             case "sources": SourceSettings(model: model)
             case "privacy": PrivacySettings(model: model)
             case "downloads": DownloadSettings(model: model)
@@ -132,6 +136,18 @@ import SwiftUI
 }
 private struct AboutSettings: View {
     var body: some View {
-        Form { Section("about") { LabeledContent("version", value: "1.1.0 (3)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice") } }.scrollContentBackground(.hidden).navigationTitle("about")
+        Form { Section("about") { LabeledContent("version", value: "1.1.0 (4)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice"); NavigationLink("playback_license_notice") { PlaybackLicenses() } } }.scrollContentBackground(.hidden).navigationTitle("about")
+    }
+}
+private struct PlaybackLicenses: View {
+    @State private var text = ""
+    var body: some View {
+        ScrollView { Text(verbatim: text).font(.caption.monospaced()).textSelection(.enabled).padding() }
+            .navigationTitle("licenses")
+            .task {
+                text = ["THIRD-PARTY-PLAYBACK", "MobileVLCKit-COPYING"].compactMap { name in
+                    Bundle.main.url(forResource: name, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+                }.joined(separator: "\n\n")
+            }
     }
 }

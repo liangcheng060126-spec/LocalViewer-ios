@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import UIKit
 
 @MainActor final class NetworkWorkspace: ObservableObject {
     @Published private(set) var sources: [NetworkSource] = []
@@ -8,6 +9,8 @@ import Combine
     let credentials = CredentialStore()
     private var providers: [UUID: any RemoteProvider] = [:]
     private let root: URL?
+    private var playbackRecords: [RemotePlaybackDescriptor] = []
+    var playbackItems: [MediaItem] { playbackRecords.compactMap { record in sources.first { $0.id == record.sourceID }.map { record.item(source: $0) } } }
     let cache: RemoteCache
     weak var model: AppModel?
     lazy var transfers = TransferCenter(workspace: self)
@@ -27,6 +30,20 @@ import Combine
                 let data = try Data(contentsOf: links); guard data.count <= 16 * 1024 * 1024 else { throw NetworkFailure.tooLarge }
                 items = try JSONDecoder().decode([MediaItem].self, from: data).filter { item in sources.contains { $0.id == item.id.sourceID } }
                 guard Set(items.map(\.id)).count == items.count else { throw NetworkFailure.malformed }
+            }
+            let playback = root.appendingPathComponent("network-playback-v1.json")
+            if FileManager.default.fileExists(atPath: playback.path) {
+                do {
+                    let data = try Data(contentsOf: playback); guard data.count <= 16 * 1024 * 1024 else { throw NetworkFailure.tooLarge }
+                    let decoded = try JSONDecoder().decode([RemotePlaybackDescriptor].self, from: data)
+                    guard decoded.count <= 20_000 else { throw NetworkFailure.tooLarge }
+                    var seen = Set<ResourceID>()
+                    playbackRecords = try decoded.filter { record in sources.contains { $0.id == record.sourceID } }.map { record in
+                        let validated = try RemotePlaybackDescriptor(record.entry, sourceID: record.sourceID)
+                        guard seen.insert(ResourceID(sourceID: record.sourceID, objectID: record.id)).inserted else { throw NetworkFailure.malformed }
+                        return validated
+                    }
+                } catch { playbackRecords = []; failure = .malformed }
             }
         } catch { sources = []; items = []; failure = .malformed }
         // No network activity, permission request or Keychain access occurs during app launch diagnostics.
@@ -64,8 +81,38 @@ import Combine
         try await cache.removeSource(id); await model?.refresh()
     }
     private func invalidate(_ id: UUID) async {
+        model?.playback.sourceChanged(id)
         await transfers.cancelSource(id)
         if let provider = providers.removeValue(forKey: id) { await provider.close() }
+    }
+    func playbackDescriptor(_ id: ResourceID) -> RemotePlaybackDescriptor? { playbackRecords.first { $0.sourceID == id.sourceID && $0.id == id.objectID } }
+    func rememberPlayback(_ entries: [RemoteEntry], sourceID: UUID) throws {
+        guard let root = root, sources.contains(where: { $0.id == sourceID }) else { throw NetworkFailure.notFound }
+        var seen = Set<String>()
+        let records = try entries.filter { seen.insert($0.id).inserted }.map { try RemotePlaybackDescriptor($0, sourceID: sourceID) }
+        let selected = Set(records.map(\.id))
+        var next = playbackRecords.filter { $0.sourceID != sourceID || !selected.contains($0.id) }; next += records
+        next = Array(next.suffix(20_000))
+        try LibraryJournal.write(next, to: root.appendingPathComponent("network-playback-v1.json")); playbackRecords = next
+        model?.objectWillChange.send()
+    }
+    func playbackArtwork(_ id: ResourceID) async -> UIImage? {
+        guard let descriptor = playbackDescriptor(id), let provider = try? provider(id.sourceID) as? HTTPRemoteProvider else { return nil }
+        do {
+            let source = await provider.source
+            let target: URL
+            switch source.kind {
+            case .plex:
+                guard let path = descriptor.coverReference, path.hasPrefix("/library/") else { return nil }
+                target = try NetworkPolicy.child(String(path.dropFirst()), base: source.baseURL)
+            case .navidrome: target = try await provider.subsonicURL("getCoverArt", id: descriptor.coverReference ?? descriptor.id, extra: [URLQueryItem(name: "size", value: "512")])
+            case .emby, .jellyfin: target = try NetworkPolicy.child("Items/" + descriptor.id + "/Images/Primary", base: source.baseURL)
+            default: return nil
+            }
+            let transport = HTTPTransport(source: source, credentials: try credentials.load(source.id))
+            let response = try await transport.send(transport.request(target), limit: 4 * 1024 * 1024)
+            return MusicArtwork.decode(response.data)
+        } catch { return nil }
     }
     func recordIdentity(_ id: UUID, identity: String?) throws {
         guard let identity = identity, let position = sources.firstIndex(where: { $0.id == id }), let root = root else { return }

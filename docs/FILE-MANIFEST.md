@@ -1,6 +1,6 @@
-# Complete M2 source file manifest
+# Complete M3 source file manifest
 
-132 tracked source/configuration/resource/documentation files, including 95 Swift files (31 Core, 51 App, 13 test files). Generated projects, build caches, cloned source audits and temporary compiler shims are excluded. Current version: 1.1.0 (3). Validation boundaries: MILESTONE-2.md.
+166 tracked source/configuration/resource/documentation files, including 123 implementation/test Swift files (38 Core, 71 App, 14 test files) plus the root Package.swift manifest. Generated projects, vendor downloads/frameworks and build caches are excluded. Current version: 1.1.0 (4). Verification and acceptance boundaries: MILESTONE-3.md.
 
 | File | Responsibility |
 |---|---|
@@ -22,13 +22,28 @@
 | `App/Library/ThumbnailService.swift` | Native library import, cover, picker or trash adapter |
 | `App/Library/TrashView.swift` | Native library import, cover, picker or trash adapter |
 | `App/LocalViewerReaderApp.swift` | Project metadata, build configuration, application entry, license or documentation |
+| `App/Music/MusicArtwork.swift` | Bounded embedded/local/server covers and album/artist metadata cache |
+| `App/Music/MusicLibrary.swift` | Real song/album/artist/favorite/playlist browsing and sorting |
+| `App/Music/MusicMiniPlayer.swift` | Shared-session floating/docked controls and reader-safe gesture placement |
+| `App/Music/MusicPlayerView.swift` | Music player, output route, favorites, timer and editable queue |
+| `App/Music/MusicPlaylists.swift` | App-private saved playlist persistence and UI error state |
 | `App/Network/HTTPTransport.swift` | Ephemeral streaming URLSession, Basic/Digest challenges, bounded responses and safe redirect delegate |
 | `App/Network/LocalServerDiscovery.swift` | User-triggered SMB Bonjour browsing and bounded Network.framework resolution |
 | `App/Network/MediaServerProviders.swift` | Plex/Fin/Subsonic endpoints, login/discovery, stable identity and catalog/cover/stream mapping |
+| `App/Network/PlaybackHTTPBridge.swift` | Loopback-only, session-token streaming with bounded Range/HLS forwarding |
 | `App/Network/RemoteCache.swift` | Per-source/revision bounded cache, validators, active reservations and eviction |
 | `App/Network/RemoteCatalogView.swift` | Live directory navigation, search/pagination/covers, transfers and capability-gated remote actions |
+| `App/Network/RemotePlaybackIndex.swift` | Credential-free stable remote playback/history descriptors |
 | `App/Network/RemoteProvider.swift` | Actor provider contract plus real WebDAV/HTTP source operations, Range and stream resources |
 | `App/Network/SMBProvider.swift` | AMSMB2 4.0.3 per-share actor, encryption, capability probe, chunks, writes and reconnect |
+| `App/Playback/AVPlayerEngine.swift` | Native AVQueuePlayer/layer, tracks/chapters, HDR/SDR and observation cleanup |
+| `App/Playback/MediaSession.swift` | Session queue, engine lifecycle/fallback, bounded retry, subtitle leases, resume and sleep timer |
+| `App/Playback/NowPlayingService.swift` | Lock-screen/control-center metadata, artwork and remote commands |
+| `App/Playback/PlaybackControls.swift` | Shared progress, status, rate and real engine controls |
+| `App/Playback/PlaybackCoordinator.swift` | Music/video focus, all source resolution, history privacy, audio session and entry-point coordination |
+| `App/Playback/PlaybackEngine.swift` | Actual engine contract, resource lifetime and redacted failure mapping |
+| `App/Playback/PlaybackResourceLoader.swift` | Cancellable AVAsset byte-range loading via existing remote providers |
+| `App/Playback/VLCKitEngine.swift` | Official MobileVLCKit software playback, drawable, tracks, ASS and chapters |
 | `App/Reader/AutoTurnDriver.swift` | Native reader canvas, gestures, layout, rendering or lifecycle adapter |
 | `App/Reader/ContentsView.swift` | Native reader canvas, gestures, layout, rendering or lifecycle adapter |
 | `App/Reader/EPUBPageSource.swift` | EPUB text/image paths and TAR image rendering adapters |
@@ -46,6 +61,8 @@
 | `App/Settings/DiagnosticsService.swift` | Reader preferences/settings or offline diagnostic UI |
 | `App/Settings/DiagnosticsView.swift` | Reader preferences/settings or offline diagnostic UI |
 | `App/Settings/LocalSettings.swift` | Android-aligned General/Sources/Privacy/Downloads/Advanced/About pages |
+| `App/Settings/PlaybackPreferences.swift` | Independent video/music defaults, legacy tone-map value and local reset |
+| `App/Settings/PlaybackSettings.swift` | Wired video/music playback, gesture, background, timer and reset settings |
 | `App/Settings/ReaderPreferences.swift` | Reader preferences/settings or offline diagnostic UI |
 | `App/Settings/SettingsView.swift` | Reader preferences/settings or offline diagnostic UI |
 | `App/Shell/AppRouter.swift` | Independent Codable navigation stacks, windows and scroll restoration |
@@ -58,24 +75,33 @@
 | `App/Transfers/SecureTransferJournal.swift` | Credential-bearing transfer descriptors for Keychain-only persistence and paused relaunch recovery |
 | `App/Transfers/TransferCenter.swift` | Unified bounded downloads/uploads, cancel/pause/retry, safe recovery and automatic library import |
 | `App/Transfers/TransferPanel.swift` | Live queue status/progress and real pause/resume/cancel/retry/open controls |
+| `App/Video/VideoGestures.swift` | Native single/double/two-finger/pan/hold/pinch gestures and system volume |
+| `App/Video/VideoPlayerController.swift` | System PiP lifetime, actual capability, restore, rotation and HUD timing |
+| `App/Video/VideoPlayerView.swift` | Full-screen video surface, HUD, captions, track/episode/chapter controls |
 | `Config/Info.plist` | Project metadata, build configuration, application entry, license or documentation |
 | `Config/Package.resolved` | Exact AMSMB2 and test-only swift-atomics source pins |
+| `Config/PlaybackVendor.json` | Official archive and original arm64 binary hash, platform, SDK and install-name pins |
 | `Core/AutoTurnMachine.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/BrowserRules.swift` | Natural sorting, per-folder options, history/search and multi-selection policy |
 | `Core/CatalogSnapshot.swift` | Versioned catalog validation, progress normalization and bookmark state rules |
 | `Core/ChapterParser.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/ComicInfoParser.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/ComicSeries.swift` | Series aggregation, natural chapter order, resume and slideshow rules |
-| `Core/DiagnosticReport.swift` | 1.1.0 (3) fixed-field report, offline network probes and explicitly untested SMB interoperability |
+| `Core/DiagnosticReport.swift` | 1.1.0 (4) fixed-field report, offline playback rules and explicitly untested device playback |
 | `Core/EPUBParser.swift` | Bounded container/OPF/spine/NAV/NCX parsing and manifest validation |
 | `Core/EbookMarkup.swift` | Safe paragraph/emphasis/image/anchor extraction and lightweight Markdown |
 | `Core/HTTPRangeRules.swift` | Int64 ranges, 206/Content-Range/version checks and Digest challenge grammar |
 | `Core/LibraryJournal.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/LibraryModels.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/MediaModels.swift` | Unified source/resource/media identity and Stage 1 migration |
+| `Core/MusicQueueRules.swift` | Validated queue, shuffle/repeat, reordering and monotonic sleep timer |
 | `Core/NetworkPolicy.swift` | Source validation, explicit HTTP policy, auth scope/redirect stripping and bound alternate approval |
 | `Core/OPDSParser.swift` | OPDS Atom/JSON/groups, acquisition/cover/MIME links and safe OpenSearch templates |
 | `Core/PaletteCatalog.swift` | 69 original numbered Android palette values with source checksum |
+| `Core/PlaybackHTTPRules.swift` | Closed/open/suffix HTTP ranges and forwarding grammar |
+| `Core/PlaybackModels.swift` | Engine routing, bounded resume/completion, stable playback entries and privacy rules |
+| `Core/PlaybackRetry.swift` | Pure monotonic 180-second / 3-second retry state machine |
+| `Core/PlaylistParser.swift` | Bounded CUE/M3U/M3U8/PLS parsing, 75fps cue timelines and path safety |
 | `Core/ProbeFixtures.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/ProbeLatch.swift` | Sendable, lock-protected, single-resume diagnostic continuation |
 | `Core/ReaderRules.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
@@ -83,12 +109,14 @@
 | `Core/SafeXML.swift` | No-DTD XML tree with byte/depth/node limits and safe container paths |
 | `Core/ServerCatalogParser.swift` | Plex XML/JSON, Emby/Jellyfin Items and Navidrome/Subsonic catalog mapping |
 | `Core/SpreadLayout.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
+| `Core/SubtitleParser.swift` | Encoding-aware SRT/VTT/ASS/SSA timed text, offsets and seeking |
 | `Core/TARReader.swift` | Bounded standard TAR header/checksum/path/member reader |
 | `Core/TextAppearance.swift` | UI-free text layout parameters and margin bounds |
 | `Core/TextDecoder.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/TextNavigation.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/ThemeRules.swift` | Color roles, Oklab tonal levels, contrast, Solarized and AMOLED precedence |
 | `Core/TransferRules.swift` | Transfer lifecycle, relaunch policy, concurrency, confirmation limits and scoped upload staging |
+| `Core/VideoGestureRules.swift` | Video gestures, episode preference, mini-player placement and playback focus rules |
 | `Core/WebDAVParser.swift` | SafeXML multistatus/propstat/href parsing, namespaces, partial failure and DAV privilege downgrade |
 | `Core/ZIPReader.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `LICENSE` | Project metadata, build configuration, application entry, license or documentation |
@@ -98,7 +126,9 @@
 | `Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png` | App resource, image asset or required-reason privacy declaration |
 | `Resources/Assets.xcassets/AppIcon.appiconset/Contents.json` | App resource, image asset or required-reason privacy declaration |
 | `Resources/Assets.xcassets/Contents.json` | App resource, image asset or required-reason privacy declaration |
+| `Resources/MobileVLCKit-COPYING.txt` | Official MobileVLCKit LGPL text bundled for in-app reading |
 | `Resources/PrivacyInfo.xcprivacy` | App resource, image asset or required-reason privacy declaration |
+| `Resources/THIRD-PARTY-PLAYBACK.txt` | Bundled vendor source/provenance/license notice |
 | `Resources/ThirdParty/AMSMB2-LICENSE.txt` | Unmodified combined upstream LGPL-2.1 license |
 | `Resources/ThirdParty/THIRD-PARTY-NOTICES.txt` | Bundled source/version/license provenance notice |
 | `Resources/ThirdParty/libsmb2-COPYING.txt` | Unmodified libsmb2 library/example license scope notice |
@@ -116,6 +146,7 @@
 | `Tests/ReaderCoreTests/MilestoneModelTests.swift` | Browse/history/selection/theme/series/migration/slideshow regressions |
 | `Tests/ReaderCoreTests/NetworkParserTests.swift` | 24 protocol/XML/JSON/OpenSearch/MIME/privilege XCTest methods |
 | `Tests/ReaderCoreTests/NetworkPolicyTests.swift` | 26 network policy/auth/approval/capability XCTest methods |
+| `Tests/ReaderCoreTests/PlaybackTests.swift` | 81 new routing/retry/HTTP/gesture/playlist/subtitle/queue/privacy/focus/timer tests |
 | `Tests/ReaderCoreTests/PrivacyTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
 | `Tests/ReaderCoreTests/ReaderRulesTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
 | `Tests/ReaderCoreTests/TARTests.swift` | TAR data, timestamps, paths, links, CRC header and duplicate regressions |
@@ -124,6 +155,7 @@
 | `docs/FILE-MANIFEST.md` | Retained design/audit/verification documentation |
 | `docs/MILESTONE-1.md` | M1 implementation, contracts, limits and pending cloud/device acceptance |
 | `docs/MILESTONE-2.md` | M2 implementation, dependency decisions, verification and explicit cloud/device boundaries |
+| `docs/MILESTONE-3.md` | M3 implementation, actual local verification, vendor facts and pending acceptance boundaries |
 | `docs/VALIDATION.md` | Retained design/audit/verification documentation |
 | `docs/m1-windows-verification.txt` | Actual M1 Windows verifier, Bash and grammar-check outputs |
 | `docs/m2-swift-test.txt` | Actual Swift 6.1.2 Linux warnings-as-errors compile/XCTest execution output; three platform skips |
@@ -134,5 +166,7 @@
 | `scripts/build-unsigned-ipa.sh` | Reproducible build, generation or verification script |
 | `scripts/generate-assets.py` | Reproducible build, generation or verification script |
 | `scripts/install-xcodegen.sh` | Reproducible build, generation or verification script |
+| `scripts/prepare-vlc.py` | Full official archive verification and exact arm64 framework preparation before XcodeGen |
 | `scripts/verify-ios.py` | Reproducible build, generation or verification script |
 | `scripts/verify-smb-package.py` | Validate actual fetched AMSMB2/libsmb2 commits, product manifests and SwiftPM lock pins |
+| `scripts/vlc_binary.py` | Shared stdlib fat/thin Mach-O parser and iPhoneOS dylib audit |

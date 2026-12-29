@@ -2,6 +2,12 @@ LocalViewer Reader for iOS
 Native Swift implementation; Android reading-rule baseline 1.14.28.1.
 GPL-3.0; see LICENSE.
 
+M3 compatibility playback dynamically links official VideoLAN MobileVLCKit
+3.7.5, licensed LGPL-2.1-or-later. The unmodified arm64 dylib is extracted from
+the version-pinned official device XCFramework. Full license is bundled in
+Resources/MobileVLCKit-COPYING.txt; source/provenance links and checksums are
+in Resources/THIRD-PARTY-PLAYBACK.txt and Config/PlaybackVendor.json.
+
 The 69 numbered palette values and theme-role mapping are ported from the
 authorized local Android LocalViewer 1.14.28.1 source (ColorPalettes.kt,
 Theme.kt and SolarizedColors.kt). Original numbering and palette names are

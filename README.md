@@ -1,6 +1,8 @@
 # LocalViewer Reader — iOS 原生分支
 
-独立 SwiftUI / UIKit 本地阅读器，已在 Stage 1 基础上推进至全功能对齐蓝图的 **Milestone 2**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.1.0 (3)`。本地结构门禁与 WSL Swift 6.1.2 核心测试见 [M2 实施记录](docs/MILESTONE-2.md)；Xcode 16.4、AMSMB2 动态链接及真实服务器验收仍由云端和真机执行。
+独立 SwiftUI / UIKit 阅读与媒体应用，当前实现推进至全功能对齐蓝图的 **Milestone 3**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.1.0 (4)`。M2 的既有 Codemagic 绿编基线保持；M3 的本地 254 项核心测试、官方软解二进制校验及云端／真机待验范围见 [M3 实施记录](docs/MILESTONE-3.md)。当前提交没有宣称完成 build 4 的 Xcode 实编或真机验收。
+
+M3 接入真实 AVPlayer／AVPlayerLayer 与官方 MobileVLCKit 3.7.5 双引擎，视频 HUD、全手势、音轨／字幕／章节、系统画中画；独立音乐会话、歌曲／专辑／艺术家／收藏／播放列表、CUE 分轨、队列重排、随机循环、定时停止、封面、后台与锁屏控制、系统输出路由、与阅读器共用会话的迷你条。网络来源沿用原认证／Range／身份边界，重试共用 180 秒单截止状态机。两种引擎和所有入口均有真实接线；云端链接、实际样本和系统生命周期仍需按 M3 文档验收。
 
 M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独立导航和浏览窗口恢复；69 个原编号调色板、Colorful Dark、AMOLED 与系统配色；长期 Files 文件夹授权和本地分类索引；网格／列表、目录独立排序、多选、收藏、分享／另存、回收站；分类历史和搜索记录；安全 EPUB 正文／图像双路径及 ComicInfo 系列；缩略图 HUD、排版、亮度／色温／灰度、常亮、幻灯片和当前页导出。完整实施与验收范围见 [M1 交付记录](docs/MILESTONE-1.md)。
 
@@ -9,12 +11,12 @@ M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独�
 ## 工具链与构建
 
 - iOS 16.0；iPhone / iPad；Swift 5 语言模式（`SWIFT_VERSION=5.0`），并发检查 `minimal`。
-- 云端基线 Xcode 16.4；Swift Package tools 5.9；ReaderCore 零第三方依赖，App target 固定接入动态 AMSMB2 4.0.3。
+- 云端基线 Xcode 16.4；Swift Package tools 5.9；ReaderCore 零第三方依赖，App target 固定接入动态 AMSMB2 4.0.3 与经 SHA-256 校验的官方 MobileVLCKit 3.7.5 arm64 动态库。
 - 固定 XcodeGen 2.44.1；官方包 SHA-256：`a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73`。
 - Windows：`python scripts/verify-ios.py`；Git Bash 分别执行 `bash -n scripts/install-xcodegen.sh` 和 `bash -n scripts/build-unsigned-ipa.sh`。
 - macOS：`swift test`，然后 `bash scripts/build-unsigned-ipa.sh`。脚本也会先运行静态检查及核心测试。
 - GitHub Actions 和 Codemagic 在 `main`／`ios-custom` push 时构建，GitHub 另支持手动 dispatch；两者调用同一打包脚本。
-- 产物：`build/ios-artifacts/LocalViewerReader-1.1.0-3-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、无签名/描述文件，以及可执行文件、图标与双语资源，并将 Swift/C 编译警告视为构建失败。
+- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.0-4-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标与双语资源，并只在应用 target 将 Swift/C 编译警告视为构建失败。
 
 Windows 结构检查不能替代 Swift 类型检查、macOS `swift test`、Xcode 编译和 iPhone 验收。本次不自动推送远端。未签名 IPA 需通过有效签名方式安装。
 
@@ -48,4 +50,4 @@ ComicInfo.xml 限制 1…524,288 字节、深度≤32，拒绝 DTD/实体声明�
 
 文件职责见 `docs/FILE-MANIFEST.md`，验证与重点风险见 `docs/VALIDATION.md`。SwiftPM 测试覆盖速度曲线、方向锁、点击/双击、播放积分、双页、编码、目录、XML、ZIP 与白名单。首次云构建应先确认 `swift test`，再审查 Xcode SDK/Swift 类型结果。真机需覆盖 D01–D20：导入、极速连点、长按方向锁、浮条、捏合/长按缩放、横屏/RTL/独页封面、目录边缘手势、字符锚点、锁屏/来电、回收站和长时间高速播放。
 
-M2 接入 WebDAV/AList/OpenList、SMB2/3、OPDS 1.2/2、Plex、Emby/Jellyfin、Navidrome/Subsonic，来源编辑/测试、Keychain 凭据、批准的备用地址和统一传输中心均有实际业务接线。下载进入原书库并使用原阅读器；服务端直流接口供 M3 接入。详细范围、限制和未完成验收见 MILESTONE-2.md。M3 完整音视频播放器及兼容解码、M4 加密备份与高级格式不在本版本范围。音视频已能导入、索引、搜索、收藏与导出，打开使用系统 Quick Look。许可证 GPL-3.0；章节词汇来源的 MIT 声明保留在 NOTICE。
+M2 的 WebDAV/AList/OpenList、SMB2/3、OPDS 1.2/2、Plex、Emby/Jellyfin、Navidrome/Subsonic，来源编辑／测试、Keychain、批准的备用地址和统一传输中心保持。M3 将音视频入口从 Quick Look 接入真实内置播放器，并保留本地阅读器；具体平台边界见 MILESTONE-3.md。M4 加密备份与高级格式尚未纳入。许可证 GPL-3.0；MIT 与 VLC LGPL 声明见 NOTICE 和随包许可证。

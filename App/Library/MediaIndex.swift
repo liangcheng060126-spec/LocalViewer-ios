@@ -60,6 +60,15 @@ actor MediaIndex {
     func saveProgress(_ id: ResourceID, progress: MediaProgress) throws {
         try update { next in next.progress.removeAll { $0.id == id }; next.progress.append(CatalogProgress(id: id, progress: progress)) }
     }
+    func savePlayback(_ item: MediaItem, progress: MediaProgress) throws {
+        let current = state.externalItems.first { $0.id == item.id } ?? item
+        guard PlaybackPrivacy.permits(current, policy: state.historyPolicy) else { return }
+        try update { next in
+            next.progress.removeAll { $0.id == item.id }; next.progress.append(CatalogProgress(id: item.id, progress: progress))
+            next.history.removeAll { $0.id == item.id }; next.history.insert(HistoryEntry(id: item.id, date: Date(), directory: false), at: 0)
+            next.history = Array(next.history.prefix(50_000))
+        }
+    }
     func migrateHistory(_ books: [Book]) throws {
         // Idempotent merge. Do not resurrect history after a user clears it.
         let marker = url.deletingLastPathComponent().appendingPathComponent("media-migration-v1.done")

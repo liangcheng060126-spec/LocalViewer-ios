@@ -73,13 +73,16 @@ struct HTTPTransport {
         }
         return request
     }
-    func send(_ request: URLRequest, limit: Int = SafeXML.maxBytes) async throws -> HTTPResponse {
+    func send(_ request: URLRequest, limit: Int = SafeXML.maxBytes, preserveHTTPStatus: Bool = false) async throws -> HTTPResponse {
         let session = try session(); defer { session.invalidateAndCancel() }
         do {
             let (bytes, raw) = try await session.bytes(for: request)
             if let failure = (session.delegate as? HTTPRequestDelegate)?.redirectFailure { throw failure }
             guard let response = raw as? HTTPURLResponse else { throw NetworkFailure.malformed }
-            guard (200..<300).contains(response.statusCode) else { throw NetworkFailure.http(response.statusCode) }
+            guard (200..<300).contains(response.statusCode) else {
+                if preserveHTTPStatus { throw MediaServerHttpError(status: response.statusCode) }
+                throw NetworkFailure.http(response.statusCode)
+            }
             guard request.httpMethod == "HEAD" || response.expectedContentLength < 0 || response.expectedContentLength <= limit else { throw NetworkFailure.tooLarge }
             var data = Data(); data.reserveCapacity(min(limit, 65_536))
             for try await byte in bytes {
@@ -87,17 +90,36 @@ struct HTTPTransport {
                 guard data.count < limit else { throw NetworkFailure.tooLarge }; data.append(byte)
             }
             return HTTPResponse(data: data, response: response)
-        } catch { throw Self.failure(error) }
+        } catch { if preserveHTTPStatus, error is MediaServerHttpError { throw error }; throw Self.failure(error) }
     }
-    func inspect(_ request: URLRequest) async throws -> HTTPURLResponse {
+    func inspect(_ request: URLRequest, preserveHTTPStatus: Bool = false) async throws -> HTTPURLResponse {
         let session = try session(); defer { session.invalidateAndCancel() }
         do {
             let (_, raw) = try await session.bytes(for: request)
             if let failure = (session.delegate as? HTTPRequestDelegate)?.redirectFailure { throw failure }
             guard let response = raw as? HTTPURLResponse else { throw NetworkFailure.malformed }
-            guard (200..<300).contains(response.statusCode) else { throw NetworkFailure.http(response.statusCode) }
+            guard (200..<300).contains(response.statusCode) else {
+                if preserveHTTPStatus { throw MediaServerHttpError(status: response.statusCode) }
+                throw NetworkFailure.http(response.statusCode)
+            }
             return response
-        } catch { throw Self.failure(error) }
+        } catch { if preserveHTTPStatus, error is MediaServerHttpError { throw error }; throw Self.failure(error) }
+    }
+    func pipe(_ request: URLRequest, response accept: (HTTPURLResponse) async throws -> Void, bytes consume: (Data) async throws -> Void) async throws {
+        let session = try session(); defer { session.invalidateAndCancel() }
+        do {
+            let (bytes, raw) = try await session.bytes(for: request)
+            if let failure = (session.delegate as? HTTPRequestDelegate)?.redirectFailure { throw failure }
+            guard let response = raw as? HTTPURLResponse else { throw NetworkFailure.malformed }
+            guard (200..<300).contains(response.statusCode) else { throw MediaServerHttpError(status: response.statusCode) }
+            try await accept(response)
+            var block = Data()
+            for try await byte in bytes {
+                block.append(byte)
+                if block.count >= 512 * 1024 { try Task.checkCancellation(); try await consume(block); block.removeAll(keepingCapacity: true) }
+            }
+            if !block.isEmpty { try Task.checkCancellation(); try await consume(block) }
+        } catch { if error is MediaServerHttpError { throw error }; throw Self.failure(error) }
     }
     func download(_ request: URLRequest, to destination: URL, limit: Int64, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
         let session = try session(); defer { session.invalidateAndCancel() }
@@ -133,6 +155,7 @@ struct HTTPTransport {
         } catch { throw Self.failure(error) }
     }
     static func failure(_ error: Error) -> NetworkFailure {
+        if let error = error as? MediaServerHttpError { return .http(error.status) }
         if let error = error as? NetworkFailure { return error }
         if error is CancellationError { return .cancelled }
         if let error = error as? URLError {

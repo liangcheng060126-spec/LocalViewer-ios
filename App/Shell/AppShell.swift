@@ -4,8 +4,9 @@ import SwiftUI
     @ObservedObject var model: AppModel
     @ObservedObject private var router: AppRouter
     @ObservedObject private var preferences: ReaderPreferences
+    @ObservedObject private var playback: PlaybackCoordinator
     @Environment(\.horizontalSizeClass) private var sizeClass
-    init(model: AppModel) { self.model = model; router = model.router; preferences = model.preferences }
+    init(model: AppModel) { self.model = model; router = model.router; preferences = model.preferences; playback = model.playback }
     var body: some View {
         Group {
             if sizeClass == .regular {
@@ -28,6 +29,9 @@ import SwiftUI
             }
         }
         .modifier(AppTheme(theme: model.theme))
+        .safeAreaInset(edge: .bottom, spacing: 0) { MusicMiniPlayer(coordinator: playback, session: playback.music) }
+        .sheet(isPresented: $playback.showMusic) { MusicPlayerView(model: model, coordinator: playback, session: playback.music).modifier(AppTheme(theme: model.theme)) }
+        .fullScreenCover(isPresented: $playback.showVideo, onDismiss: { if !playback.pictureInPictureActive, playback.video.active { playback.closeVideo() } }) { VideoPlayerView(coordinator: playback, session: playback.video, controller: playback.videoController) }
         .sheet(isPresented: $model.importing) { DocumentPicker(folder: model.importFolder) { urls in model.importing = false; model.importURLs(urls) } }
         .sheet(isPresented: $model.authorizing) { DocumentPicker(folder: true, multiple: model.replacingSource == nil) { urls in model.authorizing = false; model.authorize(urls) } }
         .overlay(alignment: .trailing) {
@@ -55,6 +59,8 @@ import SwiftUI
                              siblings: siblingPresentations(presentation),
                              didRead: { progress, count in model.didRead(presentation, progress: progress, count: count) },
                              openSibling: { item in model.pendingReaderID = item.id; model.selectedReader = nil })
+                    .safeAreaInset(edge: .bottom, spacing: 0) { MusicMiniPlayer(coordinator: playback, session: playback.music, reader: true) }
+                    .sheet(isPresented: $playback.showMusic) { MusicPlayerView(model: model, coordinator: playback, session: playback.music) }
                     .modifier(AppTheme(theme: model.theme))
             }
         }

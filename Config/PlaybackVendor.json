@@ -1,0 +1,16 @@
+{
+  "name": "MobileVLCKit",
+  "version": "3.7.5",
+  "url": "https://download.videolan.org/pub/cocoapods/prod/MobileVLCKit-3.7.5-a213fd11-6de05adc.tar.xz",
+  "archive_bytes": 232853416,
+  "sha256": "a76f7a6cfcde4209b56f943e6e18400659d8a7a93ff482f8b1d059468d11e6be",
+  "slice": "ios-arm64_armv7_armv7s",
+  "fat_sha256": "87f610632c93be4a2d0ba871b82c20eedd4266f5b1b90d57680c23e1b462c343",
+  "arm64_sha256": "c489beab7c4dbe510bdf009dfcbdbdd6c7bf84627a1e2960e6970bc0ac777a42",
+  "arm64_bytes": 38619904,
+  "platform": "IOS",
+  "minimum_os": "9.0",
+  "sdk": "15.4",
+  "install_name": "@rpath/MobileVLCKit.framework/MobileVLCKit",
+  "license": "LGPL-2.1-or-later"
+}

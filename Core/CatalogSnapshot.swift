@@ -35,6 +35,8 @@ struct CatalogSnapshot: Codable, Equatable {
             entry.progress.reading.pageFraction = ReaderRules.clamp(entry.progress.reading.pageFraction, 0, 1)
             if let offset = entry.progress.reading.characterOffset { entry.progress.reading.characterOffset = min(EPUBParser.maxTotalText, max(0, offset)) }
             if let offset = entry.progress.reading.chapterOffset { entry.progress.reading.chapterOffset = min(EPUBParser.maxTotalText, max(0, offset)) }
+            if let position = entry.progress.playbackMilliseconds { entry.progress.playbackMilliseconds = min(MusicQueue.maximumMilliseconds, max(0, position)) }
+            if let duration = entry.progress.durationMilliseconds { entry.progress.durationMilliseconds = min(MusicQueue.maximumMilliseconds, max(0, duration)) }
             return entry
         }
         return safe

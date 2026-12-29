@@ -352,7 +352,7 @@ def audit_milestone_one(settings, en, zh):
     for folder, names in groups.items():
         for name in names.split(): require((ROOT / folder / (name + '.swift')).is_file(), 'M1 file ' + name)
     project = text('project.yml')
-    require('AMSMB2' in project and 'VLCKit' not in project, 'M2 adds only the approved SMB app dependency')
+    require('AMSMB2' in project and 'MobileVLCKit.framework' in project, 'M3 preserves SMB and adds the audited official VLC app dependency')
     report = text('Core/DiagnosticReport.swift')
     require('let appVersion = "' + settings['MARKETING_VERSION'] + '"' in report and 'let build = ' + settings['CURRENT_PROJECT_VERSION'] in report, 'Diagnostic version matches project')
     build = text('scripts/build-unsigned-ipa.sh')
@@ -399,8 +399,8 @@ def audit_milestone_one(settings, en, zh):
 def audit_milestone_two(project, en, zh):
     require(project['packages'] == {'AMSMB2': {'url': 'https://github.com/amosavian/AMSMB2.git', 'revision': '1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0'}}, 'Exact AMSMB2 4.0.3 source pin')
     dependencies = project['targets']['LocalViewerReader']['dependencies']
-    require(dependencies[0] == {'package': 'AMSMB2', 'product': 'AMSMB2', 'embed': 'true'}, 'App embeds dynamic SMB product')
-    require({value['sdk'] for value in dependencies[1:]} == {'Security.framework', 'Network.framework'}, 'Native security / discovery frameworks')
+    require([value for value in dependencies if 'package' in value] == [{'package': 'AMSMB2', 'product': 'AMSMB2', 'embed': 'true'}], 'App embeds dynamic SMB product')
+    require({'Security.framework', 'Network.framework'} <= {value['sdk'] for value in dependencies if 'sdk' in value}, 'Native security / discovery frameworks')
     pins = json.loads(text('Config/Package.resolved'))['pins']
     require({pin['identity']: pin['state']['revision'] for pin in pins} == {'amsmb2': '1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0', 'swift-atomics': 'cd142fd2f64be2100422d658e7411e39489da985'}, 'All direct/transitive package pins')
     credentials = text('App/Sources/CredentialStore.swift')
@@ -441,6 +441,60 @@ def audit_milestone_two(project, en, zh):
     print('PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates')
 
 
+def audit_milestone_three(project, info, en, zh):
+    vendor = json.loads(text('Config/PlaybackVendor.json'))
+    require(vendor['version'] == '3.7.5' and vendor['url'] == 'https://download.videolan.org/pub/cocoapods/prod/MobileVLCKit-3.7.5-a213fd11-6de05adc.tar.xz', 'Official VLC version and URL')
+    require(vendor['sha256'] == 'a76f7a6cfcde4209b56f943e6e18400659d8a7a93ff482f8b1d059468d11e6be', 'Full VLC archive hash pin')
+    require(vendor['arm64_sha256'] == 'c489beab7c4dbe510bdf009dfcbdbdd6c7bf84627a1e2960e6970bc0ac777a42', 'Actual thin VLC arm64 hash pin')
+    dependencies = project['targets']['LocalViewerReader']['dependencies']
+    require([value for value in dependencies if 'framework' in value] == [{'framework': 'build/Vendor/MobileVLCKit.framework', 'embed': 'true', 'codeSign': 'false'}], 'Real official VLC dylib embedding')
+    require({'AVFoundation.framework', 'AVKit.framework', 'MediaPlayer.framework'} <= {value['sdk'] for value in dependencies if 'sdk' in value}, 'Native playback frameworks linked')
+    require(info['UIBackgroundModes'] == ['audio'], 'Background audio declaration')
+    require('SWIFT_TREAT_WARNINGS_AS_ERRORS' not in project['settings']['base'] and 'GCC_TREAT_WARNINGS_AS_ERRORS' not in project['settings']['base'], 'Werror remains app-target-only')
+    build = text('scripts/build-unsigned-ipa.sh')
+    require(build.index('python3 scripts/prepare-vlc.py') < build.index('bash scripts/install-xcodegen.sh'), 'Verified VLC framework exists before XcodeGen')
+    listed = build.split('xcodebuild -list', 1)[1].split('channel=', 1)[0]
+    for marker in ['-clonedSourcePackagesDirPath "$packages"', '-onlyUsePackageVersionsFromResolvedFile', '-disableAutomaticPackageResolution']:
+        require(marker in listed, 'Pinned xcodebuild -list guard ' + marker)
+    for marker in ['Frameworks/MobileVLCKit.framework/MobileVLCKit', 'prepare-vlc.py', 'audit-embedded-frameworks.py']:
+        require(marker in build, 'VLC IPA artifact guard ' + marker)
+    require('arm64_sha256' in text('scripts/audit-embedded-frameworks.py') and 'LC_VERSION_MIN_IPHONEOS' in text('scripts/audit-embedded-frameworks.py'), 'Embedded arm64 hash and legacy load-command platform checks')
+    retry = text('Core/PlaybackRetry.swift')
+    for marker in ['now + 180', 'now + 3', 'now >= deadline', 'httpStatus == nil', 'playing', 'playIntent', 'reset()']:
+        require(marker in retry, 'Bounded monotonic playback retry ' + marker)
+    native = text('App/Playback/AVPlayerEngine.swift')
+    for marker in ['AVQueuePlayer()', 'AVPlayerLayer', 'loadMediaSelectionGroup', 'loadChapterMetadataGroups', 'videoComposition(withPropertiesOf:', 'timeControlStatus == .playing']:
+        require(marker in native, 'Real AVPlayer feature ' + marker)
+    vlc = text('App/Playback/VLCKitEngine.swift')
+    for marker in ['import MobileVLCKit', 'VLCMediaPlayer(options:', '--avcodec-hw=none', 'VLCMedia(url:', 'player.play()', 'addPlaybackSlave', 'currentAudioTrackIndex', 'currentVideoSubTitleIndex']:
+        require(marker in vlc, 'Real software decoding ' + marker)
+    bridge = text('App/Network/PlaybackHTTPBridge.swift')
+    for marker in ['requiredLocalEndpoint', '.ipv4(.loopback)', 'UUID().uuidString', '512 * 1024', 'rewriteHLS', 'NetworkPolicy.sameOrigin', 'PlaybackHTTPRules.range', 'BridgeClientDisconnected', 'withTaskCancellationHandler']:
+        require(marker in bridge, 'Session-only streaming bridge ' + marker)
+    loader = text('App/Playback/PlaybackResourceLoader.swift')
+    for marker in ['AVAssetResourceLoaderDelegate', 'requestedOffset', 'requestsAllDataToEndOfResource', 'request.isCancelled', 'provider.read', 'tasks.removeValue']:
+        require(marker in loader, 'Native bounded resource-loader contract ' + marker)
+    now = text('App/Playback/NowPlayingService.swift')
+    for marker in ['MPNowPlayingInfoCenter', 'MPRemoteCommandCenter', 'nextTrackCommand', 'previousTrackCommand', 'changePlaybackPositionCommand', 'MPMediaItemArtwork']:
+        require(marker in now, 'Real lock-screen integration ' + marker)
+    require('PlaybackPrivacy.permits(current, policy: state.historyPolicy)' in text('App/Library/MediaIndex.swift'), 'History/privacy rechecked at durable playback commit')
+    shell = text('App/Shell/AppShell.swift')
+    require('MusicMiniPlayer(coordinator: playback, session: playback.music, reader: true)' in shell, 'Reader coexistence uses same music session')
+    coordinator = text('App/Playback/PlaybackCoordinator.swift')
+    require('isIdleTimerDisabled = false' not in coordinator and 'previousIdleTimer' in text('App/Video/VideoPlayerController.swift'), 'Music cannot override reader keep-awake; video restores its own snapshot')
+    require('notifyOthersOnDeactivation' in coordinator, 'Closed playback releases the audio session')
+    for marker in ['MediaServerHttpError', 'preserveHTTPStatus', 'func pipe(']: require(marker in text('App/Network/HTTPTransport.swift'), 'HTTP status / streaming preservation ' + marker)
+    for marker in ['playback_rules', 'playback_runtime']:
+        require('probe_' + marker in en and 'probe_' + marker in zh, 'Playback probe localization ' + marker)
+    for failure in 'network timeout http missing permission authentication range codec cancelled'.split():
+        require('playback_error_' + failure in en and 'playback_error_' + failure in zh, 'Redacted playback status ' + failure)
+    tests = text('Tests/ReaderCoreTests/PlaybackTests.swift')
+    for group in ['PlaybackRoutingTests', 'PlaybackRetryTests', 'PlaybackGestureTests', 'PlaylistTests', 'SubtitleTests', 'MusicQueueTests']:
+        require('class ' + group in tests, 'Playback XCTest group ' + group)
+    require((ROOT / 'docs/MILESTONE-3.md').is_file(), 'M3 implementation / verification record')
+    print('PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates')
+
+
 def main():
     required = ['README.md', 'LICENSE', 'NOTICE', '.gitattributes', '.gitignore', 'project.yml', 'Package.swift', 'codemagic.yaml', '.github/workflows/ios-unsigned-ipa.yml', 'Config/Info.plist', 'Resources/PrivacyInfo.xcprivacy']
     groups = {
@@ -465,7 +519,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '3', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '4', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -511,7 +565,8 @@ def main():
     en, zh = strings('Resources/en.lproj/Localizable.strings'), strings('Resources/zh-Hans.lproj/Localizable.strings')
     require(en.keys() == zh.keys(), 'Bilingual key mismatch')
     for key in en:
-        require(re.findall(r'%(?:\d+\$)?[@diufsg]', en[key]) == re.findall(r'%(?:\d+\$)?[@diufsg]', zh[key]), 'Format mismatch ' + key)
+        placeholder = r'%(?:\d+\$)?[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|ll|h|l|L|z|t|j)?[@diuoxXfFeEgGaAcsp]'
+        require(re.findall(placeholder, en[key].replace('%%', '')) == re.findall(placeholder, zh[key].replace('%%', '')), 'Format mismatch ' + key)
         require('???' not in zh[key], 'Encoding corruption ' + key)
     for key, a, b in [('reader_auto_turn_scroll', 'Scroll mode', '滚动模式'), ('reader_auto_turn_page', 'Page mode', '翻页模式'), ('reader_auto_turn_expand', 'Expand speed control', '展开调速面板'), ('reader_auto_turn_line', 'By line', '按行滚动'), ('reader_auto_turn_page_scroll', 'By page', '按页滚动')]:
         require(en[key] == a and zh[key] == b, 'Exact reader copy ' + key)
@@ -535,6 +590,7 @@ def main():
     audit_regressions()
     audit_milestone_one(settings, en, zh)
     audit_milestone_two(project, en, zh)
+    audit_milestone_three(project, info, en, zh)
 
     report = text('Core/DiagnosticReport.swift')
     expected = {'schema_version','app_version','build','rules_version','build_channel','device_class','system_version','is_physical_device','probes'}

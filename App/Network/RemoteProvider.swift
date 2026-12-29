@@ -89,11 +89,11 @@ actor HTTPRemoteProvider: RemoteProvider {
         try check()
         let resource = try await stream(entry)
         let response: HTTPURLResponse
-        do { response = try await transport.inspect(transport.request(resource.playback.url, method: "HEAD", headers: resource.playback.headers)) }
-        catch NetworkFailure.server {
+        do { response = try await transport.inspect(transport.request(resource.playback.url, method: "HEAD", headers: resource.playback.headers), preserveHTTPStatus: true) }
+        catch let failure as MediaServerHttpError where failure.status == 405 || failure.status == 501 {
             // Some acquisition/CDN endpoints reject HEAD. Read only response headers, then cancel the body.
             var headers = resource.playback.headers; headers["Range"] = "bytes=0-0"
-            response = try await transport.inspect(transport.request(resource.playback.url, headers: headers))
+            response = try await transport.inspect(transport.request(resource.playback.url, headers: headers), preserveHTTPStatus: true)
         }
         let rangeTotal = response.statusCode == 206 ? response.value(forHTTPHeaderField: "Content-Range")?.split(separator: "/").last.flatMap { Int64($0) } : nil
         return ResourceStat(size: rangeTotal ?? Int64(response.value(forHTTPHeaderField: "Content-Length") ?? "") ?? entry.size,
@@ -103,7 +103,7 @@ actor HTTPRemoteProvider: RemoteProvider {
         let resource = try await stream(entry)
         var headers = resource.playback.headers; headers["Range"] = try HTTPRangeRules.header(range)
         if let validator = validator { headers["If-Range"] = validator }
-        let response = try await transport.send(transport.request(resource.playback.url, headers: headers), limit: Int(range.count))
+        let response = try await transport.send(transport.request(resource.playback.url, headers: headers), limit: Int(range.count), preserveHTTPStatus: true)
         try HTTPRangeRules.validate(status: response.response.statusCode, contentRange: response.response.value(forHTTPHeaderField: "Content-Range"),
                                     requested: range, count: response.data.count, total: entry.size > 0 ? entry.size : nil,
                                     validator: response.validator, expected: validator)

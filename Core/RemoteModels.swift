@@ -16,7 +16,7 @@ struct RemoteEntry: Identifiable, Equatable {
     var isDirectory: Bool { kind == .directory }
     var suggestedFilename: String {
         let name = TransferRules.safeFilename(title, fallback: "download")
-        if MediaKind.classify(name).readerKind != nil { return name }
+        if MediaKind.classify(name) != .file { return name }
         let extensions: [MediaKind: String] = [.archive: "cbz", .image: "jpg", .pdf: "pdf", .text: "txt", .epub: "epub", .ebook: "html", .audio: "mp3", .video: "mp4"]
         return extensions[kind].map { name + "." + $0 } ?? name
     }

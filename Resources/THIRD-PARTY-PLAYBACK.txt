@@ -1,0 +1,24 @@
+LocalViewer Reader 1.1.0 (4) — playback notices
+
+Official VideoLAN MobileVLCKit 3.7.5 provides compatibility decoding.
+License: GNU Lesser General Public License, version 2.1 or later.
+Complete license: MobileVLCKit-COPYING.txt in this app bundle.
+
+Project/source:
+https://code.videolan.org/videolan/VLCKit
+https://github.com/videolan/vlckit
+Release provenance (version-specific official specification):
+https://raw.githubusercontent.com/CocoaPods/Specs/master/Specs/b/f/7/MobileVLCKit/3.7.5/MobileVLCKit.podspec.json
+Official binary release:
+https://download.videolan.org/pub/cocoapods/prod/MobileVLCKit-3.7.5-a213fd11-6de05adc.tar.xz
+Full archive SHA-256:
+a76f7a6cfcde4209b56f943e6e18400659d8a7a93ff482f8b1d059468d11e6be
+
+The unmodified arm64 dylib is extracted from the official multi-architecture
+device slice and linked dynamically. The package's executable arm64 code is
+unchanged. No third-party repackaged binary or CocoaPods installation is used.
+The vendor archive includes its third-party licensing information. Distribution
+and re-signing must retain the supplied license/notices and source availability.
+
+Apple AVFoundation/AVKit/MediaPlayer supply native decoding, PiP, system output
+selection, background playback and lock-screen controls under the iOS SDK terms.

@@ -42,7 +42,7 @@ import Combine
             var statuses: [Probe: ProbeStatus] = [:]
             for probe in Probe.allCases {
                 if Task.isCancelled { return nil }
-                if probe == .realDeviceGestures || probe == .smbRuntime { statuses[probe] = .untested; continue }
+                if probe == .realDeviceGestures || probe == .smbRuntime || probe == .playbackRuntime { statuses[probe] = .untested; continue }
                 if Date().timeIntervalSince(start) > 5 { statuses[probe] = .timeout; continue }
                 let budget = min(1.2, max(0, 5 - Date().timeIntervalSince(start)))
                 statuses[probe] = await Self.timed(probe, store: store, budget: budget)
@@ -73,6 +73,11 @@ import Combine
         do {
             switch probe {
             case .appStart: return true
+            case .playbackRules:
+                var retry = NetworkPlaybackRetry()
+                _ = retry.update(failure: .network, now: 0, active: true, playIntent: true)
+                return retry.deadline == 180 && PlaybackRouter.engine(filename: "probe.mkv") == .software
+            case .playbackRuntime: return false
             case .sandbox:
                 let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 defer { try? FileManager.default.removeItem(at: file) }

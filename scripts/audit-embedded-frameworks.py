@@ -7,6 +7,7 @@ import plistlib
 import re
 import subprocess
 import sys
+from vlc_binary import inspect
 
 
 def output(*args):
@@ -16,15 +17,21 @@ def output(*args):
 app = Path(sys.argv[1])
 frameworks = sorted((app / 'Frameworks').glob('*.framework'))
 assert any(p.name == 'AMSMB2.framework' for p in frameworks)
+assert any(p.name == 'MobileVLCKit.framework' for p in frameworks)
+vendor = json.loads((Path(__file__).resolve().parents[1] / 'Config/PlaybackVendor.json').read_text())
 records = []
 for framework in frameworks:
     info = plistlib.loads((framework / 'Info.plist').read_bytes())
     name = info['CFBundleExecutable']
     assert Path(name).name == name
     binary = framework / name
+    details = inspect(binary.read_bytes())
     assert output('xcrun', 'lipo', '-archs', str(binary)).strip() == 'arm64'
     build = output('xcrun', 'vtool', '-show-build', str(binary))
-    assert re.findall(r'platform\s+(\S+)', build) == ['IOS']
+    assert re.findall(r'platform\s+(\S+)', build) == ['IOS'] or 'LC_VERSION_MIN_IPHONEOS' in build
+    if framework.name == 'MobileVLCKit.framework':
+        assert hashlib.sha256(binary.read_bytes()).hexdigest() == vendor['arm64_sha256'], 'Embedded MobileVLCKit differs from verified arm64 source'
+        assert details['install_name'] == vendor['install_name']
     for minimum in re.findall(r'minos\s+(\d+\.\d+)', build):
         assert tuple(map(int, minimum.split('.'))) <= (16, 0)
     linked = output('xcrun', 'otool', '-L', str(binary))
@@ -40,4 +47,4 @@ for framework in frameworks:
     print('PASS embedded framework:', framework.name, 'arm64 iPhoneOS, deployment <=16, @rpath complete')
 destination = Path(__file__).resolve().parents[1] / 'build/ios-artifacts/embedded-frameworks.json'
 destination.parent.mkdir(parents=True, exist_ok=True)
-destination.write_text(json.dumps({'amsmb2_revision': '1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0', 'libsmb2_revision': 'aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03', 'frameworks': records}, indent=2) + '\n')
+destination.write_text(json.dumps({'amsmb2_revision': '1726aaaf7adf63d7d1d2a0c5d1b0e635028215c0', 'libsmb2_revision': 'aff9fa6ba9f41cfd3c15d184554601ec3f6d8d03', 'vlc_version': vendor['version'], 'vlc_archive_sha256': vendor['sha256'], 'frameworks': records}, indent=2) + '\n')

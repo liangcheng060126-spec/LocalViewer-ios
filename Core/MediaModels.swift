@@ -14,8 +14,8 @@ enum MediaKind: String, Codable, CaseIterable {
         case "txt": return .text
         case "epub": return .epub
         case "html", "htm", "md", "markdown", "fb2": return .ebook
-        case "mp4", "m4v", "mov", "mkv", "avi", "flv", "ts", "webm": return .video
-        case "mp3", "m4a", "aac", "wav", "flac", "aiff", "ogg", "opus": return .audio
+        case "mp4", "m4v", "mov", "mkv", "avi", "flv", "ts", "webm", "rmvb", "rm", "wmv", "mts", "m2ts", "ogv": return .video
+        case "mp3", "m4a", "aac", "wav", "flac", "aiff", "ogg", "opus", "alac", "ape", "wma", "dsf", "dff", "dts", "ac3", "eac3", "aif", "m4b": return .audio
         case "m3u", "m3u8", "pls", "cue": return .playlist
         case "iso": return .disc
         default: return .file

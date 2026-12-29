@@ -26,7 +26,7 @@ import UIKit
             ForEach(page.entries) { entry in
                 if entry.isDirectory {
                     NavigationLink { RemoteCatalogView(workspace: workspace, sourceID: sourceID, path: entry.path) } label: { row(entry) }.contextMenu { actions(entry) }
-                } else { Button { download(entry, open: true) } label: { row(entry) }.buttonStyle(.plain).contextMenu { actions(entry) } }
+                } else { Button { open(entry) } label: { row(entry) }.buttonStyle(.plain).contextMenu { actions(entry) } }
             }
             if page.next != nil { Button("network_next_page") { loadNext() }.disabled(loading) }
             if loading { ProgressView("loading") }
@@ -102,6 +102,26 @@ import UIKit
     private func download(_ entry: RemoteEntry, open: Bool) {
         if TransferRules.requiresConfirmation(entry) { openAfterDownload = open; pendingDownload = entry }
         else { enqueue(entry, open: open) }
+    }
+    private func open(_ entry: RemoteEntry) {
+        if [.video, .audio, .playlist].contains(entry.kind) {
+            guard let generation = workspace.model?.playback.openRemote(entry, siblings: page.entries, sourceID: sourceID), entry.kind != .playlist, let source = source else { return }
+            let initialNext = page.next
+            operation {
+                let provider = try workspace.provider(sourceID)
+                guard let http = provider as? HTTPRemoteProvider else { return }
+                var next = initialNext, seen = Set<URL>(), total = page.entries.count
+                while let target = next {
+                    try Task.checkCancellation()
+                    guard workspace.sources.contains(where: { $0.id == sourceID && $0.revision == source.revision }), seen.insert(target).inserted, total < 20_000 else { throw NetworkFailure.changed }
+                    let result = try await http.nextPage(target)
+                    total += result.entries.count
+                    guard total <= 20_000 else { throw NetworkFailure.tooLarge }
+                    try workspace.model?.playback.appendRemote(result.entries, sourceID: sourceID, kind: entry.kind, generation: generation)
+                    next = result.next
+                }
+            }
+        } else { download(entry, open: true) }
     }
     private func enqueue(_ entry: RemoteEntry, open: Bool) {
         guard let source = source else { return }

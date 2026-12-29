@@ -14,6 +14,7 @@ plutil -lint Config/Info.plist Resources/PrivacyInfo.xcprivacy
 plutil -lint Resources/en.lproj/Localizable.strings Resources/zh-Hans.lproj/Localizable.strings
 plutil -lint Resources/en.lproj/InfoPlist.strings Resources/zh-Hans.lproj/InfoPlist.strings
 swift test -Xswiftc -warnings-as-errors
+python3 scripts/prepare-vlc.py
 bash scripts/install-xcodegen.sh
 lock_dir="$root/LocalViewerReader.xcodeproj/project.xcworkspace/xcshareddata/swiftpm"
 mkdir -p "$lock_dir"
@@ -67,7 +68,7 @@ echo "$platform" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { e
 version="$(read_plist CFBundleShortVersionString)"
 build="$(read_plist CFBundleVersion)"
 test "$version" = 1.1.0
-test "$build" = 3
+test "$build" = 4
 python3 scripts/verify-smb-package.py "$packages" "$lock_dir/Package.resolved"
 smb="$app/Frameworks/AMSMB2.framework"
 test -d "$smb"
@@ -78,6 +79,7 @@ test "$(xcrun lipo -archs "$smb/$smb_executable")" = arm64
 xcrun vtool -show-build "$smb/$smb_executable" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { exit !(ok && !bad) }'
 xcrun otool -L "$app/$executable" | grep -F '@rpath/AMSMB2.framework/AMSMB2'
 xcrun otool -D "$smb/$smb_executable" | grep -F '@rpath/AMSMB2.framework/AMSMB2'
+xcrun otool -L "$app/$executable" | grep -F '@rpath/MobileVLCKit.framework/MobileVLCKit'
 python3 scripts/audit-embedded-frameworks.py "$app"
 test ! -f "$app/embedded.mobileprovision"
 test ! -d "$app/_CodeSignature"
@@ -96,7 +98,7 @@ name="LocalViewerReader-$version-$build-ios-arm64-unsigned.ipa"
   /usr/bin/zip -qry "$name" Payload
 )
 unzip -tq "$package/$name"
-unzip -Z1 "$package/$name" | python3 -c 'import sys; p="Payload/LocalViewerReader.app/"; names=set(sys.stdin.read().splitlines()); required={p+x for x in ["LocalViewerReader","Info.plist","Assets.car","en.lproj/Localizable.strings","zh-Hans.lproj/Localizable.strings","en.lproj/InfoPlist.strings","zh-Hans.lproj/InfoPlist.strings","PrivacyInfo.xcprivacy","Frameworks/AMSMB2.framework/AMSMB2"]}; assert required <= names'
+unzip -Z1 "$package/$name" | python3 -c 'import sys; p="Payload/LocalViewerReader.app/"; names=set(sys.stdin.read().splitlines()); required={p+x for x in ["LocalViewerReader","Info.plist","Assets.car","en.lproj/Localizable.strings","zh-Hans.lproj/Localizable.strings","en.lproj/InfoPlist.strings","zh-Hans.lproj/InfoPlist.strings","PrivacyInfo.xcprivacy","MobileVLCKit-COPYING.txt","Frameworks/AMSMB2.framework/AMSMB2","Frameworks/MobileVLCKit.framework/MobileVLCKit"]}; assert required <= names'
 mv "$package/$name" "$out/$name"
 (
   cd "$out"
