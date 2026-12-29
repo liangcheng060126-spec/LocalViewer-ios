@@ -4,6 +4,7 @@ import SwiftUI
     @ObservedObject var model: AppModel
     let payload: BackupPayload
     let completed: () -> Void
+    @Environment(\.themeTokens) private var theme
     @State private var mode: RestoreMode = .merge
     @State private var selection: BackupSelection
     @State private var confirming = false
@@ -17,7 +18,7 @@ import SwiftUI
         let summary = RestoreSummary(payload.selected(selection))
         Group {
             Group {
-                Text("backup_preview").font(.headline)
+                Text("backup_preview").font(.headline).foregroundColor(theme.primary)
                 LabeledContent("backup_library", value: String(summary.books))
                 LabeledContent("backup_history", value: String(summary.histories))
                 LabeledContent("backup_progress", value: String(summary.progress))

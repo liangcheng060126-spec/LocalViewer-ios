@@ -3,6 +3,7 @@ import SwiftUI
 @MainActor struct MusicMiniPlayer: View {
     @ObservedObject var coordinator: PlaybackCoordinator
     @ObservedObject var session: MediaSession
+    @Environment(\.themeTokens) private var theme
     var reader = false
     private var placement: MiniPlayerState { MiniPlayerRules.readerPlacement(state: coordinator.mini, readerOpen: reader, showInReader: coordinator.preferences.bool("music_show_reader")) }
     var body: some View {
@@ -14,7 +15,7 @@ import SwiftUI
                     if placement != .docked { Text(session.tags.title.isEmpty ? session.current?.item.title ?? "" : session.tags.title).font(.subheadline).lineLimit(1); Spacer() }
                     Button { session.toggle() } label: { Image(systemName: session.playIntent ? "pause.fill" : "play.fill") }.accessibilityLabel(Text(session.playIntent ? "playback_pause" : "playback_play"))
                     if placement != .docked { Button { session.advance(1) } label: { Image(systemName: "forward.end.fill") }.accessibilityLabel(Text("playback_next")); Button { coordinator.closeMusic() } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("playback_close")) }
-                }.padding(10).background(.regularMaterial).clipShape(RoundedRectangle(cornerRadius: 14))
+                }.padding(10).frame(height: 60).background(theme.surfaceContainerHigh).clipShape(RoundedRectangle(cornerRadius: 16))
                     .frame(maxWidth: placement == .docked ? 120 : .infinity, alignment: .trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .contentShape(Rectangle())

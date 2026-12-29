@@ -1,0 +1,1 @@
+PASS Swift 6.1.2 frontend parsed 129 implementation files in Swift 5 mode with warnings-as-errors; Apple SDK type checking remains required.

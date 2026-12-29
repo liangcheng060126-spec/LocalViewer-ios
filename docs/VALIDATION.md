@@ -1,4 +1,4 @@
-> 当前源码为 **M4 / 1.1.0 (6)**，实测与最终矩阵见 [MILESTONE-4.md](MILESTONE-4.md)、[ANDROID-PARITY.md](ANDROID-PARITY.md) 和 `m4-*` 输出。M3 基线 `145a3b7a7c` 已云端绿编；本批尚未推送、未执行 Xcode 或 iPhone 验收。下文保留 Stage 1 历史记录。
+> 当前源码为 **M4 + UI 统一 / 1.1.1 (7)**。本批实测和页面矩阵见 [UI-UNIFICATION-BUILD7.md](UI-UNIFICATION-BUILD7.md) 与 `ui-build7-*` 日志；本地已执行 WSL Swift 6.1.2 测试及全部实现文件语法解析，未执行本批 Xcode 编译、IPA 或真机验收。下文及 `MILESTONE-4.md` / `m4-*` 保留各阶段历史记录。
 
 # 实施验证与首次编译关注点
 

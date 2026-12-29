@@ -4,7 +4,7 @@ import SwiftUI
     @ObservedObject var workspace: NetworkWorkspace
     @ObservedObject var center: TransferCenter
     var body: some View {
-        List {
+        LVList {
             ForEach(center.jobs) { job in
                 VStack(alignment: .leading, spacing: 8) {
                     Label(job.entry.title, systemImage: job.direction == .download ? "arrow.down.circle" : "arrow.up.circle")

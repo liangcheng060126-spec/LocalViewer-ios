@@ -14,7 +14,7 @@ import SwiftUI
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
-                List {
+                LVList {
                     Button(session.book.sourceName) { select(0) }.font(.headline)
                     ForEach(entries) { entry in
                         Button { select(entry.page) } label: {
@@ -27,7 +27,9 @@ import SwiftUI
                         }.id(entry.id)
                     }
                 }.onAppear { if let id = currentID { proxy.scrollTo(id, anchor: .center) } }
-            }.searchable(text: $search, prompt: "search_contents")
+            }.safeAreaInset(edge: .top, spacing: 0) {
+                LVCapsuleSearchBar("contents", query: $search, prompt: "search_contents") { Image(systemName: "magnifyingglass") } trailing: { Button("done") { dismiss() }.font(.system(size: 14)) }
+            }
                 .navigationTitle("contents").toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button("done") { dismiss() } } }
         }
     }

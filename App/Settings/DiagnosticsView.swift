@@ -6,9 +6,9 @@ import UIKit
     let store: LibraryStore
     @State private var copied = false
     var body: some View {
-        List {
+        LVList {
             Text("diagnostics_privacy").font(.caption)
-            Button("run_copy_report") {
+            LVPrimaryPillButton(title: "run_copy_report", icon: "play") {
                 Task {
                     if let report = await service.run(store: store), !Task.isCancelled, UIApplication.shared.applicationState == .active, let text = try? report.markdown() {
                         UIPasteboard.general.string = text; copied = true

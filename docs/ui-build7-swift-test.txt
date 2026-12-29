@@ -1,0 +1,944 @@
+Swift version 6.1.2 (swift-6.1.2-RELEASE)
+Target: x86_64-unknown-linux-gnu
+[0/1] Planning build
+Building for debugging...
+[0/4] Write sources
+[2/4] Write swift-version--13ECDD7ACB73E44B.txt
+[4/6] Compiling ReaderCore DiagnosticReport.swift
+[5/6] Emitting module ReaderCore
+[7/10] Compiling ReaderCoreTests MigrationPrivacyTests.swift
+[8/10] Emitting module ReaderCoreTests
+[9/10] Compiling ReaderCoreTests UIUnificationTests.swift
+[10/18] Wrapping AST for ReaderCoreTests for debugging
+[11/18] /mnt/e/GPT/LocalViewer-ios-custom/.build/x86_64-unknown-linux-gnu/debug/LocalViewerReaderCorePackageDiscoveredTests.derived/all-discovered-tests.swift
+[12/19] Write sources
+[14/22] Compiling LocalViewerReaderCorePackageDiscoveredTests all-discovered-tests.swift
+[15/22] Compiling LocalViewerReaderCorePackageDiscoveredTests ReaderCoreTests.swift
+[16/22] Emitting module LocalViewerReaderCorePackageDiscoveredTests
+[17/23] /mnt/e/GPT/LocalViewer-ios-custom/.build/x86_64-unknown-linux-gnu/debug/LocalViewerReaderCorePackageTests.derived/runner.swift
+[18/23] Write sources
+[19/23] Wrapping AST for LocalViewerReaderCorePackageDiscoveredTests for debugging
+[21/25] Emitting module LocalViewerReaderCorePackageTests
+[22/25] Compiling LocalViewerReaderCorePackageTests runner.swift
+[23/25] Write Objects.LinkFileList
+[24/25] Linking LocalViewerReaderCorePackageTests.xctest
+Build complete! (9.98s)
+Test Suite 'All tests' started at 2026-12-29 11:11:27.565
+Test Suite 'debug.xctest' started at 2026-12-29 11:11:27.580
+Test Suite 'ArchiveTests' started at 2026-12-29 11:11:27.580
+Test Case 'ArchiveTests.testCorruptDeflateAndEmptyDirectory' started at 2026-12-29 11:11:27.580
+Test Case 'ArchiveTests.testCorruptDeflateAndEmptyDirectory' passed (0.009 seconds)
+Test Case 'ArchiveTests.testDeflateChunkBoundariesEmptyAndTruncatedStreams' started at 2026-12-29 11:11:27.589
+/mnt/e/GPT/LocalViewer-ios-custom/Tests/ReaderCoreTests/ArchiveTests.swift:27: ArchiveTests.testDeflateChunkBoundariesEmptyAndTruncatedStreams : Test skipped - Deflate requires Apple Compression; Stored remains tested on this host
+Test Case 'ArchiveTests.testDeflateChunkBoundariesEmptyAndTruncatedStreams' skipped (0.0 seconds)
+Test Case 'ArchiveTests.testDescriptorFieldsAndRecordBoundary' started at 2026-12-29 11:11:27.589
+Test Case 'ArchiveTests.testDescriptorFieldsAndRecordBoundary' passed (0.008 seconds)
+Test Case 'ArchiveTests.testFinalChunkExactlyFillsOutputBuffer' started at 2026-12-29 11:11:27.597
+/mnt/e/GPT/LocalViewer-ios-custom/Tests/ReaderCoreTests/ArchiveTests.swift:78: ArchiveTests.testFinalChunkExactlyFillsOutputBuffer : Test skipped - Deflate requires Apple Compression
+Test Case 'ArchiveTests.testFinalChunkExactlyFillsOutputBuffer' skipped (0.1 seconds)
+Test Case 'ArchiveTests.testRejectUnsafePathsEncryptionCRCAndTruncation' started at 2026-12-29 11:11:27.698
+Test Case 'ArchiveTests.testRejectUnsafePathsEncryptionCRCAndTruncation' passed (0.016 seconds)
+Test Case 'ArchiveTests.testRejectZIP64SymlinkOversizeAndMismatchedLocalHeader' started at 2026-12-29 11:11:27.714
+Test Case 'ArchiveTests.testRejectZIP64SymlinkOversizeAndMismatchedLocalHeader' passed (0.007 seconds)
+Test Case 'ArchiveTests.testStoredAndDeflateAndDescriptor' started at 2026-12-29 11:11:27.721
+Test Case 'ArchiveTests.testStoredAndDeflateAndDescriptor' passed (0.003 seconds)
+Test Suite 'ArchiveTests' passed at 2026-12-29 11:11:27.724
+	 Executed 7 tests, with 2 tests skipped and 0 failures (0 unexpected) in 0.144 (0.144) seconds
+Test Suite 'BackupTests' started at 2026-12-29 11:11:27.724
+Test Case 'BackupTests.testAuthorizedRootDirectoryHistoryIsValid' started at 2026-12-29 11:11:27.724
+Test Case 'BackupTests.testAuthorizedRootDirectoryHistoryIsValid' passed (0.006 seconds)
+Test Case 'BackupTests.testBookmarksAreStrippedAndRestoreRequiresReauthorization' started at 2026-12-29 11:11:27.730
+Test Case 'BackupTests.testBookmarksAreStrippedAndRestoreRequiresReauthorization' passed (0.001 seconds)
+Test Case 'BackupTests.testChunksAreOrderedAndCannotBeDuplicated' started at 2026-12-29 11:11:27.731
+Test Case 'BackupTests.testChunksAreOrderedAndCannotBeDuplicated' passed (0.465 seconds)
+Test Case 'BackupTests.testConflictingUUIDRejectsAndRecycleBinStatePersists' started at 2026-12-29 11:11:28.196
+Test Case 'BackupTests.testConflictingUUIDRejectsAndRecycleBinStatePersists' passed (0.004 seconds)
+Test Case 'BackupTests.testDeepJSONAndCredentialSectionInPlaintextAreRejected' started at 2026-12-29 11:11:28.201
+Test Case 'BackupTests.testDeepJSONAndCredentialSectionInPlaintextAreRejected' passed (0.0 seconds)
+Test Case 'BackupTests.testDuplicateBooksSourcesAndInvalidEnumsReject' started at 2026-12-29 11:11:28.201
+Test Case 'BackupTests.testDuplicateBooksSourcesAndInvalidEnumsReject' passed (0.003 seconds)
+Test Case 'BackupTests.testEmptyAuthenticatedTerminalRecord' started at 2026-12-29 11:11:28.204
+Test Case 'BackupTests.testEmptyAuthenticatedTerminalRecord' passed (0.0 seconds)
+Test Case 'BackupTests.testEncryptedRoundTripAllPartitions' started at 2026-12-29 11:11:28.204
+Test Case 'BackupTests.testEncryptedRoundTripAllPartitions' passed (0.204 seconds)
+Test Case 'BackupTests.testExplicitEncryptedCredentialRoundTrip' started at 2026-12-29 11:11:28.408
+Test Case 'BackupTests.testExplicitEncryptedCredentialRoundTrip' passed (0.219 seconds)
+Test Case 'BackupTests.testMagicSchemaModeAndKDFBounds' started at 2026-12-29 11:11:28.628
+Test Case 'BackupTests.testMagicSchemaModeAndKDFBounds' passed (0.001 seconds)
+Test Case 'BackupTests.testMergeAndReplaceApplyOnlySelectedPartitions' started at 2026-12-29 11:11:28.628
+Test Case 'BackupTests.testMergeAndReplaceApplyOnlySelectedPartitions' passed (0.001 seconds)
+Test Case 'BackupTests.testMissingMediaCountIncludesRecycleBinWithoutChangingFiles' started at 2026-12-29 11:11:28.629
+Test Case 'BackupTests.testMissingMediaCountIncludesRecycleBinWithoutChangingFiles' passed (0.001 seconds)
+Test Case 'BackupTests.testNetworkMetadataCannotClaimImportedDeleteCapabilities' started at 2026-12-29 11:11:28.630
+Test Case 'BackupTests.testNetworkMetadataCannotClaimImportedDeleteCapabilities' passed (0.002 seconds)
+Test Case 'BackupTests.testOversizedDataAndFilesReject' started at 2026-12-29 11:11:28.632
+Test Case 'BackupTests.testOversizedDataAndFilesReject' passed (0.027 seconds)
+Test Case 'BackupTests.testPBKDF2MatchesIndependentHashlibReference' started at 2026-12-29 11:11:28.659
+Test Case 'BackupTests.testPBKDF2MatchesIndependentHashlibReference' passed (0.104 seconds)
+Test Case 'BackupTests.testPartitionsAreBindingForHandAuthoredArchives' started at 2026-12-29 11:11:28.763
+Test Case 'BackupTests.testPartitionsAreBindingForHandAuthoredArchives' passed (0.001 seconds)
+Test Case 'BackupTests.testPasswordStrengthAndByteBounds' started at 2026-12-29 11:11:28.764
+Test Case 'BackupTests.testPasswordStrengthAndByteBounds' passed (0.0 seconds)
+Test Case 'BackupTests.testPlainChecksumRejectsMutationAndTrailingBytes' started at 2026-12-29 11:11:28.764
+Test Case 'BackupTests.testPlainChecksumRejectsMutationAndTrailingBytes' passed (0.001 seconds)
+Test Case 'BackupTests.testPlainRoundTripDefaultsExcludeCredentialsAndHistory' started at 2026-12-29 11:11:28.765
+Test Case 'BackupTests.testPlainRoundTripDefaultsExcludeCredentialsAndHistory' passed (0.001 seconds)
+Test Case 'BackupTests.testPlaybackPlaylistsQueueAndAlternateEPUBPositionsRoundTrip' started at 2026-12-29 11:11:28.766
+Test Case 'BackupTests.testPlaybackPlaylistsQueueAndAlternateEPUBPositionsRoundTrip' passed (0.001 seconds)
+Test Case 'BackupTests.testPreviewCountsReflectSelectedPartitions' started at 2026-12-29 11:11:28.767
+Test Case 'BackupTests.testPreviewCountsReflectSelectedPartitions' passed (0.0 seconds)
+Test Case 'BackupTests.testRandomSaltsNoncesAndIndependentAAD' started at 2026-12-29 11:11:28.767
+Test Case 'BackupTests.testRandomSaltsNoncesAndIndependentAAD' passed (0.0 seconds)
+Test Case 'BackupTests.testRestoredCredentialsNeverCrossAccountServerOrShareGenerations' started at 2026-12-29 11:11:28.767
+Test Case 'BackupTests.testRestoredCredentialsNeverCrossAccountServerOrShareGenerations' passed (0.0 seconds)
+Test Case 'BackupTests.testSystemSHA256AndAES256GCMKnownAnswers' started at 2026-12-29 11:11:28.767
+Test Case 'BackupTests.testSystemSHA256AndAES256GCMKnownAnswers' passed (0.0 seconds)
+Test Case 'BackupTests.testTamperedCiphertextAndTagReject' started at 2026-12-29 11:11:28.768
+Test Case 'BackupTests.testTamperedCiphertextAndTagReject' passed (0.317 seconds)
+Test Case 'BackupTests.testTruncatedAndMissingAuthenticatedEndReject' started at 2026-12-29 11:11:29.084
+Test Case 'BackupTests.testTruncatedAndMissingAuthenticatedEndReject' passed (0.413 seconds)
+Test Case 'BackupTests.testUnsafePathsUUIDAndProgressRejectBeforePlanning' started at 2026-12-29 11:11:29.497
+Test Case 'BackupTests.testUnsafePathsUUIDAndProgressRejectBeforePlanning' passed (0.001 seconds)
+Test Case 'BackupTests.testValidLiteralFilenameCharactersRemainPortable' started at 2026-12-29 11:11:29.498
+Test Case 'BackupTests.testValidLiteralFilenameCharactersRemainPortable' passed (0.002 seconds)
+Test Case 'BackupTests.testWrongPasswordRejectsWithoutProducingPayload' started at 2026-12-29 11:11:29.500
+Test Case 'BackupTests.testWrongPasswordRejectsWithoutProducingPayload' passed (0.204 seconds)
+Test Suite 'BackupTests' passed at 2026-12-29 11:11:29.704
+	 Executed 29 tests, with 0 failures (0 unexpected) in 1.98 (1.98) seconds
+Test Suite 'BrowseRulesTests' started at 2026-12-29 11:11:29.705
+Test Case 'BrowseRulesTests.testDateAndSizeSortUseRealMetadata' started at 2026-12-29 11:11:29.705
+Test Case 'BrowseRulesTests.testDateAndSizeSortUseRealMetadata' passed (0.0 seconds)
+Test Case 'BrowseRulesTests.testDescendingPerFieldMemory' started at 2026-12-29 11:11:29.705
+Test Case 'BrowseRulesTests.testDescendingPerFieldMemory' passed (0.0 seconds)
+Test Case 'BrowseRulesTests.testDirectoryPreferencesNamespace' started at 2026-12-29 11:11:29.705
+Test Case 'BrowseRulesTests.testDirectoryPreferencesNamespace' passed (0.0 seconds)
+Test Case 'BrowseRulesTests.testFavoritesAreIndependentlyPinned' started at 2026-12-29 11:11:29.705
+Test Case 'BrowseRulesTests.testFavoritesAreIndependentlyPinned' passed (0.0 seconds)
+Test Case 'BrowseRulesTests.testMediaClassification' started at 2026-12-29 11:11:29.706
+Test Case 'BrowseRulesTests.testMediaClassification' passed (0.0 seconds)
+Test Case 'BrowseRulesTests.testNaturalOrderingAndStableTies' started at 2026-12-29 11:11:29.706
+Test Case 'BrowseRulesTests.testNaturalOrderingAndStableTies' passed (0.0 seconds)
+Test Case 'BrowseRulesTests.testSevenBrowseModesAndDirectories' started at 2026-12-29 11:11:29.706
+Test Case 'BrowseRulesTests.testSevenBrowseModesAndDirectories' passed (0.1 seconds)
+Test Suite 'BrowseRulesTests' passed at 2026-12-29 11:11:29.806
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.102 (0.102) seconds
+Test Suite 'ComicSeriesTests' started at 2026-12-29 11:11:29.806
+Test Case 'ComicSeriesTests.testConflictingSeriesFallsBackToOrdinaryFolder' started at 2026-12-29 11:11:29.806
+Test Case 'ComicSeriesTests.testConflictingSeriesFallsBackToOrdinaryFolder' passed (0.001 seconds)
+Test Case 'ComicSeriesTests.testImportedShelfKeepsIndependentSeries' started at 2026-12-29 11:11:29.807
+Test Case 'ComicSeriesTests.testImportedShelfKeepsIndependentSeries' passed (0.003 seconds)
+Test Case 'ComicSeriesTests.testMissingMetadataStillOrdinaryItem' started at 2026-12-29 11:11:29.810
+Test Case 'ComicSeriesTests.testMissingMetadataStillOrdinaryItem' passed (0.101 seconds)
+Test Case 'ComicSeriesTests.testNamespacesAndDirectoriesNeverMerge' started at 2026-12-29 11:11:29.911
+Test Case 'ComicSeriesTests.testNamespacesAndDirectoriesNeverMerge' passed (0.0 seconds)
+Test Case 'ComicSeriesTests.testNaturalChapterOrderAndAuthor' started at 2026-12-29 11:11:29.911
+Test Case 'ComicSeriesTests.testNaturalChapterOrderAndAuthor' passed (0.0 seconds)
+Test Case 'ComicSeriesTests.testResumeLatestChapter' started at 2026-12-29 11:11:29.911
+Test Case 'ComicSeriesTests.testResumeLatestChapter' passed (0.0 seconds)
+Test Suite 'ComicSeriesTests' passed at 2026-12-29 11:11:29.911
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.105 (0.105) seconds
+Test Suite 'DiagnosticsConcurrencyTests' started at 2026-12-29 11:11:29.911
+Test Case 'DiagnosticsConcurrencyTests.testRepeatedCompletionPreservesFirstResult' started at 2026-12-29 11:11:29.911
+Test Case 'DiagnosticsConcurrencyTests.testRepeatedCompletionPreservesFirstResult' passed (0.0 seconds)
+Test Case 'DiagnosticsConcurrencyTests.testTimeoutAndCompletionRaceResumesExactlyOnce' started at 2026-12-29 11:11:29.912
+Test Case 'DiagnosticsConcurrencyTests.testTimeoutAndCompletionRaceResumesExactlyOnce' passed (0.004 seconds)
+Test Suite 'DiagnosticsConcurrencyTests' passed at 2026-12-29 11:11:29.916
+	 Executed 2 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'DocumentTests' started at 2026-12-29 11:11:29.916
+Test Case 'DocumentTests.testChapterVocabularyAndOffsets' started at 2026-12-29 11:11:29.916
+Test Case 'DocumentTests.testChapterVocabularyAndOffsets' passed (0.002 seconds)
+Test Case 'DocumentTests.testComicSafety' started at 2026-12-29 11:11:29.918
+Test Case 'DocumentTests.testComicSafety' passed (0.041 seconds)
+Test Case 'DocumentTests.testEncodingAndTruncatedSample' started at 2026-12-29 11:11:29.959
+Test Case 'DocumentTests.testEncodingAndTruncatedSample' passed (0.006 seconds)
+Test Case 'DocumentTests.testLegacySystemEncodings' started at 2026-12-29 11:11:29.965
+/mnt/e/GPT/LocalViewer-ios-custom/Tests/ReaderCoreTests/DocumentTests.swift:61: DocumentTests.testLegacySystemEncodings : Test skipped - Host Foundation does not provide legacy Chinese encodings
+Test Case 'DocumentTests.testLegacySystemEncodings' skipped (0.0 seconds)
+Test Case 'DocumentTests.testNoBOMUTF16BothByteOrders' started at 2026-12-29 11:11:29.966
+Test Case 'DocumentTests.testNoBOMUTF16BothByteOrders' passed (0.0 seconds)
+Test Case 'DocumentTests.testPrintedContentsFoldWithoutTextLoss' started at 2026-12-29 11:11:29.966
+Test Case 'DocumentTests.testPrintedContentsFoldWithoutTextLoss' passed (0.0 seconds)
+Test Case 'DocumentTests.testSparseNULUTF8IsNotUTF16' started at 2026-12-29 11:11:29.967
+Test Case 'DocumentTests.testSparseNULUTF8IsNotUTF16' passed (0.0 seconds)
+Test Case 'DocumentTests.testTextNavigationUnicodeBoundariesAndBinarySearch' started at 2026-12-29 11:11:29.967
+Test Case 'DocumentTests.testTextNavigationUnicodeBoundariesAndBinarySearch' passed (0.006 seconds)
+Test Case 'DocumentTests.testTextParsingCancellationAndLargeLines' started at 2026-12-29 11:11:29.972
+Test Case 'DocumentTests.testTextParsingCancellationAndLargeLines' passed (0.032 seconds)
+Test Suite 'DocumentTests' passed at 2026-12-29 11:11:30.005
+	 Executed 9 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.088 (0.088) seconds
+Test Suite 'EPUBTests' started at 2026-12-29 11:11:30.005
+Test Case 'EPUBTests.testCancellationBeforeContainerAndDuringSpine' started at 2026-12-29 11:11:30.005
+Test Case 'EPUBTests.testCancellationBeforeContainerAndDuringSpine' passed (0.001 seconds)
+Test Case 'EPUBTests.testContainerPathEscapeRejected' started at 2026-12-29 11:11:30.006
+Test Case 'EPUBTests.testContainerPathEscapeRejected' passed (0.0 seconds)
+Test Case 'EPUBTests.testDRMIsExplicitlyRejected' started at 2026-12-29 11:11:30.006
+Test Case 'EPUBTests.testDRMIsExplicitlyRejected' passed (0.0 seconds)
+Test Case 'EPUBTests.testEPUB2NCX' started at 2026-12-29 11:11:30.006
+Test Case 'EPUBTests.testEPUB2NCX' passed (0.001 seconds)
+Test Case 'EPUBTests.testEPUB3NavigationFragment' started at 2026-12-29 11:11:30.006
+Test Case 'EPUBTests.testEPUB3NavigationFragment' passed (0.001 seconds)
+Test Case 'EPUBTests.testFallbackTOCFollowsSpine' started at 2026-12-29 11:11:30.007
+Test Case 'EPUBTests.testFallbackTOCFollowsSpine' passed (0.001 seconds)
+Test Case 'EPUBTests.testImageAsDirectSpineItem' started at 2026-12-29 11:11:30.008
+Test Case 'EPUBTests.testImageAsDirectSpineItem' passed (0.0 seconds)
+Test Case 'EPUBTests.testImageOnlyPath' started at 2026-12-29 11:11:30.008
+Test Case 'EPUBTests.testImageOnlyPath' passed (0.0 seconds)
+Test Case 'EPUBTests.testMalformedPackageAndDuplicateManifestIDRejected' started at 2026-12-29 11:11:30.008
+Test Case 'EPUBTests.testMalformedPackageAndDuplicateManifestIDRejected' passed (0.0 seconds)
+Test Case 'EPUBTests.testMarkdownHeadingsKeepBodyAndFormatting' started at 2026-12-29 11:11:30.009
+Test Case 'EPUBTests.testMarkdownHeadingsKeepBodyAndFormatting' passed (0.0 seconds)
+Test Case 'EPUBTests.testMissingAndDuplicateSpineRejected' started at 2026-12-29 11:11:30.009
+Test Case 'EPUBTests.testMissingAndDuplicateSpineRejected' passed (0.001 seconds)
+Test Case 'EPUBTests.testMixedTextImageOrderAndAnchors' started at 2026-12-29 11:11:30.010
+Test Case 'EPUBTests.testMixedTextImageOrderAndAnchors' passed (0.001 seconds)
+Test Case 'EPUBTests.testRelativePathsStayInContainer' started at 2026-12-29 11:11:30.010
+Test Case 'EPUBTests.testRelativePathsStayInContainer' passed (0.0 seconds)
+Test Case 'EPUBTests.testRemoteAndTraversalImagesRejected' started at 2026-12-29 11:11:30.010
+Test Case 'EPUBTests.testRemoteAndTraversalImagesRejected' passed (0.001 seconds)
+Test Case 'EPUBTests.testScriptAndRemoteLinksNeverBecomeExecutableContent' started at 2026-12-29 11:11:30.011
+Test Case 'EPUBTests.testScriptAndRemoteLinksNeverBecomeExecutableContent' passed (0.0 seconds)
+Test Case 'EPUBTests.testTextSpineMetadataAndEmphasis' started at 2026-12-29 11:11:30.012
+Test Case 'EPUBTests.testTextSpineMetadataAndEmphasis' passed (0.0 seconds)
+Test Case 'EPUBTests.testUnmanifestedImageRejected' started at 2026-12-29 11:11:30.012
+Test Case 'EPUBTests.testUnmanifestedImageRejected' passed (0.0 seconds)
+Test Case 'EPUBTests.testXMLByteCap' started at 2026-12-29 11:11:30.013
+Test Case 'EPUBTests.testXMLByteCap' passed (0.002 seconds)
+Test Case 'EPUBTests.testXMLRejectsDOCTYPEEntitiesUTF16AndDepth' started at 2026-12-29 11:11:30.014
+Test Case 'EPUBTests.testXMLRejectsDOCTYPEEntitiesUTF16AndDepth' passed (0.0 seconds)
+Test Case 'EPUBTests.testZIPIntegrationUsesExistingCRCBoundary' started at 2026-12-29 11:11:30.014
+Test Case 'EPUBTests.testZIPIntegrationUsesExistingCRCBoundary' passed (0.003 seconds)
+Test Suite 'EPUBTests' passed at 2026-12-29 11:11:30.017
+	 Executed 20 tests, with 0 failures (0 unexpected) in 0.012 (0.012) seconds
+Test Suite 'FinalAutomaticHistoryTests' started at 2026-12-29 11:11:30.017
+Test Case 'FinalAutomaticHistoryTests.testAuthorizedMetadataRemainsDurableAndVolatileTagsNeverJoinIt' started at 2026-12-29 11:11:30.017
+Test Case 'FinalAutomaticHistoryTests.testAuthorizedMetadataRemainsDurableAndVolatileTagsNeverJoinIt' passed (0.002 seconds)
+Test Case 'FinalAutomaticHistoryTests.testDisabledHistoryWritesNeitherNavigationNorMediaTagsForAnySource' started at 2026-12-29 11:11:30.020
+Test Case 'FinalAutomaticHistoryTests.testDisabledHistoryWritesNeitherNavigationNorMediaTagsForAnySource' passed (0.001 seconds)
+Test Case 'FinalAutomaticHistoryTests.testReenableDoesNotFlushDeniedNavigationOrAsyncTagResults' started at 2026-12-29 11:11:30.021
+Test Case 'FinalAutomaticHistoryTests.testReenableDoesNotFlushDeniedNavigationOrAsyncTagResults' passed (0.101 seconds)
+Test Case 'FinalAutomaticHistoryTests.testSourceCategoryExclusionAlsoBlocksAutomaticNavigation' started at 2026-12-29 11:11:30.122
+Test Case 'FinalAutomaticHistoryTests.testSourceCategoryExclusionAlsoBlocksAutomaticNavigation' passed (0.0 seconds)
+Test Suite 'FinalAutomaticHistoryTests' passed at 2026-12-29 11:11:30.122
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.105 (0.105) seconds
+Test Suite 'FinalBackupBusinessTests' started at 2026-12-29 11:11:30.122
+Test Case 'FinalBackupBusinessTests.testArchiveMemberTraversalAndUnknownFolderContextsRemainRejected' started at 2026-12-29 11:11:30.122
+Test Case 'FinalBackupBusinessTests.testArchiveMemberTraversalAndUnknownFolderContextsRemainRejected' passed (0.0 seconds)
+Test Case 'FinalBackupBusinessTests.testCBZMemberReadingPositionRoundTrip' started at 2026-12-29 11:11:30.122
+Test Case 'FinalBackupBusinessTests.testCBZMemberReadingPositionRoundTrip' passed (0.002 seconds)
+Test Case 'FinalBackupBusinessTests.testEveryUIVideoHoldRateRoundTripsIncludingDisabledSlowRates' started at 2026-12-29 11:11:30.124
+Test Case 'FinalBackupBusinessTests.testEveryUIVideoHoldRateRoundTripsIncludingDisabledSlowRates' passed (0.013 seconds)
+Test Case 'FinalBackupBusinessTests.testHistoryUISortGridAndRatioRoundTrip' started at 2026-12-29 11:11:30.137
+Test Case 'FinalBackupBusinessTests.testHistoryUISortGridAndRatioRoundTrip' passed (0.001 seconds)
+Test Case 'FinalBackupBusinessTests.testImportedLibraryRootHistoryMergeAndReplace' started at 2026-12-29 11:11:30.139
+Test Case 'FinalBackupBusinessTests.testImportedLibraryRootHistoryMergeAndReplace' passed (0.001 seconds)
+Test Case 'FinalBackupBusinessTests.testLibraryUISortGridAndRatioRoundTrip' started at 2026-12-29 11:11:30.139
+Test Case 'FinalBackupBusinessTests.testLibraryUISortGridAndRatioRoundTrip' passed (0.001 seconds)
+Test Case 'FinalBackupBusinessTests.testSeriesUISortGridAndRatioRoundTrip' started at 2026-12-29 11:11:30.141
+Test Case 'FinalBackupBusinessTests.testSeriesUISortGridAndRatioRoundTrip' passed (0.001 seconds)
+Test Case 'FinalBackupBusinessTests.testTARMemberReadingPositionRoundTrip' started at 2026-12-29 11:11:30.142
+Test Case 'FinalBackupBusinessTests.testTARMemberReadingPositionRoundTrip' passed (0.002 seconds)
+Test Case 'FinalBackupBusinessTests.testTrashUISortGridAndRatioRoundTrip' started at 2026-12-29 11:11:30.144
+Test Case 'FinalBackupBusinessTests.testTrashUISortGridAndRatioRoundTrip' passed (0.001 seconds)
+Test Case 'FinalBackupBusinessTests.testZIPMemberReadingPositionRoundTrip' started at 2026-12-29 11:11:30.145
+Test Case 'FinalBackupBusinessTests.testZIPMemberReadingPositionRoundTrip' passed (0.002 seconds)
+Test Suite 'FinalBackupBusinessTests' passed at 2026-12-29 11:11:30.147
+	 Executed 10 tests, with 0 failures (0 unexpected) in 0.025 (0.025) seconds
+Test Suite 'FinalColdLaunchMigrationTests' started at 2026-12-29 11:11:30.147
+Test Case 'FinalColdLaunchMigrationTests.testInterruptedStage1IndexWriteChoosesNewerLibraryEvenAfterBackwardsSeek' started at 2026-12-29 11:11:30.147
+Test Case 'FinalColdLaunchMigrationTests.testInterruptedStage1IndexWriteChoosesNewerLibraryEvenAfterBackwardsSeek' passed (0.005 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testLargeNetworkLinksSurviveRestorationAndColdReadBeyondSixteenMiB' started at 2026-12-29 11:11:30.152
+Test Case 'FinalColdLaunchMigrationTests.testLargeNetworkLinksSurviveRestorationAndColdReadBeyondSixteenMiB' passed (0.18 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testLargeNetworkSourceFileSurvivesColdReadBeyondOldFourMiBLimit' started at 2026-12-29 11:11:30.332
+Test Case 'FinalColdLaunchMigrationTests.testLargeNetworkSourceFileSurvivesColdReadBeyondOldFourMiBLimit' passed (0.315 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testLargePlaybackIndexSurvivesRestorationAndColdReadBeyondSixteenMiB' started at 2026-12-29 11:11:30.647
+Test Case 'FinalColdLaunchMigrationTests.testLargePlaybackIndexSurvivesRestorationAndColdReadBeyondSixteenMiB' passed (0.638 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testLargePlaylistsSurviveRestorationAndColdReadBeyondThirtyTwoMiB' started at 2026-12-29 11:11:31.285
+Test Case 'FinalColdLaunchMigrationTests.testLargePlaylistsSurviveRestorationAndColdReadBeyondThirtyTwoMiB' passed (0.359 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testLargeRestoredQueueSurvivesColdReadBeyondOldSixteenMiBLimit' started at 2026-12-29 11:11:31.645
+Test Case 'FinalColdLaunchMigrationTests.testLargeRestoredQueueSurvivesColdReadBeyondOldSixteenMiBLimit' passed (0.256 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testMergedLegacyModeProgressOverLimitRetainsOriginalBytesAndDefaults' started at 2026-12-29 11:11:31.901
+Test Case 'FinalColdLaunchMigrationTests.testMergedLegacyModeProgressOverLimitRetainsOriginalBytesAndDefaults' passed (1.161 seconds)
+Test Case 'FinalColdLaunchMigrationTests.testStage1LongPDFAndSixtyFourMiBTextPositionRemainLossless' started at 2026-12-29 11:11:33.062
+Test Case 'FinalColdLaunchMigrationTests.testStage1LongPDFAndSixtyFourMiBTextPositionRemainLossless' passed (0.03 seconds)
+Test Suite 'FinalColdLaunchMigrationTests' passed at 2026-12-29 11:11:33.092
+	 Executed 8 tests, with 0 failures (0 unexpected) in 2.945 (2.945) seconds
+Test Suite 'FinalLockRegressionTests' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testCancellationAndFailureNeverUnlock' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testCancellationAndFailureNeverUnlock' passed (0.0 seconds)
+Test Case 'FinalLockRegressionTests.testColdLaunchIsLockedForEveryDelay' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testColdLaunchIsLockedForEveryDelay' passed (0.0 seconds)
+Test Case 'FinalLockRegressionTests.testEnablingLockInForegroundImmediatelyRequiresAuthentication' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testEnablingLockInForegroundImmediatelyRequiresAuthentication' passed (0.0 seconds)
+Test Case 'FinalLockRegressionTests.testExpiredLockStaysLockedThroughRepeatedActivation' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testExpiredLockStaysLockedThroughRepeatedActivation' passed (0.0 seconds)
+Test Case 'FinalLockRegressionTests.testStaleCallbackAfterBackgroundCannotUnlockNewRequest' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testStaleCallbackAfterBackgroundCannotUnlockNewRequest' passed (0.0 seconds)
+Test Case 'FinalLockRegressionTests.testSystemAuthenticationInactiveSuccessWaitsForForeground' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testSystemAuthenticationInactiveSuccessWaitsForForeground' passed (0.0 seconds)
+Test Case 'FinalLockRegressionTests.testSystemInterruptionInvalidatesPendingAuthentication' started at 2026-12-29 11:11:33.093
+Test Case 'FinalLockRegressionTests.testSystemInterruptionInvalidatesPendingAuthentication' passed (0.1 seconds)
+Test Case 'FinalLockRegressionTests.testUnexpiredDelayPreservesValidUnlock' started at 2026-12-29 11:11:33.194
+Test Case 'FinalLockRegressionTests.testUnexpiredDelayPreservesValidUnlock' passed (0.0 seconds)
+Test Suite 'FinalLockRegressionTests' passed at 2026-12-29 11:11:33.194
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.101 (0.101) seconds
+Test Suite 'FinalMediaRepairTests' started at 2026-12-29 11:11:33.194
+Test Case 'FinalMediaRepairTests.testCrashAfterOriginalMoveBeforeIndexCommitRecoversReadableOriginal' started at 2026-12-29 11:11:33.194
+Test Case 'FinalMediaRepairTests.testCrashAfterOriginalMoveBeforeIndexCommitRecoversReadableOriginal' passed (0.043 seconds)
+Test Case 'FinalMediaRepairTests.testDownloadedOriginalUsesSameReattachmentTransaction' started at 2026-12-29 11:11:33.237
+Test Case 'FinalMediaRepairTests.testDownloadedOriginalUsesSameReattachmentTransaction' passed (0.063 seconds)
+Test Case 'FinalMediaRepairTests.testInterruptedReattachmentRecoversIdempotently' started at 2026-12-29 11:11:33.300
+Test Case 'FinalMediaRepairTests.testInterruptedReattachmentRecoversIdempotently' passed (0.068 seconds)
+Test Case 'FinalMediaRepairTests.testRestoreThenImportRenamedOriginalPreservesUUIDAndProgress' started at 2026-12-29 11:11:33.368
+Test Case 'FinalMediaRepairTests.testRestoreThenImportRenamedOriginalPreservesUUIDAndProgress' passed (0.063 seconds)
+Test Case 'FinalMediaRepairTests.testRestoreThenImportSameNamedOriginalIsActuallyReadable' started at 2026-12-29 11:11:33.431
+Test Case 'FinalMediaRepairTests.testRestoreThenImportSameNamedOriginalIsActuallyReadable' passed (0.062 seconds)
+Test Case 'FinalMediaRepairTests.testRestoredGalleryCanReattachDirectoryOriginal' started at 2026-12-29 11:11:33.493
+Test Case 'FinalMediaRepairTests.testRestoredGalleryCanReattachDirectoryOriginal' passed (0.059 seconds)
+Test Suite 'FinalMediaRepairTests' passed at 2026-12-29 11:11:33.552
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.359 (0.359) seconds
+Test Suite 'FinalPartitionTests' started at 2026-12-29 11:11:33.552
+Test Case 'FinalPartitionTests.testCredentialsOnlyReplacementPreservesOtherPartitions' started at 2026-12-29 11:11:33.552
+Test Case 'FinalPartitionTests.testCredentialsOnlyReplacementPreservesOtherPartitions' passed (0.001 seconds)
+Test Case 'FinalPartitionTests.testDefaultExportExcludesRemotePlaybackNamesAndPaths' started at 2026-12-29 11:11:33.553
+Test Case 'FinalPartitionTests.testDefaultExportExcludesRemotePlaybackNamesAndPaths' passed (0.001 seconds)
+Test Case 'FinalPartitionTests.testDeletePlayedSourceLegacyOrphanIsFilteredForDefaultAndFullBackup' started at 2026-12-29 11:11:33.554
+Test Case 'FinalPartitionTests.testDeletePlayedSourceLegacyOrphanIsFilteredForDefaultAndFullBackup' passed (0.01 seconds)
+Test Case 'FinalPartitionTests.testDisabledHistoryAndProgressScrubEveryNestedBook' started at 2026-12-29 11:11:33.564
+Test Case 'FinalPartitionTests.testDisabledHistoryAndProgressScrubEveryNestedBook' passed (0.001 seconds)
+Test Case 'FinalPartitionTests.testFavoritesOnlyReplacementPreservesOtherPartitions' started at 2026-12-29 11:11:33.565
+Test Case 'FinalPartitionTests.testFavoritesOnlyReplacementPreservesOtherPartitions' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testHistoryOnlyReplacementPreservesOtherPartitions' started at 2026-12-29 11:11:33.565
+Test Case 'FinalPartitionTests.testHistoryOnlyReplacementPreservesOtherPartitions' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testLibraryAndSourcesReplacementRetainsUnselectedPlaybackHistoryAndItsSource' started at 2026-12-29 11:11:33.565
+Test Case 'FinalPartitionTests.testLibraryAndSourcesReplacementRetainsUnselectedPlaybackHistoryAndItsSource' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testLibraryOnlyReplacementPreservesNetworkAssociationsAndSources' started at 2026-12-29 11:11:33.566
+Test Case 'FinalPartitionTests.testLibraryOnlyReplacementPreservesNetworkAssociationsAndSources' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testMusicMergePreservesCurrentQueueInsteadOfReplacingIt' started at 2026-12-29 11:11:33.566
+Test Case 'FinalPartitionTests.testMusicMergePreservesCurrentQueueInsteadOfReplacingIt' passed (0.001 seconds)
+Test Case 'FinalPartitionTests.testMusicOnlyReplacementPreservesOtherPartitions' started at 2026-12-29 11:11:33.566
+Test Case 'FinalPartitionTests.testMusicOnlyReplacementPreservesOtherPartitions' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testPreviewCountsOnlyAssociationsOwnedBySelectedCombination' started at 2026-12-29 11:11:33.567
+Test Case 'FinalPartitionTests.testPreviewCountsOnlyAssociationsOwnedBySelectedCombination' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testProgressOnlyReplacementPreservesOtherPartitions' started at 2026-12-29 11:11:33.567
+Test Case 'FinalPartitionTests.testProgressOnlyReplacementPreservesOtherPartitions' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testSettingsOnlyReplacementPreservesOtherPartitions' started at 2026-12-29 11:11:33.567
+Test Case 'FinalPartitionTests.testSettingsOnlyReplacementPreservesOtherPartitions' passed (0.0 seconds)
+Test Case 'FinalPartitionTests.testSourcesOnlyReplacementPreservesExternalLibraryAndRequiredGrants' started at 2026-12-29 11:11:33.567
+Test Case 'FinalPartitionTests.testSourcesOnlyReplacementPreservesExternalLibraryAndRequiredGrants' passed (0.0 seconds)
+Test Suite 'FinalPartitionTests' passed at 2026-12-29 11:11:33.568
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.015 (0.015) seconds
+Test Suite 'FinalRestoreSafetyTests' started at 2026-12-29 11:11:33.568
+Test Case 'FinalRestoreSafetyTests.testConcurrentRestoreLeaseRejectsBeforeFirstSuspensionAndAllowsRetry' started at 2026-12-29 11:11:33.568
+Test Case 'FinalRestoreSafetyTests.testConcurrentRestoreLeaseRejectsBeforeFirstSuspensionAndAllowsRetry' passed (0.0 seconds)
+Test Case 'FinalRestoreSafetyTests.testFinalTargetCapacityIsCheckedBeforeJournalExists' started at 2026-12-29 11:11:33.568
+Test Case 'FinalRestoreSafetyTests.testFinalTargetCapacityIsCheckedBeforeJournalExists' passed (0.036 seconds)
+Test Case 'FinalRestoreSafetyTests.testMatchingTransactionKeySurvivesFailureAndClearsAfterRecovery' started at 2026-12-29 11:11:33.604
+Test Case 'FinalRestoreSafetyTests.testMatchingTransactionKeySurvivesFailureAndClearsAfterRecovery' passed (0.109 seconds)
+Test Case 'FinalRestoreSafetyTests.testOversizedCurrentSnapshotFailsBeforeAnyTransferStagingChanges' started at 2026-12-29 11:11:33.713
+Test Case 'FinalRestoreSafetyTests.testOversizedCurrentSnapshotFailsBeforeAnyTransferStagingChanges' passed (0.243 seconds)
+Test Case 'FinalRestoreSafetyTests.testRollbackEncodingExpansionIsPreflighted' started at 2026-12-29 11:11:33.956
+Test Case 'FinalRestoreSafetyTests.testRollbackEncodingExpansionIsPreflighted' passed (0.18 seconds)
+Test Case 'FinalRestoreSafetyTests.testSuccessfulCommitAndOrphanStartupClearKeyOnlyAfterJournalRemoval' started at 2026-12-29 11:11:34.136
+Test Case 'FinalRestoreSafetyTests.testSuccessfulCommitAndOrphanStartupClearKeyOnlyAfterJournalRemoval' passed (0.11 seconds)
+Test Case 'FinalRestoreSafetyTests.testUnfinishedTransferExplicitlyBlocksRestoreWithoutCancellingIt' started at 2026-12-29 11:11:34.246
+Test Case 'FinalRestoreSafetyTests.testUnfinishedTransferExplicitlyBlocksRestoreWithoutCancellingIt' passed (0.0 seconds)
+Test Suite 'FinalRestoreSafetyTests' passed at 2026-12-29 11:11:34.246
+	 Executed 7 tests, with 0 failures (0 unexpected) in 0.678 (0.678) seconds
+Test Suite 'GestureTests' started at 2026-12-29 11:11:34.246
+Test Case 'GestureTests.testDirectionLock' started at 2026-12-29 11:11:34.246
+Test Case 'GestureTests.testDirectionLock' passed (0.0 seconds)
+Test Case 'GestureTests.testDoubleTapLifecycle' started at 2026-12-29 11:11:34.246
+Test Case 'GestureTests.testDoubleTapLifecycle' passed (0.0 seconds)
+Test Case 'GestureTests.testHoldingAndPDFImmediate' started at 2026-12-29 11:11:34.247
+Test Case 'GestureTests.testHoldingAndPDFImmediate' passed (0.0 seconds)
+Test Case 'GestureTests.testLayoutNotReadyRetainsPlaying' started at 2026-12-29 11:11:34.247
+Test Case 'GestureTests.testLayoutNotReadyRetainsPlaying' passed (0.0 seconds)
+Test Suite 'GestureTests' passed at 2026-12-29 11:11:34.247
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'GlobalPrivacyTests' started at 2026-12-29 11:11:34.247
+Test Case 'GlobalPrivacyTests.testAutomaticQueuePersistenceFollowsMasterMediaAndSourceSwitches' started at 2026-12-29 11:11:34.247
+Test Case 'GlobalPrivacyTests.testAutomaticQueuePersistenceFollowsMasterMediaAndSourceSwitches' passed (0.001 seconds)
+Test Case 'GlobalPrivacyTests.testCurrentPreferencesRestoreRejectsUnknownAndWrongTypes' started at 2026-12-29 11:11:34.248
+Test Case 'GlobalPrivacyTests.testCurrentPreferencesRestoreRejectsUnknownAndWrongTypes' passed (0.0 seconds)
+Test Case 'GlobalPrivacyTests.testDirectorySearchAndHiddenControls' started at 2026-12-29 11:11:34.248
+Test Case 'GlobalPrivacyTests.testDirectorySearchAndHiddenControls' passed (0.0 seconds)
+Test Case 'GlobalPrivacyTests.testMasterHistorySwitchDeniesEveryMediaAndEverySource' started at 2026-12-29 11:11:34.249
+Test Case 'GlobalPrivacyTests.testMasterHistorySwitchDeniesEveryMediaAndEverySource' passed (0.001 seconds)
+Test Case 'GlobalPrivacyTests.testMediaSwitchAlsoAppliesToPlexMusic' started at 2026-12-29 11:11:34.249
+Test Case 'GlobalPrivacyTests.testMediaSwitchAlsoAppliesToPlexMusic' passed (0.0 seconds)
+Test Case 'GlobalPrivacyTests.testPreferenceWhitelistExcludesNetworkAndBackupSecrets' started at 2026-12-29 11:11:34.249
+Test Case 'GlobalPrivacyTests.testPreferenceWhitelistExcludesNetworkAndBackupSecrets' passed (0.001 seconds)
+Test Case 'GlobalPrivacyTests.testPrivacyRoundTripAndInvalidDelayRejected' started at 2026-12-29 11:11:34.250
+Test Case 'GlobalPrivacyTests.testPrivacyRoundTripAndInvalidDelayRejected' passed (0.001 seconds)
+Test Case 'GlobalPrivacyTests.testRuntimeToggleDeniesAlreadyQueuedHistoryPermission' started at 2026-12-29 11:11:34.251
+Test Case 'GlobalPrivacyTests.testRuntimeToggleDeniesAlreadyQueuedHistoryPermission' passed (0.0 seconds)
+Test Case 'GlobalPrivacyTests.testSourceSwitchAppliesAcrossAllItsContentKinds' started at 2026-12-29 11:11:34.251
+Test Case 'GlobalPrivacyTests.testSourceSwitchAppliesAcrossAllItsContentKinds' passed (0.0 seconds)
+Test Suite 'GlobalPrivacyTests' passed at 2026-12-29 11:11:34.252
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.004 (0.004) seconds
+Test Suite 'HistoryCommitTests' started at 2026-12-29 11:11:34.252
+Test Case 'HistoryCommitTests.testFrozenCatalogRejectsConcurrentWritesAndReloadsCommittedState' started at 2026-12-29 11:11:34.252
+Test Case 'HistoryCommitTests.testFrozenCatalogRejectsConcurrentWritesAndReloadsCommittedState' passed (0.009 seconds)
+Test Case 'HistoryCommitTests.testIndividualSourceIDsDoNotDisableOtherServersOfSameKind' started at 2026-12-29 11:11:34.261
+Test Case 'HistoryCommitTests.testIndividualSourceIDsDoNotDisableOtherServersOfSameKind' passed (0.02 seconds)
+Test Case 'HistoryCommitTests.testReadingPositionPersistsWithoutCreatingRecentHistory' started at 2026-12-29 11:11:34.281
+Test Case 'HistoryCommitTests.testReadingPositionPersistsWithoutCreatingRecentHistory' passed (0.069 seconds)
+Test Case 'HistoryCommitTests.testRealCatalogMasterSwitchBlocksAllDurableHistoryPlaybackAndSearchWrites' started at 2026-12-29 11:11:34.350
+Test Case 'HistoryCommitTests.testRealCatalogMasterSwitchBlocksAllDurableHistoryPlaybackAndSearchWrites' passed (0.021 seconds)
+Test Case 'HistoryCommitTests.testRealCatalogRechecksImmediateGateBeforePolicyPersistence' started at 2026-12-29 11:11:34.371
+Test Case 'HistoryCommitTests.testRealCatalogRechecksImmediateGateBeforePolicyPersistence' passed (0.011 seconds)
+Test Case 'HistoryCommitTests.testRealCatalogSourceAndMediaSwitchesBlockPlexMusic' started at 2026-12-29 11:11:34.382
+Test Case 'HistoryCommitTests.testRealCatalogSourceAndMediaSwitchesBlockPlexMusic' passed (0.028 seconds)
+Test Suite 'HistoryCommitTests' passed at 2026-12-29 11:11:34.410
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.159 (0.159) seconds
+Test Suite 'HistoryRulesTests' started at 2026-12-29 11:11:34.410
+Test Case 'HistoryRulesTests.testDefault504Mask' started at 2026-12-29 11:11:34.410
+Test Case 'HistoryRulesTests.testDefault504Mask' passed (0.0 seconds)
+Test Case 'HistoryRulesTests.testHiddenAndTrashedExcluded' started at 2026-12-29 11:11:34.411
+Test Case 'HistoryRulesTests.testHiddenAndTrashedExcluded' passed (0.0 seconds)
+Test Case 'HistoryRulesTests.testPolicyIsCheckedAtWrite' started at 2026-12-29 11:11:34.411
+Test Case 'HistoryRulesTests.testPolicyIsCheckedAtWrite' passed (0.0 seconds)
+Test Case 'HistoryRulesTests.testSearchAllWordsCaseAndAccents' started at 2026-12-29 11:11:34.411
+Test Case 'HistoryRulesTests.testSearchAllWordsCaseAndAccents' passed (0.0 seconds)
+Test Case 'HistoryRulesTests.testSearchHistoryPrivacyBoundAndDeduplication' started at 2026-12-29 11:11:34.411
+Test Case 'HistoryRulesTests.testSearchHistoryPrivacyBoundAndDeduplication' passed (0.0 seconds)
+Test Case 'HistoryRulesTests.testSourceCategoryTakesPrecedence' started at 2026-12-29 11:11:34.411
+Test Case 'HistoryRulesTests.testSourceCategoryTakesPrecedence' passed (0.0 seconds)
+Test Suite 'HistoryRulesTests' passed at 2026-12-29 11:11:34.411
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'LVThemeTokensTests' started at 2026-12-29 11:11:34.411
+Test Case 'LVThemeTokensTests.testAMOLEDOverridesOnlyBackgroundAndForeground' started at 2026-12-29 11:11:34.411
+Test Case 'LVThemeTokensTests.testAMOLEDOverridesOnlyBackgroundAndForeground' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testAll69PalettesKeepReadableActionsAndSelectedIcons' started at 2026-12-29 11:11:34.412
+Test Case 'LVThemeTokensTests.testAll69PalettesKeepReadableActionsAndSelectedIcons' passed (0.003 seconds)
+Test Case 'LVThemeTokensTests.testColorfulDark21ExactAndroidRoles' started at 2026-12-29 11:11:34.415
+Test Case 'LVThemeTokensTests.testColorfulDark21ExactAndroidRoles' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testColorfulDarkIgnoresBothBackgroundOverrides' started at 2026-12-29 11:11:34.415
+Test Case 'LVThemeTokensTests.testColorfulDarkIgnoresBothBackgroundOverrides' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testDefaultBackgroundAndOverridePriority' started at 2026-12-29 11:11:34.415
+Test Case 'LVThemeTokensTests.testDefaultBackgroundAndOverridePriority' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testLight22ExactAndroidRoles' started at 2026-12-29 11:11:34.415
+Test Case 'LVThemeTokensTests.testLight22ExactAndroidRoles' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testLowContrastSelectedIconUsesReadableForeground' started at 2026-12-29 11:11:34.415
+Test Case 'LVThemeTokensTests.testLowContrastSelectedIconUsesReadableForeground' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testOrdinaryDark21ExactAndroidRoles' started at 2026-12-29 11:11:34.416
+Test Case 'LVThemeTokensTests.testOrdinaryDark21ExactAndroidRoles' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testReaderColorContractUsesIdenticalVisibleSurfaces' started at 2026-12-29 11:11:34.416
+Test Case 'LVThemeTokensTests.testReaderColorContractUsesIdenticalVisibleSurfaces' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testResolutionDoesNotMigrateSavedConfiguration' started at 2026-12-29 11:11:34.416
+Test Case 'LVThemeTokensTests.testResolutionDoesNotMigrateSavedConfiguration' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testScreenshotBaselineExactColors' started at 2026-12-29 11:11:34.416
+Test Case 'LVThemeTokensTests.testScreenshotBaselineExactColors' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testSolarizedPairAndForegroundExceptions' started at 2026-12-29 11:11:34.417
+Test Case 'LVThemeTokensTests.testSolarizedPairAndForegroundExceptions' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testSystemAndExplicitModesResolveIdentically' started at 2026-12-29 11:11:34.417
+Test Case 'LVThemeTokensTests.testSystemAndExplicitModesResolveIdentically' passed (0.0 seconds)
+Test Case 'LVThemeTokensTests.testZeroOrdinaryDarkGrays' started at 2026-12-29 11:11:34.417
+Test Case 'LVThemeTokensTests.testZeroOrdinaryDarkGrays' passed (0.0 seconds)
+Test Suite 'LVThemeTokensTests' passed at 2026-12-29 11:11:34.417
+	 Executed 14 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'LibraryIndexTests' started at 2026-12-29 11:11:34.417
+Test Case 'LibraryIndexTests.testDeletedBookCannotBeResurrectedByProgress' started at 2026-12-29 11:11:34.417
+Test Case 'LibraryIndexTests.testDeletedBookCannotBeResurrectedByProgress' passed (0.064 seconds)
+Test Case 'LibraryIndexTests.testDuplicateIDsAndUnsafeNamesAreRejected' started at 2026-12-29 11:11:34.481
+Test Case 'LibraryIndexTests.testDuplicateIDsAndUnsafeNamesAreRejected' passed (0.0 seconds)
+Test Case 'LibraryIndexTests.testFailedRecoveryBlocksProgressAndRetainsJournal' started at 2026-12-29 11:11:34.482
+Test Case 'LibraryIndexTests.testFailedRecoveryBlocksProgressAndRetainsJournal' passed (0.157 seconds)
+Test Case 'LibraryIndexTests.testInvalidJournalIsRejectedBeforeFileMove' started at 2026-12-29 11:11:34.639
+Test Case 'LibraryIndexTests.testInvalidJournalIsRejectedBeforeFileMove' passed (0.01 seconds)
+Test Case 'LibraryIndexTests.testPendingTrashRecoveryPrecedesProgressAndIsIdempotent' started at 2026-12-29 11:11:34.648
+Test Case 'LibraryIndexTests.testPendingTrashRecoveryPrecedesProgressAndIsIdempotent' passed (0.057 seconds)
+Test Case 'LibraryIndexTests.testProgressRecoveryCannotOverflowShelfPage' started at 2026-12-29 11:11:34.705
+Test Case 'LibraryIndexTests.testProgressRecoveryCannotOverflowShelfPage' passed (0.0 seconds)
+Test Suite 'LibraryIndexTests' passed at 2026-12-29 11:11:34.706
+	 Executed 6 tests, with 0 failures (0 unexpected) in 0.288 (0.288) seconds
+Test Suite 'MigrationTests' started at 2026-12-29 11:11:34.706
+Test Case 'MigrationTests.testBookmarkAvailabilityStates' started at 2026-12-29 11:11:34.706
+Test Case 'MigrationTests.testBookmarkAvailabilityStates' passed (0.0 seconds)
+Test Case 'MigrationTests.testCatalogProgressClampsUntrustedOffsets' started at 2026-12-29 11:11:34.706
+Test Case 'MigrationTests.testCatalogProgressClampsUntrustedOffsets' passed (0.0 seconds)
+Test Case 'MigrationTests.testCatalogRejectsUnownedAndWritableExternalItems' started at 2026-12-29 11:11:34.706
+Test Case 'MigrationTests.testCatalogRejectsUnownedAndWritableExternalItems' passed (0.0 seconds)
+Test Case 'MigrationTests.testCatalogRoundTripAndDuplicateProtection' started at 2026-12-29 11:11:34.706
+Test Case 'MigrationTests.testCatalogRoundTripAndDuplicateProtection' passed (0.0 seconds)
+Test Case 'MigrationTests.testLegacyHistoryDisabledPreservesLastRead' started at 2026-12-29 11:11:34.706
+Test Case 'MigrationTests.testLegacyHistoryDisabledPreservesLastRead' passed (0.017 seconds)
+Test Case 'MigrationTests.testMigrationRejectsDuplicateUUIDs' started at 2026-12-29 11:11:34.723
+Test Case 'MigrationTests.testMigrationRejectsDuplicateUUIDs' passed (0.0 seconds)
+Test Case 'MigrationTests.testStableResourceNamesAndTraversal' started at 2026-12-29 11:11:34.723
+Test Case 'MigrationTests.testStableResourceNamesAndTraversal' passed (0.0 seconds)
+Test Case 'MigrationTests.testStage1JSONDecodesWithoutNewFields' started at 2026-12-29 11:11:34.723
+Test Case 'MigrationTests.testStage1JSONDecodesWithoutNewFields' passed (0.0 seconds)
+Test Suite 'MigrationTests' passed at 2026-12-29 11:11:34.723
+	 Executed 8 tests, with 0 failures (0 unexpected) in 0.018 (0.018) seconds
+Test Suite 'MilestoneDiagnosticTests' started at 2026-12-29 11:11:34.724
+Test Case 'MilestoneDiagnosticTests.testDeviceAcceptanceNeverInheritedFromOfflineProbe' started at 2026-12-29 11:11:34.724
+Test Case 'MilestoneDiagnosticTests.testDeviceAcceptanceNeverInheritedFromOfflineProbe' passed (0.0 seconds)
+Test Case 'MilestoneDiagnosticTests.testEveryAddedOfflineProbeRunsRealParserOrCrypto' started at 2026-12-29 11:11:34.724
+Test Case 'MilestoneDiagnosticTests.testEveryAddedOfflineProbeRunsRealParserOrCrypto' passed (0.105 seconds)
+Test Case 'MilestoneDiagnosticTests.testExpandedReportContainsOnlyFixedWhitelistEnums' started at 2026-12-29 11:11:34.829
+Test Case 'MilestoneDiagnosticTests.testExpandedReportContainsOnlyFixedWhitelistEnums' passed (0.001 seconds)
+Test Suite 'MilestoneDiagnosticTests' passed at 2026-12-29 11:11:34.830
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.106 (0.106) seconds
+Test Suite 'MusicQueueTests' started at 2026-12-29 11:11:34.830
+Test Case 'MusicQueueTests.testAppendPreservesCurrent' started at 2026-12-29 11:11:34.830
+Test Case 'MusicQueueTests.testAppendPreservesCurrent' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testCueDifferentTrackDoesNotReusePosition' started at 2026-12-29 11:11:34.830
+Test Case 'MusicQueueTests.testCueDifferentTrackDoesNotReusePosition' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testCueResumeIsTrackRelativeAndHonorsCompletion' started at 2026-12-29 11:11:34.831
+Test Case 'MusicQueueTests.testCueResumeIsTrackRelativeAndHonorsCompletion' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testExtremePlaybackProgressClamped' started at 2026-12-29 11:11:34.831
+Test Case 'MusicQueueTests.testExtremePlaybackProgressClamped' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testHiddenAndCategoryPrivacy' started at 2026-12-29 11:11:34.831
+Test Case 'MusicQueueTests.testHiddenAndCategoryPrivacy' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testMovePreservesCurrent' started at 2026-12-29 11:11:34.831
+Test Case 'MusicQueueTests.testMovePreservesCurrent' passed (0.001 seconds)
+Test Case 'MusicQueueTests.testPersistedQueueRejectsNegativeOrOverflowTimeline' started at 2026-12-29 11:11:34.832
+Test Case 'MusicQueueTests.testPersistedQueueRejectsNegativeOrOverflowTimeline' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testQueueCodableRoundTrip' started at 2026-12-29 11:11:34.832
+Test Case 'MusicQueueTests.testQueueCodableRoundTrip' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testQueueDedupAndEmpty' started at 2026-12-29 11:11:34.832
+Test Case 'MusicQueueTests.testQueueDedupAndEmpty' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testQueueNextAndPrevious' started at 2026-12-29 11:11:34.832
+Test Case 'MusicQueueTests.testQueueNextAndPrevious' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testRemoveCurrentAdvances' started at 2026-12-29 11:11:34.832
+Test Case 'MusicQueueTests.testRemoveCurrentAdvances' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testRepeatAllBoundary' started at 2026-12-29 11:11:34.833
+Test Case 'MusicQueueTests.testRepeatAllBoundary' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testRepeatOneAndManualNext' started at 2026-12-29 11:11:34.833
+Test Case 'MusicQueueTests.testRepeatOneAndManualNext' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testResumeCompletionThreshold' started at 2026-12-29 11:11:34.833
+Test Case 'MusicQueueTests.testResumeCompletionThreshold' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testResumePrivacyAndDisabled' started at 2026-12-29 11:11:34.833
+Test Case 'MusicQueueTests.testResumePrivacyAndDisabled' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testServerRequiresMediaPrivacySwitch' started at 2026-12-29 11:11:34.833
+Test Case 'MusicQueueTests.testServerRequiresMediaPrivacySwitch' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testShuffleVisitsEveryEntryOnce' started at 2026-12-29 11:11:34.833
+Test Case 'MusicQueueTests.testShuffleVisitsEveryEntryOnce' passed (0.0 seconds)
+Test Case 'MusicQueueTests.testSleepTimerDeadlineAndCancellation' started at 2026-12-29 11:11:34.834
+Test Case 'MusicQueueTests.testSleepTimerDeadlineAndCancellation' passed (0.0 seconds)
+Test Suite 'MusicQueueTests' passed at 2026-12-29 11:11:34.834
+	 Executed 18 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'NetworkParserTests' started at 2026-12-29 11:11:34.834
+Test Case 'NetworkParserTests.testEmbyAndJellyfinViewsItemsAndMusic' started at 2026-12-29 11:11:34.834
+Test Case 'NetworkParserTests.testEmbyAndJellyfinViewsItemsAndMusic' passed (0.001 seconds)
+Test Case 'NetworkParserTests.testFinMalformedResponseRejected' started at 2026-12-29 11:11:34.835
+Test Case 'NetworkParserTests.testFinMalformedResponseRejected' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testOPDS2JSONNavigationAndGroups' started at 2026-12-29 11:11:34.835
+Test Case 'NetworkParserTests.testOPDS2JSONNavigationAndGroups' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testOPDSAtomNavigationPaginationCoverAndAcquisition' started at 2026-12-29 11:11:34.835
+Test Case 'NetworkParserTests.testOPDSAtomNavigationPaginationCoverAndAcquisition' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testOPDSMIMEAndSuggestedFilenameForExtensionlessAcquisition' started at 2026-12-29 11:11:34.835
+Test Case 'NetworkParserTests.testOPDSMIMEAndSuggestedFilenameForExtensionlessAcquisition' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testOPDSOpenSearchDescriptorAndQueryEscaping' started at 2026-12-29 11:11:34.835
+Test Case 'NetworkParserTests.testOPDSOpenSearchDescriptorAndQueryEscaping' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testOPDSReadOnlyAndNoScriptLinks' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testOPDSReadOnlyAndNoScriptLinks' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testOPDSRejectsXXEAndBadJSON' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testOPDSRejectsXXEAndBadJSON' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testPlexJSONMachineIdentifierAndParts' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testPlexJSONMachineIdentifierAndParts' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testPlexMovieLibraryIsDirectory' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testPlexMovieLibraryIsDirectory' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testPlexXMLIdentityAndLibrary' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testPlexXMLIdentityAndLibrary' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testSubsonicAlbumsSongsAndPlaylists' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testSubsonicAlbumsSongsAndPlaylists' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testSubsonicArtists' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testSubsonicArtists' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testSubsonicFailedAuthenticationRejected' started at 2026-12-29 11:11:34.836
+Test Case 'NetworkParserTests.testSubsonicFailedAuthenticationRejected' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVCollectionsAndPartialFailure' started at 2026-12-29 11:11:34.837
+Test Case 'NetworkParserTests.testWebDAVCollectionsAndPartialFailure' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVDefaultNamespace' started at 2026-12-29 11:11:34.837
+Test Case 'NetworkParserTests.testWebDAVDefaultNamespace' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVNamespacedXMLAndEscapedName' started at 2026-12-29 11:11:34.837
+Test Case 'NetworkParserTests.testWebDAVNamespacedXMLAndEscapedName' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVPrivilegeDowngradesWrite' started at 2026-12-29 11:11:34.837
+Test Case 'NetworkParserTests.testWebDAVPrivilegeDowngradesWrite' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVRejectsCrossOriginHref' started at 2026-12-29 11:11:34.838
+Test Case 'NetworkParserTests.testWebDAVRejectsCrossOriginHref' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVRejectsEntityDeclarationInUTF16' started at 2026-12-29 11:11:34.838
+Test Case 'NetworkParserTests.testWebDAVRejectsEntityDeclarationInUTF16' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVRejectsOversizedDocument' started at 2026-12-29 11:11:34.838
+Test Case 'NetworkParserTests.testWebDAVRejectsOversizedDocument' passed (0.001 seconds)
+Test Case 'NetworkParserTests.testWebDAVRejectsXXEAndMalformedXML' started at 2026-12-29 11:11:34.838
+Test Case 'NetworkParserTests.testWebDAVRejectsXXEAndMalformedXML' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVSkipsSelfAndDepthTwo' started at 2026-12-29 11:11:34.839
+Test Case 'NetworkParserTests.testWebDAVSkipsSelfAndDepthTwo' passed (0.0 seconds)
+Test Case 'NetworkParserTests.testWebDAVWriteContentDoesNotGrantDelete' started at 2026-12-29 11:11:34.839
+Test Case 'NetworkParserTests.testWebDAVWriteContentDoesNotGrantDelete' passed (0.0 seconds)
+Test Suite 'NetworkParserTests' passed at 2026-12-29 11:11:34.839
+	 Executed 24 tests, with 0 failures (0 unexpected) in 0.005 (0.005) seconds
+Test Suite 'NetworkPolicyTests' started at 2026-12-29 11:11:34.839
+Test Case 'NetworkPolicyTests.testAlternateApprovalBindsAllGenerations' started at 2026-12-29 11:11:34.839
+Test Case 'NetworkPolicyTests.testAlternateApprovalBindsAllGenerations' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testAuthenticationPathScope' started at 2026-12-29 11:11:34.839
+Test Case 'NetworkPolicyTests.testAuthenticationPathScope' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testChildTraversalRejected' started at 2026-12-29 11:11:34.840
+Test Case 'NetworkPolicyTests.testChildTraversalRejected' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testCrossOriginStripsEverySensitiveHeader' started at 2026-12-29 11:11:34.840
+Test Case 'NetworkPolicyTests.testCrossOriginStripsEverySensitiveHeader' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testCrossOriginStripsSubsonicAndTokenQuery' started at 2026-12-29 11:11:34.840
+Test Case 'NetworkPolicyTests.testCrossOriginStripsSubsonicAndTokenQuery' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testDigestChallengeQuotedCommaAndEscaping' started at 2026-12-29 11:11:34.840
+Test Case 'NetworkPolicyTests.testDigestChallengeQuotedCommaAndEscaping' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testDigestChallengeRejectsMalformedAndDuplicates' started at 2026-12-29 11:11:34.840
+Test Case 'NetworkPolicyTests.testDigestChallengeRejectsMalformedAndDuplicates' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testDigestLegacyDefaults' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testDigestLegacyDefaults' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testEffectivePortsAndCase' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testEffectivePortsAndCase' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testEmbeddedCredentialsRejected' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testEmbeddedCredentialsRejected' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testExplicitHTTPAcceptedByPolicy' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testExplicitHTTPAcceptedByPolicy' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testFileSourceRequiresBothUserAndServerPermission' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testFileSourceRequiresBothUserAndServerPermission' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testHTTPErrorMappingIsFixedAndRedacted' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testHTTPErrorMappingIsFixedAndRedacted' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testHTTPSAccepted' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testHTTPSAccepted' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testHTTPSDowngradeRejectedEvenWhenHTTPApproved' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testHTTPSDowngradeRejectedEvenWhenHTTPApproved' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testImplicitHTTPDenied' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testImplicitHTTPDenied' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testNonHTTPAndMissingHostRejected' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testNonHTTPAndMissingHostRejected' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testReadOnlyCatalogsCannotEscalateWrites' started at 2026-12-29 11:11:34.841
+Test Case 'NetworkPolicyTests.testReadOnlyCatalogsCannotEscalateWrites' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testRedirectBound' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testRedirectBound' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testRelativeUnicodePathRoundtrip' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testRelativeUnicodePathRoundtrip' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testRemotePathEscapesRejected' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testRemotePathEscapesRejected' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testSameHostRedirectOutsideApprovedServiceStripsAuthentication' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testSameHostRedirectOutsideApprovedServiceStripsAuthentication' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testSameOriginRedirectKeepsAuthentication' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testSameOriginRedirectKeepsAuthentication' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testSourceConcurrencyBounds' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testSourceConcurrencyBounds' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testSourceConfigurationHasNoCredentialFields' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testSourceConfigurationHasNoCredentialFields' passed (0.0 seconds)
+Test Case 'NetworkPolicyTests.testSourceValidationRejectsSecretQuery' started at 2026-12-29 11:11:34.842
+Test Case 'NetworkPolicyTests.testSourceValidationRejectsSecretQuery' passed (0.0 seconds)
+Test Suite 'NetworkPolicyTests' passed at 2026-12-29 11:11:34.842
+	 Executed 26 tests, with 0 failures (0 unexpected) in 0.003 (0.003) seconds
+Test Suite 'PlaybackGestureTests' started at 2026-12-29 11:11:34.842
+Test Case 'PlaybackGestureTests.testAllEpisodeSwipe' started at 2026-12-29 11:11:34.842
+Test Case 'PlaybackGestureTests.testAllEpisodeSwipe' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testBackgroundBlocksMusicAndVideoResume' started at 2026-12-29 11:11:34.842
+Test Case 'PlaybackGestureTests.testBackgroundBlocksMusicAndVideoResume' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testBrightnessAndVolume' started at 2026-12-29 11:11:34.842
+Test Case 'PlaybackGestureTests.testBrightnessAndVolume' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testCenterEpisodes' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testCenterEpisodes' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testDisabledEpisodeSwipe' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testDisabledEpisodeSwipe' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testHoldSafeArea' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testHoldSafeArea' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testHorizontalWinsAtEdges' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testHorizontalWinsAtEdges' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testJitterIgnored' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testJitterIgnored' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testMiniExpandAndCollapse' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testMiniExpandAndCollapse' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testMiniThresholdAndDirection' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testMiniThresholdAndDirection' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testPiPAndBackgroundAudioPermissions' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testPiPAndBackgroundAudioPermissions' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testReaderCoexistenceDoesNotMutateSession' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testReaderCoexistenceDoesNotMutateSession' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testSeekClampsAndLongWindow' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testSeekClampsAndLongWindow' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testShortEpisodeBoundary' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testShortEpisodeBoundary' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testTwoFingerRotationAndPiP' started at 2026-12-29 11:11:34.843
+Test Case 'PlaybackGestureTests.testTwoFingerRotationAndPiP' passed (0.0 seconds)
+Test Case 'PlaybackGestureTests.testVideoTakesMusicFocusOnlyWhenConfigured' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackGestureTests.testVideoTakesMusicFocusOnlyWhenConfigured' passed (0.0 seconds)
+Test Suite 'PlaybackGestureTests' passed at 2026-12-29 11:11:34.844
+	 Executed 16 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PlaybackRetryTests' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.test179And180Seconds' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.test179And180Seconds' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testBufferingKeepsDeadline' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testBufferingKeepsDeadline' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testHTTP4xxAnd5xxExcluded' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testHTTP4xxAnd5xxExcluded' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testInitialDeadlineAndProbe' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testInitialDeadlineAndProbe' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testLateTickCannotExtendWindow' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testLateTickCannotExtendWindow' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testManualRetryStartsFreshWindow' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testManualRetryStartsFreshWindow' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testPermanentFailuresExcluded' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testPermanentFailuresExcluded' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testRepeatedErrorsKeepDeadline' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testRepeatedErrorsKeepDeadline' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testSuccessfulPlaybackResets' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testSuccessfulPlaybackResets' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testSwitchSessionResets' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testSwitchSessionResets' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testUserPauseResets' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testUserPauseResets' passed (0.0 seconds)
+Test Case 'PlaybackRetryTests.testZeroAndThreeSeconds' started at 2026-12-29 11:11:34.844
+Test Case 'PlaybackRetryTests.testZeroAndThreeSeconds' passed (0.0 seconds)
+Test Suite 'PlaybackRetryTests' passed at 2026-12-29 11:11:34.844
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PlaybackRoutingTests' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testBridgeClosedAndOpenRanges' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testBridgeClosedAndOpenRanges' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testBridgeNoRangeAndForwardGrammar' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testBridgeNoRangeAndForwardGrammar' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testBridgeRejectsMultipleInvalidAndOverflowRanges' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testBridgeRejectsMultipleInvalidAndOverflowRanges' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testBridgeSuffixAndOversizedEnd' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testBridgeSuffixAndOversizedEnd' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testCodecRouting' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testCodecRouting' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testExtendedClassification' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testExtendedClassification' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testExtendedMusicContainers' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testExtendedMusicContainers' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testExtendedVideoContainers' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testExtendedVideoContainers' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testManualEngineWins' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testManualEngineWins' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testNoNetworkOrManualFallback' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testNoNetworkOrManualFallback' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testOneCodecFallbackOnly' started at 2026-12-29 11:11:34.845
+Test Case 'PlaybackRoutingTests.testOneCodecFallbackOnly' passed (0.0 seconds)
+Test Case 'PlaybackRoutingTests.testSystemContainers' started at 2026-12-29 11:11:34.846
+Test Case 'PlaybackRoutingTests.testSystemContainers' passed (0.0 seconds)
+Test Suite 'PlaybackRoutingTests' passed at 2026-12-29 11:11:34.846
+	 Executed 12 tests, with 0 failures (0 unexpected) in 0.001 (0.001) seconds
+Test Suite 'PlaylistTests' started at 2026-12-29 11:11:34.846
+Test Case 'PlaylistTests.testCUEFrameBoundaries' started at 2026-12-29 11:11:34.846
+Test Case 'PlaylistTests.testCUEFrameBoundaries' passed (0.0 seconds)
+Test Case 'PlaylistTests.testCUEMissingIndexRejected' started at 2026-12-29 11:11:34.846
+Test Case 'PlaylistTests.testCUEMissingIndexRejected' passed (0.0 seconds)
+Test Case 'PlaylistTests.testCUEMultipleFilesAndIndex01' started at 2026-12-29 11:11:34.846
+Test Case 'PlaylistTests.testCUEMultipleFilesAndIndex01' passed (0.0 seconds)
+Test Case 'PlaylistTests.testCUENonIncreasingTimesRejected' started at 2026-12-29 11:11:34.846
+Test Case 'PlaylistTests.testCUENonIncreasingTimesRejected' passed (0.0 seconds)
+Test Case 'PlaylistTests.testCUEPathEscapeRejected' started at 2026-12-29 11:11:34.847
+Test Case 'PlaylistTests.testCUEPathEscapeRejected' passed (0.0 seconds)
+Test Case 'PlaylistTests.testChineseLegacyEncodingWhenAvailable' started at 2026-12-29 11:11:34.847
+/mnt/e/GPT/LocalViewer-ios-custom/Tests/ReaderCoreTests/PlaybackTests.swift:63: PlaylistTests.testChineseLegacyEncodingWhenAvailable : Test skipped - GB18030 codec unavailable on this host
+Test Case 'PlaylistTests.testChineseLegacyEncodingWhenAvailable' skipped (0.0 seconds)
+Test Case 'PlaylistTests.testCredentialsRejected' started at 2026-12-29 11:11:34.847
+Test Case 'PlaylistTests.testCredentialsRejected' passed (0.0 seconds)
+Test Case 'PlaylistTests.testHLSNotAQueue' started at 2026-12-29 11:11:34.847
+Test Case 'PlaylistTests.testHLSNotAQueue' passed (0.0 seconds)
+Test Case 'PlaylistTests.testHTTPSReferenceAndBackslash' started at 2026-12-29 11:11:34.847
+Test Case 'PlaylistTests.testHTTPSReferenceAndBackslash' passed (0.0 seconds)
+Test Case 'PlaylistTests.testM3U8UTF8BOM' started at 2026-12-29 11:11:34.847
+Test Case 'PlaylistTests.testM3U8UTF8BOM' passed (0.0 seconds)
+Test Case 'PlaylistTests.testM3UTitlesAndComments' started at 2026-12-29 11:11:34.847
+Test Case 'PlaylistTests.testM3UTitlesAndComments' passed (0.1 seconds)
+Test Case 'PlaylistTests.testPLSNumberOrdering' started at 2026-12-29 11:11:34.948
+Test Case 'PlaylistTests.testPLSNumberOrdering' passed (0.0 seconds)
+Test Case 'PlaylistTests.testPathTraversalRejected' started at 2026-12-29 11:11:34.948
+Test Case 'PlaylistTests.testPathTraversalRejected' passed (0.0 seconds)
+Test Case 'PlaylistTests.testPlaylistByteBound' started at 2026-12-29 11:11:34.948
+Test Case 'PlaylistTests.testPlaylistByteBound' passed (0.001 seconds)
+Test Suite 'PlaylistTests' passed at 2026-12-29 11:11:34.949
+	 Executed 14 tests, with 1 test skipped and 0 failures (0 unexpected) in 0.103 (0.103) seconds
+Test Suite 'PrivacyTests' started at 2026-12-29 11:11:34.949
+Test Case 'PrivacyTests.testExactWhitelistAndNoArbitraryStrings' started at 2026-12-29 11:11:34.949
+Test Case 'PrivacyTests.testExactWhitelistAndNoArbitraryStrings' passed (0.0 seconds)
+Test Suite 'PrivacyTests' passed at 2026-12-29 11:11:34.950
+	 Executed 1 test, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+Test Suite 'ReaderModeProgressTests' started at 2026-12-29 11:11:34.950
+Test Case 'ReaderModeProgressTests.testFailedLegacyProgressMigrationRetainsOriginalDefaultAndFileBytes' started at 2026-12-29 11:11:34.950
+Test Case 'ReaderModeProgressTests.testFailedLegacyProgressMigrationRetainsOriginalDefaultAndFileBytes' passed (0.001 seconds)
+Test Case 'ReaderModeProgressTests.testLegacyEPUBPathProgressMovesOutOfDefaultsAfterDurableWrite' started at 2026-12-29 11:11:34.951
+Test Case 'ReaderModeProgressTests.testLegacyEPUBPathProgressMovesOutOfDefaultsAfterDurableWrite' passed (0.009 seconds)
+Test Case 'ReaderModeProgressTests.testProgressOnlyRestoreKeepsSettingsAndRestoresBothModeAnchors' started at 2026-12-29 11:11:34.960
+Test Case 'ReaderModeProgressTests.testProgressOnlyRestoreKeepsSettingsAndRestoresBothModeAnchors' passed (0.0 seconds)
+Test Suite 'ReaderModeProgressTests' passed at 2026-12-29 11:11:34.960
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.01 (0.01) seconds
+Test Suite 'ReaderRulesTests' started at 2026-12-29 11:11:34.960
+Test Case 'ReaderRulesTests.testAllSpreadsAndRoundTrips' started at 2026-12-29 11:11:34.960
+Test Case 'ReaderRulesTests.testAllSpreadsAndRoundTrips' passed (0.001 seconds)
+Test Case 'ReaderRulesTests.testCurveAndMonotonicity' started at 2026-12-29 11:11:34.961
+Test Case 'ReaderRulesTests.testCurveAndMonotonicity' passed (0.0 seconds)
+Test Case 'ReaderRulesTests.testIndependentModeMemoryAndSharedSpeed' started at 2026-12-29 11:11:34.961
+Test Case 'ReaderRulesTests.testIndependentModeMemoryAndSharedSpeed' passed (0.0 seconds)
+Test Case 'ReaderRulesTests.testPersistenceAndDefaults' started at 2026-12-29 11:11:34.962
+Test Case 'ReaderRulesTests.testPersistenceAndDefaults' passed (0.0 seconds)
+Test Case 'ReaderRulesTests.testTapRegions' started at 2026-12-29 11:11:34.962
+Test Case 'ReaderRulesTests.testTapRegions' passed (0.0 seconds)
+Test Suite 'ReaderRulesTests' passed at 2026-12-29 11:11:34.962
+	 Executed 5 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'RestoreTransactionTests' started at 2026-12-29 11:11:34.962
+Test Case 'RestoreTransactionTests.testCrashRecoveryAndAbsentFilesAreIdempotent' started at 2026-12-29 11:11:34.962
+Test Case 'RestoreTransactionTests.testCrashRecoveryAndAbsentFilesAreIdempotent' passed (0.081 seconds)
+Test Case 'RestoreTransactionTests.testFailureAtEveryFileAndPrivateCommitRollsBackAllBytes' started at 2026-12-29 11:11:35.043
+Test Case 'RestoreTransactionTests.testFailureAtEveryFileAndPrivateCommitRollsBackAllBytes' passed (1.106 seconds)
+Test Case 'RestoreTransactionTests.testRollbackFailureRetainsEncryptedJournalForNextLaunch' started at 2026-12-29 11:11:36.149
+Test Case 'RestoreTransactionTests.testRollbackFailureRetainsEncryptedJournalForNextLaunch' passed (0.069 seconds)
+Test Case 'RestoreTransactionTests.testUnknownTransactionFilenameRejectsWithoutWriting' started at 2026-12-29 11:11:36.218
+Test Case 'RestoreTransactionTests.testUnknownTransactionFilenameRejectsWithoutWriting' passed (0.0 seconds)
+Test Suite 'RestoreTransactionTests' passed at 2026-12-29 11:11:36.218
+	 Executed 4 tests, with 0 failures (0 unexpected) in 1.256 (1.256) seconds
+Test Suite 'SelectionRulesTests' started at 2026-12-29 11:11:36.218
+Test Case 'SelectionRulesTests.testBackendCapabilityRemovalDisablesAction' started at 2026-12-29 11:11:36.218
+Test Case 'SelectionRulesTests.testBackendCapabilityRemovalDisablesAction' passed (0.0 seconds)
+Test Case 'SelectionRulesTests.testForgedRemoteWriteCapabilitiesStillRejected' started at 2026-12-29 11:11:36.218
+Test Case 'SelectionRulesTests.testForgedRemoteWriteCapabilitiesStillRejected' passed (0.0 seconds)
+Test Case 'SelectionRulesTests.testMixedSelectionCountsAndTrashState' started at 2026-12-29 11:11:36.219
+Test Case 'SelectionRulesTests.testMixedSelectionCountsAndTrashState' passed (0.0 seconds)
+Test Case 'SelectionRulesTests.testReadOnlyNeverMutates' started at 2026-12-29 11:11:36.219
+Test Case 'SelectionRulesTests.testReadOnlyNeverMutates' passed (0.0 seconds)
+Test Suite 'SelectionRulesTests' passed at 2026-12-29 11:11:36.219
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+Test Suite 'SlideshowTests' started at 2026-12-29 11:11:36.219
+Test Case 'SlideshowTests.testEmptyAndSinglePageDoNotStart' started at 2026-12-29 11:11:36.219
+Test Case 'SlideshowTests.testEmptyAndSinglePageDoNotStart' passed (0.0 seconds)
+Test Case 'SlideshowTests.testLoopAndCancellation' started at 2026-12-29 11:11:36.219
+Test Case 'SlideshowTests.testLoopAndCancellation' passed (0.0 seconds)
+Test Case 'SlideshowTests.testSequentialStopsAtEnd' started at 2026-12-29 11:11:36.219
+Test Case 'SlideshowTests.testSequentialStopsAtEnd' passed (0.0 seconds)
+Test Case 'SlideshowTests.testShuffleVisitsEveryPageExactlyOnce' started at 2026-12-29 11:11:36.219
+Test Case 'SlideshowTests.testShuffleVisitsEveryPageExactlyOnce' passed (0.0 seconds)
+Test Suite 'SlideshowTests' passed at 2026-12-29 11:11:36.219
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+Test Suite 'Stage1MigrationTests' started at 2026-12-29 11:11:36.219
+Test Case 'Stage1MigrationTests.testActualStage1EncoderResourcesMatchLegacyModelShape' started at 2026-12-29 11:11:36.219
+Test Case 'Stage1MigrationTests.testActualStage1EncoderResourcesMatchLegacyModelShape' passed (0.036 seconds)
+Test Case 'Stage1MigrationTests.testCorruptProgressRetainsOriginalFilesAndNoMarker' started at 2026-12-29 11:11:36.255
+Test Case 'Stage1MigrationTests.testCorruptProgressRetainsOriginalFilesAndNoMarker' passed (0.02 seconds)
+Test Case 'Stage1MigrationTests.testDisabledHistoryMigrationStillPreservesPositions' started at 2026-12-29 11:11:36.275
+Test Case 'Stage1MigrationTests.testDisabledHistoryMigrationStillPreservesPositions' passed (0.0 seconds)
+Test Case 'Stage1MigrationTests.testInvalidLegacyUUIDAndPathDoNotProduceNewIndex' started at 2026-12-29 11:11:36.276
+Test Case 'Stage1MigrationTests.testInvalidLegacyUUIDAndPathDoNotProduceNewIndex' passed (0.007 seconds)
+Test Case 'Stage1MigrationTests.testLegacyPreferencesIndependentModesAndSharedSpeedAreIdempotent' started at 2026-12-29 11:11:36.283
+Test Case 'Stage1MigrationTests.testLegacyPreferencesIndependentModesAndSharedSpeedAreIdempotent' passed (0.001 seconds)
+Test Case 'Stage1MigrationTests.testM1HistoryMarkerDoesNotResurrectHistoryButMigratesProgress' started at 2026-12-29 11:11:36.284
+Test Case 'Stage1MigrationTests.testM1HistoryMarkerDoesNotResurrectHistoryButMigratesProgress' passed (0.035 seconds)
+Test Case 'Stage1MigrationTests.testOldCatalogWithoutNewPrivacyFieldsDecodes' started at 2026-12-29 11:11:36.318
+Test Case 'Stage1MigrationTests.testOldCatalogWithoutNewPrivacyFieldsDecodes' passed (0.0 seconds)
+Test Case 'Stage1MigrationTests.testStage1ExactJSONPreservesAllFieldsAndDetachedProgress' started at 2026-12-29 11:11:36.319
+Test Case 'Stage1MigrationTests.testStage1ExactJSONPreservesAllFieldsAndDetachedProgress' passed (0.028 seconds)
+Test Case 'Stage1MigrationTests.testStage1ToM4IdempotentAfterHistoryDeletion' started at 2026-12-29 11:11:36.346
+Test Case 'Stage1MigrationTests.testStage1ToM4IdempotentAfterHistoryDeletion' passed (0.028 seconds)
+Test Suite 'Stage1MigrationTests' passed at 2026-12-29 11:11:36.375
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.155 (0.155) seconds
+Test Suite 'SubtitleTests' started at 2026-12-29 11:11:36.375
+Test Case 'SubtitleTests.testASSDialogueCommaAndOverrides' started at 2026-12-29 11:11:36.375
+Test Case 'SubtitleTests.testASSDialogueCommaAndOverrides' passed (0.0 seconds)
+Test Case 'SubtitleTests.testBackwardSeekAndOverlap' started at 2026-12-29 11:11:36.375
+Test Case 'SubtitleTests.testBackwardSeekAndOverlap' passed (0.0 seconds)
+Test Case 'SubtitleTests.testInvalidTimesRejected' started at 2026-12-29 11:11:36.375
+Test Case 'SubtitleTests.testInvalidTimesRejected' passed (0.0 seconds)
+Test Case 'SubtitleTests.testReversedCueRejected' started at 2026-12-29 11:11:36.375
+Test Case 'SubtitleTests.testReversedCueRejected' passed (0.0 seconds)
+Test Case 'SubtitleTests.testSRTMultilineAndMarkup' started at 2026-12-29 11:11:36.376
+Test Case 'SubtitleTests.testSRTMultilineAndMarkup' passed (0.0 seconds)
+Test Case 'SubtitleTests.testSubtitleDelayAndEarlyOffset' started at 2026-12-29 11:11:36.376
+Test Case 'SubtitleTests.testSubtitleDelayAndEarlyOffset' passed (0.0 seconds)
+Test Case 'SubtitleTests.testUTF16Subtitles' started at 2026-12-29 11:11:36.376
+Test Case 'SubtitleTests.testUTF16Subtitles' passed (0.0 seconds)
+Test Case 'SubtitleTests.testVTTNoteWithArrowIgnored' started at 2026-12-29 11:11:36.376
+Test Case 'SubtitleTests.testVTTNoteWithArrowIgnored' passed (0.0 seconds)
+Test Case 'SubtitleTests.testVTTSettingsAndCueID' started at 2026-12-29 11:11:36.376
+Test Case 'SubtitleTests.testVTTSettingsAndCueID' passed (0.0 seconds)
+Test Suite 'SubtitleTests' passed at 2026-12-29 11:11:36.376
+	 Executed 9 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'TARTests' started at 2026-12-29 11:11:36.376
+Test Case 'TARTests.testBoundedStoredMemberAndTimestamp' started at 2026-12-29 11:11:36.376
+Test Case 'TARTests.testBoundedStoredMemberAndTimestamp' passed (0.008 seconds)
+Test Case 'TARTests.testChecksumAndTruncationRejected' started at 2026-12-29 11:11:36.384
+Test Case 'TARTests.testChecksumAndTruncationRejected' passed (0.014 seconds)
+Test Case 'TARTests.testDuplicateNamesRejectedBeforeExtraction' started at 2026-12-29 11:11:36.398
+Test Case 'TARTests.testDuplicateNamesRejectedBeforeExtraction' passed (0.008 seconds)
+Test Case 'TARTests.testTraversalAndLinksRejected' started at 2026-12-29 11:11:36.406
+Test Case 'TARTests.testTraversalAndLinksRejected' passed (0.056 seconds)
+Test Suite 'TARTests' passed at 2026-12-29 11:11:36.461
+	 Executed 4 tests, with 0 failures (0 unexpected) in 0.085 (0.085) seconds
+Test Suite 'ThemeRulesTests' started at 2026-12-29 11:11:36.461
+Test Case 'ThemeRulesTests.testAMOLEDPureBlack' started at 2026-12-29 11:11:36.461
+Test Case 'ThemeRulesTests.testAMOLEDPureBlack' passed (0.1 seconds)
+Test Case 'ThemeRulesTests.testAll69PaletteIDsAndLuminanceOrder' started at 2026-12-29 11:11:36.562
+Test Case 'ThemeRulesTests.testAll69PaletteIDsAndLuminanceOrder' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testColorfulDarkShiftAndOverridePrecedence' started at 2026-12-29 11:11:36.562
+Test Case 'ThemeRulesTests.testColorfulDarkShiftAndOverridePrecedence' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testContrastAndClampedMix' started at 2026-12-29 11:11:36.562
+Test Case 'ThemeRulesTests.testContrastAndClampedMix' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testDefaultLightRoles' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testDefaultLightRoles' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testDynamicAndUnknownSelection' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testDynamicAndUnknownSelection' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testExactAndroidDefaultShades' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testExactAndroidDefaultShades' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testFollowLightAndContainerInterpolation' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testFollowLightAndContainerInterpolation' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testNonColorfulDarkAndBackgroundOverrides' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testNonColorfulDarkAndBackgroundOverrides' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testSolarizedPairAndForeground' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testSolarizedPairAndForeground' passed (0.0 seconds)
+Test Case 'ThemeRulesTests.testSystemAndExplicitModes' started at 2026-12-29 11:11:36.563
+Test Case 'ThemeRulesTests.testSystemAndExplicitModes' passed (0.0 seconds)
+Test Suite 'ThemeRulesTests' passed at 2026-12-29 11:11:36.563
+	 Executed 11 tests, with 0 failures (0 unexpected) in 0.102 (0.102) seconds
+Test Suite 'TransferAndRangeTests' started at 2026-12-29 11:11:36.563
+Test Case 'TransferAndRangeTests.testDownloadConfirmationThresholds' started at 2026-12-29 11:11:36.563
+Test Case 'TransferAndRangeTests.testDownloadConfirmationThresholds' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testFinalTruncatedRangeValid' started at 2026-12-29 11:11:36.563
+Test Case 'TransferAndRangeTests.testFinalTruncatedRangeValid' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testIgnoredRangeRejected' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testIgnoredRangeRejected' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testQueueCancellationFromEveryPendingState' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testQueueCancellationFromEveryPendingState' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testQueueFailureRetry' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testQueueFailureRetry' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testQueueInvalidTransitionsRejected' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testQueueInvalidTransitionsRejected' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testQueueLifecycle' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testQueueLifecycle' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testQueuePerSourceAndGlobalConcurrency' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testQueuePerSourceAndGlobalConcurrency' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testQueueTerminalCannotRestartOrCompleteTwice' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testQueueTerminalCannotRestartOrCompleteTwice' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testRangeHalfOpenHeader' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testRangeHalfOpenHeader' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testRangeMissingAndChangedValidatorRejected' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testRangeMissingAndChangedValidatorRejected' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testRangeOverFourGiB' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testRangeOverFourGiB' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testRangeRejectsEmptyNegativeAndUnbounded' started at 2026-12-29 11:11:36.564
+Test Case 'TransferAndRangeTests.testRangeRejectsEmptyNegativeAndUnbounded' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testRelaunchNeverAutomaticallyReplaysTransfers' started at 2026-12-29 11:11:36.565
+Test Case 'TransferAndRangeTests.testRelaunchNeverAutomaticallyReplaysTransfers' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testSandboxFilenameCannotEscape' started at 2026-12-29 11:11:36.565
+Test Case 'TransferAndRangeTests.testSandboxFilenameCannotEscape' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testUnsatisfiableRangeRejected' started at 2026-12-29 11:11:36.565
+Test Case 'TransferAndRangeTests.testUnsatisfiableRangeRejected' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testUploadStagingIsStableAndScopedToItsDestinationDirectory' started at 2026-12-29 11:11:36.565
+Test Case 'TransferAndRangeTests.testUploadStagingIsStableAndScopedToItsDestinationDirectory' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testValidRangeResponse' started at 2026-12-29 11:11:36.565
+Test Case 'TransferAndRangeTests.testValidRangeResponse' passed (0.0 seconds)
+Test Case 'TransferAndRangeTests.testWrongRangeStartEndTotalAndLengthRejected' started at 2026-12-29 11:11:36.565
+Test Case 'TransferAndRangeTests.testWrongRangeStartEndTotalAndLengthRejected' passed (0.0 seconds)
+Test Suite 'TransferAndRangeTests' passed at 2026-12-29 11:11:36.565
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'UIPrivacyVersionTests' started at 2026-12-29 11:11:36.565
+Test Case 'UIPrivacyVersionTests.testBuild7ReportRetainsExactNineFieldWhitelist' started at 2026-12-29 11:11:36.565
+Test Case 'UIPrivacyVersionTests.testBuild7ReportRetainsExactNineFieldWhitelist' passed (0.0 seconds)
+Test Case 'UIPrivacyVersionTests.testForegroundAppearanceRefreshCannotUnlockUnauthenticatedContent' started at 2026-12-29 11:11:36.565
+Test Case 'UIPrivacyVersionTests.testForegroundAppearanceRefreshCannotUnlockUnauthenticatedContent' passed (0.0 seconds)
+Test Case 'UIPrivacyVersionTests.testSearchSuggestionAuthorizationTransitions' started at 2026-12-29 11:11:36.565
+Test Case 'UIPrivacyVersionTests.testSearchSuggestionAuthorizationTransitions' passed (0.0 seconds)
+Test Suite 'UIPrivacyVersionTests' passed at 2026-12-29 11:11:36.566
+	 Executed 3 tests, with 0 failures (0 unexpected) in 0.0 (0.0) seconds
+Test Suite 'debug.xctest' passed at 2026-12-29 11:11:36.566
+	 Executed 391 tests, with 4 tests skipped and 0 failures (0 unexpected) in 8.978 (8.978) seconds
+Test Suite 'All tests' passed at 2026-12-29 11:11:36.566
+	 Executed 391 tests, with 4 tests skipped and 0 failures (0 unexpected) in 8.978 (8.978) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.1.2 (d6b70f9ef9eb207)
+↳ Target Platform: x86_64-unknown-linux-gnu
+✔ Test run with 0 tests passed after 0.001 seconds.

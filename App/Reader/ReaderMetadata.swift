@@ -18,7 +18,18 @@ enum ReaderMetadata {
 }
 @MainActor struct ReaderMetadataView: View {
     let values: [String: String]
-    var body: some View { NavigationStack { Form { ForEach(values.keys.sorted(), id: \.self) { key in LabeledContent(LocalizedStringKey(key), value: values[key] ?? "") } }.navigationTitle("page_metadata") } }
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            LVForm {
+                ForEach(values.keys.sorted(), id: \.self) { key in
+                    LabeledContent(LocalizedStringKey(key), value: values[key] ?? "")
+                }
+            }.navigationTitle("page_metadata")
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("done") { dismiss() } } }
+        }
+    }
+
 }
 actor CoverLoader {
     static let shared = CoverLoader()

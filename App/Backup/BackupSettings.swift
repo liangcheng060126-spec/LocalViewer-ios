@@ -31,7 +31,7 @@ struct BackupDocument: FileDocument {
     @State private var message: String?
     @State private var work: Task<Void, Never>?
     var body: some View {
-        Form {
+        LVForm {
             Section("backup_export") {
                 BackupPartitions(selection: $selection, available: nil)
                 Toggle("backup_encrypt", isOn: $encrypt).onChange(of: encrypt) { value in if !value { selection.credentials = false } }
@@ -41,7 +41,7 @@ struct BackupDocument: FileDocument {
                     Text("backup_password_help").font(.footnote)
                 }
                 Toggle("backup_credentials", isOn: $selection.credentials).disabled(!encrypt || !selection.sources)
-                Button("backup_export") { export() }.disabled(working || model.busy)
+                LVPrimaryPillButton(title: "backup_export", icon: "square.and.arrow.up") { export() }.disabled(working || model.busy)
             }
             Section("backup_restore") {
                 Button("backup_choose") { importPassword = ""; payload = nil; importing = true }.disabled(working || model.busy)

@@ -5,6 +5,7 @@ import UIKit
     @ObservedObject var workspace: NetworkWorkspace
     let sourceID: UUID
     var path = ""
+    @Environment(\.themeTokens) private var theme
     @State private var page = RemotePage(entries: [])
     @State private var query = ""
     @State private var sort = ServerSort.name
@@ -21,7 +22,7 @@ import UIKit
     @State private var trashEntries: [RemoteTrashRecord] = []
     private var source: NetworkSource? { workspace.sources.first { $0.id == sourceID } }
     var body: some View {
-        List {
+        LVList {
             if let status = status { Section { Text(LocalizedStringKey(status.key)); Button("retry") { load() }; if source?.alternate != nil { Button("network_use_alternate") { alternate = true; load() } } } }
             ForEach(page.entries) { entry in
                 if entry.isDirectory {
@@ -30,7 +31,7 @@ import UIKit
             }
             if page.next != nil { Button("network_next_page") { loadNext() }.disabled(loading) }
             if loading { ProgressView("loading") }
-            if !loading, page.entries.isEmpty, status == nil { Text("network_empty_directory").foregroundColor(.secondary) }
+            if !loading, page.entries.isEmpty, status == nil { LVEmptyState(title: "network_empty_directory", icon: "folder") }
             if !trashEntries.isEmpty {
                 Section("network_remote_trash") {
                     ForEach(trashEntries) { record in
@@ -44,7 +45,13 @@ import UIKit
                 }
             }
         }.navigationTitle(source?.name ?? NSLocalizedString("network_sources", comment: ""))
-            .searchable(text: $query, prompt: "search").onSubmit(of: .search) { workspace.model?.rememberSearch(query); load() }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                LVCapsuleSearchBar("search", query: $query, prompt: "search", submit: { workspace.model?.rememberSearch(query); load() }) {
+                    Image(systemName: "magnifyingglass")
+                } trailing: {
+                    Button { load() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel(Text("refresh"))
+                }
+            }
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Menu {
@@ -86,7 +93,7 @@ import UIKit
         HStack(spacing: 12) {
             RemoteCover(workspace: workspace, sourceID: sourceID, url: entry.cover, directory: entry.isDirectory)
             VStack(alignment: .leading, spacing: 4) {
-                Text(entry.title).foregroundColor(.primary)
+                Text(entry.title).font(LVTypography.body).foregroundColor(theme.onSurface)
                 if let author = entry.author, !author.isEmpty { Text(author).font(.caption).foregroundColor(.secondary) }
                 if entry.size > 0 { Text(ByteCountFormatter.string(fromByteCount: entry.size, countStyle: .file)).font(.caption).foregroundColor(.secondary) }
             }
@@ -161,12 +168,13 @@ import UIKit
     let sourceID: UUID
     let url: URL?
     let directory: Bool
+    @Environment(\.themeTokens) private var theme
     @State private var image: UIImage?
     var body: some View {
         Group {
             if PrivacyAuthorization.shared.policy.serverArtwork, let image = image { Image(uiImage: image).resizable().scaledToFit() }
             else { Image(systemName: directory ? "folder" : "doc").font(.title2).foregroundColor(.secondary) }
-        }.frame(width: 48, height: 60).task(id: url) {
+        }.frame(width: 56, height: 56).background(theme.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: 12)).task(id: url) {
             image = nil
             guard PrivacyAuthorization.shared.policy.serverArtwork else { return }
             guard let url = url, let source = workspace.sources.first(where: { $0.id == sourceID }) else { return }

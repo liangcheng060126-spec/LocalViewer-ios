@@ -55,7 +55,7 @@ import Combine
                         if session.isEPUB { Button(session.epubImages ? "epub_body_mode" : "epub_image_mode") { session.toggleEPUBMode() } }
                         if session.book.kind == .text { Button("charset_auto_retry") { session.reload(charset: .automatic) } }
                         Button("back") { dismiss() }
-                    }.padding().background(.regularMaterial)
+                    }.padding().background(theme.surfaceContainer)
                 }
                 else { ProgressView("loading") }
             }
@@ -100,7 +100,7 @@ import Combine
                 layoutMenu
                 hudMenu
                 Button { driver.stop(); showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel(Text("settings"))
-            }.padding(12).background(.regularMaterial)
+            }.padding(12).background(theme.surfaceContainer)
             Spacer()
             VStack(spacing: 6) {
                 if session.book.kind == .text { charsetMenu }
@@ -109,7 +109,7 @@ import Combine
                 Text("\(min(session.pageCount, session.page + 1)) / \(session.pageCount)").font(.caption.monospacedDigit())
                 Text(String(format: "%.1f%%", Double(session.page + 1) / Double(max(1, session.pageCount)) * 100)).font(.caption2)
                 if siblings.count > 1 { chapterControls }
-            }.padding(12).background(.regularMaterial)
+            }.padding(12).background(theme.surfaceContainer)
         }
     }
     private var hudMenu: some View {

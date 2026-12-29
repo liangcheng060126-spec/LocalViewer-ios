@@ -1,6 +1,14 @@
-# Complete M4 source file manifest
+# Source file manifest — 1.1.1 (7)
 
-207 source/configuration/resource/documentation files. 146 implementation/test Swift files (53 Core, 74 App, 19 test files), plus Package.swift. Current version: 1.1.0 (6). Generated projects, vendor binaries and build caches are excluded. Build 6 has not yet been Xcode-built; see MILESTONE-4.md and M4-FINAL-AUDIT-FIXES.md.
+Current version: 1.1.1 (7). 129 implementation Swift files (54 Core, 75 App), 20 XCTest source files, plus Package.swift. Generated projects, vendor binaries and build caches are excluded. The table below retains the M4 file responsibilities; the build 7 additions are listed first. Current local validation and remaining Apple SDK / device checks are recorded in UI-UNIFICATION-BUILD7.md.
+
+| Build 7 addition | Responsibility |
+|---|---|
+| `App/Theme/LVDesignSystem.swift` | Complete SwiftUI theme adapter, dimensions, search/title bars, phone/rail navigation, cards, empty states, add-source sheet and bundle version display |
+| `Core/ThemeSurfaceRules.swift` | Platform independent visual role resolver reusing the existing palette, Oklab and contrast algorithms; exact Android and screenshot-baseline colors |
+| `Tests/ReaderCoreTests/UIUnificationTests.swift` | 17 tests for exact color roles, all 69 palettes, overrides, saved theme compatibility, search authorization, app-lock redraw and version/whitelist |
+| `docs/UI-UNIFICATION-BUILD7.md` | Scope, UI decisions, dimensions/colors, page coverage and local/cloud/device validation boundaries |
+| `docs/ui-build7-*.txt` | Actual Swift test, Swift syntax, Python preflight and Bash syntax outputs |
 
 | File | Responsibility |
 |---|---|

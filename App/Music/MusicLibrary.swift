@@ -4,6 +4,8 @@ import SwiftUI
     @ObservedObject var model: AppModel
     @ObservedObject var metadata: MusicArtwork
     @ObservedObject var playlists: MusicPlaylistStore
+    var header: AnyView?
+    @Environment(\.themeTokens) private var theme
     @State private var category = "songs"
     @State private var sort = "title"
     @State private var query = ""
@@ -20,19 +22,29 @@ import SwiftUI
         }
     }
     var body: some View {
-        VStack {
-            Picker("music_library", selection: $category) { ForEach(["songs", "albums", "artists", "favorites", "playlists"], id: \.self) { Text(LocalizedStringKey("music_" + $0)).tag($0) } }.pickerStyle(.menu)
-            List {
-                if category == "playlists" { playlistRows }
-                else if category == "albums" || category == "artists" { grouped }
-                else {
-                    let values = category == "favorites" ? songs.filter { model.favorites.contains($0.id) } : songs
-                    ForEach(values) { item in song(item, queue: values) }
-                    if values.isEmpty { Text("library_empty").foregroundColor(.secondary) }
+        LVScreen {
+            VStack(spacing: 0) {
+                LVCapsuleSearchBar("music_library", query: $query, submit: { model.rememberSearch(query) }) {
+                    Menu {
+                        Picker("sort", selection: $sort) { Text("music_songs").tag("title"); Text("music_artists").tag("artist"); Text("music_albums").tag("album") }
+                        ImportMenu(model: model)
+                    } label: { Image(systemName: "arrow.up.arrow.down") }.accessibilityLabel(Text("sort"))
+                } trailing: {
+                    Button { Task { await metadata.scan(model) } } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel(Text("refresh"))
                 }
-            }.scrollContentBackground(.hidden)
-        }.searchable(text: $query, prompt: "search")
-            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Menu { Picker("sort", selection: $sort) { Text("music_songs").tag("title"); Text("music_artists").tag("artist"); Text("music_albums").tag("album") }; Button("refresh") { Task { await metadata.scan(model) } } } label: { Image(systemName: "arrow.up.arrow.down") } } }
+                if let header = header { header }
+                LVFilterRow(values: ["songs", "albums", "artists", "favorites", "playlists"], selection: $category) { "music_" + $0 }
+                LVList(root: true) {
+                    if category == "playlists" { playlistRows }
+                    else if category == "albums" || category == "artists" { grouped }
+                    else {
+                        let values = category == "favorites" ? songs.filter { model.favorites.contains($0.id) } : songs
+                        ForEach(values) { item in song(item, queue: values) }
+                        if values.isEmpty { LVEmptyState(title: query.isEmpty ? "category_empty" : "search_no_results", icon: "music.note") }
+                    }
+                }
+            }
+        }
             .task { await metadata.scan(model) }
             .alert("error_title", isPresented: $playlists.failure) { Button("ok") {} } message: { Text("playback_playlist_failed") }
     }
@@ -49,7 +61,7 @@ import SwiftUI
         return ForEach(groups.keys.sorted(), id: \.self) { key in
             NavigationLink {
                 let values = groups[key] ?? []
-                List { Button("playback_play_all") { if let item = values.first { model.playback.open(item, siblings: values) } }; ForEach(values) { item in song(item, queue: values) } }.navigationTitle(key.isEmpty ? NSLocalizedString("playback_unknown_metadata", comment: "") : key)
+                LVList { Button("playback_play_all") { if let item = values.first { model.playback.open(item, siblings: values) } }; ForEach(values) { item in song(item, queue: values) } }.navigationTitle(key.isEmpty ? NSLocalizedString("playback_unknown_metadata", comment: "") : key)
             } label: { HStack { Image(systemName: category == "albums" ? "square.stack" : "person"); Text(key.isEmpty ? NSLocalizedString("playback_unknown_metadata", comment: "") : key); Spacer(); Text(String(groups[key]?.count ?? 0)).foregroundColor(.secondary) } }
         }
     }

@@ -21,7 +21,7 @@ import UIKit
     @ObservedObject var preferences: ReaderPreferences
     @Environment(\.themeTokens) private var theme
     var body: some View {
-        Form {
+        LVForm {
             Section("reader_display") {
                 Toggle("keep_screen_on", isOn: bool("reader_keep_awake"))
                 Text("brightness"); Slider(value: Binding<Double>(get: { let saved = preferences.integer("reader_brightness"); return saved < 0 ? Double(UIScreen.main.brightness) * 100.0 : Double(saved) }, set: { (value: Double) in preferences.set("reader_brightness", Int(value)) }), in: 5...100)
@@ -51,23 +51,25 @@ import UIKit
 @MainActor struct ReaderPhotoGrid: View {
     @ObservedObject var session: ReaderSession
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.themeTokens) private var theme
     var body: some View {
         NavigationStack {
             ScrollViewReader { proxy in
                 ScrollView { LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), spacing: 12)]) { ForEach(0..<session.pageCount, id: \.self) { page in
-                    Button { session.jump(page); dismiss() } label: { VStack { ReaderThumbnail(session: session, page: page).frame(height: 120).clipped(); Text("\(page + 1)").font(.caption) }.padding(4).background(page == session.page ? Color.accentColor.opacity(0.2) : .clear).cornerRadius(8) }.buttonStyle(.plain).id(page)
+                    Button { session.jump(page); dismiss() } label: { VStack { ReaderThumbnail(session: session, page: page).frame(height: 120).clipped(); Text("\(page + 1)").font(.caption) }.padding(4).background(page == session.page ? theme.secondaryContainer : .clear).cornerRadius(8) }.buttonStyle(.plain).id(page)
                 } }.padding(12) }.onAppear { proxy.scrollTo(session.page, anchor: .center) }
-            }.navigationTitle("page_thumbnails").toolbar { ToolbarItem(placement: .confirmationAction) { Button("done") { dismiss() } } }
+            }.lvPage().navigationTitle("page_thumbnails").toolbar { ToolbarItem(placement: .confirmationAction) { Button("done") { dismiss() } } }
         }
     }
 }
 @MainActor private struct ReaderThumbnail: View {
     @ObservedObject var session: ReaderSession
     let page: Int
+    @Environment(\.themeTokens) private var theme
     @State private var image: UIImage?
     @State private var operation: Operation?
     var body: some View {
-        ZStack { Color.secondary.opacity(0.1); if let image = image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() } }
+        ZStack { theme.surfaceContainerHigh; if let image = image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() } }
             .onAppear {
                 guard image == nil else { return }
                 operation = session.pipeline.render(page: page, target: CGSize(width: 180, height: 240)) { result, _ in if case .success(let loaded) = result { image = loaded } }

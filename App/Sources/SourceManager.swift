@@ -6,7 +6,7 @@ import SwiftUI
     @State private var removing: NetworkSource?
     @State private var adding = false
     var body: some View {
-        List {
+        LVList {
             ForEach(workspace.sources) { source in
                 HStack {
                     NavigationLink { RemoteCatalogView(workspace: workspace, sourceID: source.id) } label: {
@@ -46,7 +46,7 @@ import SwiftUI
     @Environment(\.dismiss) private var dismiss
     init(workspace: NetworkWorkspace, source: NetworkSource) { self.workspace = workspace; _source = State(initialValue: source) }
     var body: some View {
-        Form {
+        LVForm {
             Section("network_source_details") {
                 TextField("network_source_name", text: $source.name)
                 Picker("network_protocol", selection: $source.kind) {

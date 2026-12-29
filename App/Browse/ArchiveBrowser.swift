@@ -45,7 +45,7 @@ actor ArchiveSession {
     @State private var extracted: [ExportPackage] = []
     @State private var error = false
     var body: some View {
-        List {
+        LVList {
             if error { Button("retry") { Task { await load() } } }
             if !prefix.isEmpty { Button("parent_folder") { let trimmed = String(prefix.dropLast()); prefix = (trimmed as NSString).deletingLastPathComponent; if !prefix.isEmpty { prefix += "/" }; Task { members = await session?.members(prefix: prefix) ?? [] } } }
             ForEach(members) { member in

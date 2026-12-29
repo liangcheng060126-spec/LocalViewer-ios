@@ -2,18 +2,37 @@ import SwiftUI
 
 @MainActor struct LocalSettingsRoot: View {
     @ObservedObject var model: AppModel
+    @Environment(\.themeTokens) private var theme
     var body: some View {
-        List {
-            NavigationLink("settings_general", value: AppRoute.settings("general"))
-            NavigationLink("settings_video", value: AppRoute.settings("video"))
-            NavigationLink("settings_music", value: AppRoute.settings("music"))
-            NavigationLink("settings_sources", value: AppRoute.settings("sources"))
-            NavigationLink("settings_privacy", value: AppRoute.settings("privacy"))
-            NavigationLink("settings_downloads", value: AppRoute.settings("downloads"))
-            NavigationLink("settings_advanced", value: AppRoute.settings("advanced"))
-            NavigationLink("backup_title", value: AppRoute.settings("backup"))
-            NavigationLink("about", value: AppRoute.settings("about"))
-        }.scrollContentBackground(.hidden).navigationTitle("settings")
+        LVScreen {
+            VStack(spacing: 0) {
+                LVTopAppBar(title: "settings")
+                ScrollView {
+                    VStack(spacing: 16) {
+                        LVSettingsGroupCard("settings_appearance_usage") {
+                            row("settings_general", icon: "gearshape", route: "general")
+                            row("settings_video", icon: "play.rectangle", route: "video")
+                            row("settings_music", icon: "music.note", route: "music")
+                        }
+                        LVSettingsGroupCard("settings_sources_storage") {
+                            row("settings_sources", icon: "folder", route: "sources")
+                            row("settings_downloads", icon: "arrow.down.circle", route: "downloads")
+                            row("backup_title", icon: "externaldrive", route: "backup")
+                        }
+                        LVSettingsGroupCard("settings_security_system") {
+                            row("settings_privacy", icon: "shield", route: "privacy")
+                            row("settings_advanced", icon: "slider.horizontal.3", route: "advanced")
+                            row("about", icon: "info.circle", route: "about")
+                        }
+                    }.padding(12)
+                }
+            }
+        }
+    }
+    private func row(_ title: String, icon: String, route: String) -> some View {
+        NavigationLink(value: AppRoute.settings(route)) {
+            HStack(spacing: 16) { Image(systemName: icon).font(.system(size: 24)).foregroundColor(theme.primary).frame(width: 24); Text(LocalizedStringKey(title)); Spacer(); Image(systemName: "chevron.right").font(.system(size: 12)).foregroundColor(theme.onSurfaceVariant) }.frame(minHeight: 56).foregroundColor(theme.onSurface)
+        }.buttonStyle(.plain)
     }
 }
 @MainActor struct LocalSettingsPage: View {
@@ -33,18 +52,29 @@ import SwiftUI
             case "appearance": ThemePicker(theme: model.theme)
             case "reader": SettingsView(preferences: model.preferences, diagnostics: nil, store: nil)
             case "filters": ReaderFilters(preferences: model.preferences)
-            case "series": List(ComicSeries.grouped(model.media)) { series in NavigationLink(value: AppRoute.series(series.id)) { VStack(alignment: .leading) { Text(series.title); Text(series.writer ?? "").font(.caption); Text(String(format: NSLocalizedString("series_chapter_count", comment: ""), series.chapters.count)).font(.caption) } } }.navigationTitle("comic_series")
+            case "series":
+                LVList {
+                    ForEach(ComicSeries.grouped(model.media)) { series in
+                        NavigationLink(value: AppRoute.series(series.id)) {
+                            VStack(alignment: .leading) {
+                                Text(series.title)
+                                Text(series.writer ?? "").font(.caption)
+                                Text(String(format: NSLocalizedString("series_chapter_count", comment: ""), series.chapters.count)).font(.caption)
+                            }
+                        }
+                    }
+                }.navigationTitle("comic_series")
             case "about": AboutSettings()
             default: Text("error_unavailable")
             }
-        }
+        }.lvPage()
     }
 }
 @MainActor private struct GeneralSettings: View {
     @ObservedObject var model: AppModel
     @ObservedObject var preferences: ReaderPreferences
     var body: some View {
-        Form {
+        LVForm {
             Section("appearance") { NavigationLink("appearance", value: AppRoute.settings("appearance")); Toggle("navigation_persistent", isOn: bool("navigation_persistent")); Toggle("library_reselect_music", isOn: bool("library_reselect_music")) }
             Section("browse_grid") {
                 Toggle("display_grid", isOn: bool("browser_grid"))
@@ -64,7 +94,7 @@ import SwiftUI
     @ObservedObject var model: AppModel
     @State private var removing: UUID?
     var body: some View {
-        List {
+        LVList {
             Section("network_sources") { NavigationLink("network_sources") { NetworkSourceManager(workspace: model.network) } }
             Section("folders") {
                 ForEach(model.catalog.sources) { source in
@@ -88,7 +118,7 @@ import SwiftUI
     @ObservedObject var model: AppModel
     @State private var clearing = false
     var body: some View {
-        Form {
+        LVForm {
             Section("history") {
                 Toggle("history_record", isOn: Binding(get: { model.catalog.historyPolicy.enabled }, set: { value in var policy = model.catalog.historyPolicy; policy.enabled = value; model.policy(policy) }))
                 Toggle("history_directories", isOn: Binding(get: { model.catalog.historyPolicy.recordDirectories }, set: { value in var policy = model.catalog.historyPolicy; policy.recordDirectories = value; model.policy(policy) }))
@@ -144,7 +174,7 @@ import SwiftUI
 @MainActor private struct DownloadSettings: View {
     @ObservedObject var model: AppModel
     var body: some View {
-        Form {
+        LVForm {
             Section("local_export") { Text("local_export_help"); NavigationLink("browse", value: AppRoute.folder(ResourceID.importedSource, "")); Button("import_files") { model.importFolder = false; model.importing = true } }
             Section("network_transfers") { NavigationLink("network_transfers") { TransferPanel(workspace: model.network, center: model.network.transfers) } }
         }.scrollContentBackground(.hidden).navigationTitle("settings_downloads")
@@ -155,7 +185,7 @@ import SwiftUI
     @State private var bytes: Int64 = 0
     @State private var deleting = false
     var body: some View {
-        Form {
+        LVForm {
             Section("storage") {
                 LabeledContent("storage_used", value: ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file))
                 Text(String(format: NSLocalizedString("indexed_count", comment: ""), model.media.count))
@@ -171,7 +201,7 @@ import SwiftUI
 }
 private struct AboutSettings: View {
     var body: some View {
-        Form { Section("about") { LabeledContent("version", value: "1.1.0 (5)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice"); NavigationLink("playback_license_notice") { PlaybackLicenses() } } }.scrollContentBackground(.hidden).navigationTitle("about")
+        LVForm { Section("about") { LabeledContent("version", value: LVAppVersion.display); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice"); NavigationLink("playback_license_notice") { PlaybackLicenses() } } }.scrollContentBackground(.hidden).navigationTitle("about")
     }
 }
 private struct PlaybackLicenses: View {

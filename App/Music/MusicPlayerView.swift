@@ -9,6 +9,7 @@ import AVKit
     @ObservedObject var model: AppModel
     @ObservedObject var coordinator: PlaybackCoordinator
     @ObservedObject var session: MediaSession
+    @Environment(\.themeTokens) private var theme
     @State private var queue = false
     @State private var saving = false
     @State private var name = ""
@@ -18,7 +19,7 @@ import AVKit
                 VStack(spacing: 24) {
                     Group {
                         if let artwork = session.artwork { Image(uiImage: artwork).resizable().scaledToFit() }
-                        else { Image(systemName: "music.note").resizable().scaledToFit().padding(70).foregroundColor(.secondary).background(.thinMaterial) }
+                        else { Image(systemName: "music.note").resizable().scaledToFit().padding(70).foregroundColor(.secondary).background(theme.surfaceContainerHigh) }
                     }.frame(maxWidth: 340, maxHeight: 340).aspectRatio(1, contentMode: .fit).cornerRadius(16)
                     VStack(spacing: 6) { Text(session.tags.title.isEmpty ? session.current?.item.title ?? "" : session.tags.title).font(.title2.bold()); Text(session.tags.artist).foregroundColor(.secondary); Text(session.tags.album).font(.caption).foregroundColor(.secondary) }
                     PlaybackStatus(session: session)
@@ -37,7 +38,7 @@ import AVKit
                     }.font(.title2)
                     HStack { PlaybackRateMenu(session: session); Spacer(); PlaybackEngineMenu(session: session); Spacer(); sleepMenu }
                 }.padding(24)
-            }.navigationTitle("music_library")
+            }.lvPage().navigationTitle("music_library")
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) { Button("playback_collapse") { coordinator.showMusic = false; coordinator.mini = .compact } }
                     ToolbarItem(placement: .navigationBarTrailing) { Menu { Button("playback_save_playlist") { saving = true }; Button("playback_close", role: .destructive) { coordinator.closeMusic() } } label: { Image(systemName: "ellipsis.circle") } }
@@ -62,7 +63,7 @@ import AVKit
     @ObservedObject var session: MediaSession
     @State private var clearing = false
     var body: some View {
-        List {
+        LVList {
             ForEach(session.queue.entries) { entry in
                 Button { session.select(entry.id) } label: {
                     HStack { Image(systemName: entry.id == session.current?.id ? "speaker.wave.2.fill" : "music.note"); VStack(alignment: .leading) { Text(entry.tags.title.isEmpty ? entry.item.title : entry.tags.title); if !entry.tags.artist.isEmpty { Text(entry.tags.artist).font(.caption).foregroundColor(.secondary) } }; Spacer(); if entry.startMilliseconds > 0 { Text(PlaybackTime.label(entry.startMilliseconds)).font(.caption) } }

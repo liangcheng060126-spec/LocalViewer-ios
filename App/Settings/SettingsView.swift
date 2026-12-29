@@ -7,7 +7,7 @@ import Foundation
     var store: LibraryStore?
     @Environment(\.themeTokens) private var theme
     var body: some View {
-        Form {
+        LVForm {
             Section("gestures") {
                 Picker("double_tap", selection: integer("reader_double_tap_action")) { Text("off").tag(0); Text("zoom").tag(1) }
                 Toggle("fast_tap", isOn: boolean("reader_fast_tap"))
@@ -40,7 +40,7 @@ import Foundation
             if let diagnostics = diagnostics, let store = store {
                 Section("diagnostics") { NavigationLink("diagnostics") { DiagnosticsView(service: diagnostics, store: store) } }
             }
-            Section("about") { Text("LocalViewer Reader 1.1.0 (5)"); Text("rules_baseline").font(.caption); Text("offline_notice").font(.caption) }
+            Section("about") { LabeledContent("version", value: LVAppVersion.display); Text("rules_baseline").font(.caption); Text("offline_notice").font(.caption) }
         }.scrollContentBackground(.hidden).background(theme.background).navigationTitle("settings")
     }
     private func integer(_ key: String) -> Binding<Int> { Binding(get: { preferences.integer(key) }, set: { preferences.set(key, $0) }) }

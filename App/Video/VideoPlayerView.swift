@@ -78,13 +78,13 @@ import AVKit
             Group {
                 if panel == "queue" { MusicQueueView(session: session) }
                 else if panel == "chapters" {
-                    List(session.engine?.chapters ?? []) { chapter in Button { session.seek(max(0, chapter.milliseconds - (session.current?.startMilliseconds ?? 0))); panel = nil } label: { HStack { Text(chapter.title); Spacer(); Text(PlaybackTime.label(chapter.milliseconds)) } } }.navigationTitle("playback_chapters")
+                    LVList { ForEach(session.engine?.chapters ?? []) { chapter in Button { session.seek(max(0, chapter.milliseconds - (session.current?.startMilliseconds ?? 0))); panel = nil } label: { HStack { Text(chapter.title); Spacer(); Text(PlaybackTime.label(chapter.milliseconds)) } } } }.navigationTitle("playback_chapters")
                 } else { tracks }
             }.toolbar { ToolbarItem(placement: .confirmationAction) { Button("done") { panel = nil } } }
         }
     }
     private var tracks: some View {
-        Form {
+        LVForm {
             Section("playback_audio_tracks") { ForEach(session.engine?.audioTracks ?? []) { track in Button(track.title) { session.engine?.selectAudio(track.id) } } }
             Section("playback_subtitle_tracks") {
                 Button("playback_subtitle_off") { session.clearSubtitle() }

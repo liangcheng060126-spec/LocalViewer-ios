@@ -7,7 +7,7 @@ import SwiftUI
     private var prefix: String { video ? "video_" : "music_" }
     private var session: MediaSession { video ? coordinator.video : coordinator.music }
     var body: some View {
-        Form {
+        LVForm {
             Section("playback_engine") {
                 Picker("playback_engine", selection: Binding(get: { preferences.engine(video: video) }, set: { session.switchEngine($0) })) {
                     ForEach(VideoEngineChoice.allCases, id: \.rawValue) { Text(LocalizedStringKey("playback_engine_" + $0.rawValue)).tag($0) }
