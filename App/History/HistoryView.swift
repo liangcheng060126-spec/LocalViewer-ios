@@ -11,7 +11,7 @@ import SwiftUI
     private var recorded: [MediaItem] {
         let lookup = Dictionary(uniqueKeysWithValues: model.media.map { ($0.id, $0) })
         return model.catalog.history.filter { !$0.directory }.sorted { $0.date > $1.date }.compactMap { entry in
-            guard var item = lookup[entry.id] else { return nil }; item.modified = entry.date; return item
+            guard var item = lookup[entry.id] ?? model.galleryHistoryItem(entry.id) else { return nil }; item.modified = entry.date; return item
         }.filter { !$0.hidden && !$0.trashed }
     }
     private var categories: [HistoryCategory] {

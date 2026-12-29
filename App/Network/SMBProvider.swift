@@ -136,6 +136,25 @@ actor SMBProvider: RemoteProvider {
         }, onCancel: { cancellation.cancel() })
     }
     func stream(_ entry: RemoteEntry) throws -> MediaResource { throw NetworkFailure.rangeUnsupported }
+    func artworkBytes(_ entry: RemoteEntry, limit: Int) async throws -> Data { try await imageBytes(entry, limit: limit) }
+    func imageBytes(_ entry: RemoteEntry, limit: Int) async throws -> Data {
+        let initial = try await stat(entry)
+        guard initial.size > 0 else { throw NetworkFailure.changed }
+        guard initial.size <= Int64(limit) else { throw NetworkFailure.tooLarge }
+        if let validator = entry.validator { guard validator == initial.validator else { throw NetworkFailure.changed } }
+        var bytes = Data(), offset: Int64 = 0
+        while offset < initial.size {
+            try Task.checkCancellation()
+            let end = min(initial.size, offset + HTTPRangeRules.chunkSize)
+            let chunk = try await read(entry, range: offset..<end, validator: initial.validator)
+            guard chunk.count == Int(end - offset), chunk.count <= limit - bytes.count else { throw NetworkFailure.changed }
+            bytes.append(chunk); offset = end
+        }
+        let final = try await stat(entry)
+        guard initial.size == final.size, initial.validator == final.validator else { throw NetworkFailure.changed }
+        try GalleryBudget.validate(count: bytes.count, expected: initial.size, limit: limit)
+        return bytes
+    }
     func download(_ entry: RemoteEntry, to destination: URL, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {
         let stat = try await stat(entry); let handle = try FileHandle(forWritingTo: destination); defer { try? handle.close() }
         try handle.truncate(atOffset: 0); var offset: Int64 = 0

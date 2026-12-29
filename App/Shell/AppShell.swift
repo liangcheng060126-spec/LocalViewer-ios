@@ -56,7 +56,7 @@ import UIKit
             }
         }) { presentation in
             if let store = model.store {
-                ReaderScreen(book: presentation.book, store: store, preferences: model.preferences, sourceURL: presentation.url, lease: presentation.lease,
+                ReaderScreen(book: presentation.book, store: store, preferences: model.preferences, input: presentation.input, galleryCommit: presentation.galleryCommit, galleryEnd: presentation.galleryEnd, historyPermitted: presentation.historyPermitted,
                              saveToLibrary: presentation.item.sourceKind == .imported,
                              siblings: siblingPresentations(presentation),
                              didRead: { progress, count in model.didRead(presentation, progress: progress, count: count) },
@@ -104,6 +104,7 @@ import UIKit
     }
     private func isFolder(_ route: AppRoute) -> Bool { if case .folder = route { return true }; return false }
     private func siblingPresentations(_ current: ReaderPresentation) -> [MediaItem] {
-        ComicSeries.grouped(model.media).first { $0.chapters.contains(where: { $0.id == current.id }) }?.chapters ?? []
+        guard current.input.plan == nil else { return [] }
+        return ComicSeries.grouped(model.media).first { $0.chapters.contains(where: { $0.id == current.id }) }?.chapters ?? []
     }
 }

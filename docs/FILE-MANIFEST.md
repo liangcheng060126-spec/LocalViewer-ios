@@ -1,6 +1,6 @@
-# Source file manifest — 1.1.1 (7)
+# Source file manifest - 1.1.4 (11)
 
-Current version: 1.1.1 (7). 129 implementation Swift files (54 Core, 75 App), 20 XCTest source files, plus Package.swift. Generated projects, vendor binaries and build caches are excluded. The table below retains the M4 file responsibilities; the build 7 additions are listed first. Current local validation and remaining Apple SDK / device checks are recorded in UI-UNIFICATION-BUILD7.md.
+Current version: 1.1.4 (11). 145 implementation Swift files (61 Core, 84 App), 24 XCTest source files, plus Package.swift. Generated projects, vendor binaries and build caches are excluded. Build 11 adds GalleryRules, GalleryRequests, GalleryCacheRules, GalleryHistoryPermit, ReaderInput, RemoteImagePageSource, RemoteGalleryCatalog, RemoteGalleryLoader, RemoteThumbnailLoader and two gallery XCTest files. Current local validation and remaining Apple SDK / device checks are recorded in REMOTE-GALLERY-BUILD11.md. The tables below retain their original milestone responsibilities.
 
 | Build 7 addition | Responsibility |
 |---|---|

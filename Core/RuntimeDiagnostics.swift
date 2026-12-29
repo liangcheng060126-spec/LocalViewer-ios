@@ -256,8 +256,8 @@ final class RuntimeDiagnostics: @unchecked Sendable {
 }
 
 struct RuntimeDiagnosticsReport: Encodable, Sendable {
-    let appVersion = "1.1.3"
-    let build = 10
+    let appVersion = "1.1.4"
+    let build = 11
     let events: [RuntimeDiagnosticEvent]
     var eventCount: Int { events.count }
     enum CodingKeys: String, CodingKey { case appVersion = "app_version", build, eventCount = "event_count", events }

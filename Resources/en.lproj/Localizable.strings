@@ -720,3 +720,7 @@
 "runtime_diagnostics_clear" = "Clear runtime log";
 "runtime_diagnostics_empty" = "No runtime events yet.";
 "diagnostics_copy_full" = "Copy full diagnostic report (offline checks + runtime log)";
+
+"gallery_open" = "Open as Gallery";
+
+"gallery_result_scope" = "Gallery opens the complete current search results when no parent directory is available.";

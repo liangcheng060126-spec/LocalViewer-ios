@@ -18,12 +18,14 @@ import Combine
     @State private var showMetadata = false
     @State private var metadata: [String: String] = [:]
     @State private var pdfPassword = ""
+    @State private var actionRequest: ReaderRequest?
+    @State private var exportTask: Task<Void, Never>?
     @StateObject private var display = ReaderDisplayController()
     private let siblings: [MediaItem]
     private let didRead: ((ReadingProgress, Int) -> Void)?
     private let openSibling: ((MediaItem) -> Void)?
-    init(book: Book, store: LibraryStore, preferences: ReaderPreferences, sourceURL: URL? = nil, lease: FilesLease? = nil, saveToLibrary: Bool = true, siblings: [MediaItem] = [], didRead: ((ReadingProgress, Int) -> Void)? = nil, openSibling: ((MediaItem) -> Void)? = nil) {
-        let session = ReaderSession(book: book, store: store, preferences: preferences, sourceURL: sourceURL, lease: lease, saveToLibrary: saveToLibrary)
+    init(book: Book, store: LibraryStore, preferences: ReaderPreferences, sourceURL: URL? = nil, lease: FilesLease? = nil, input: ReaderInput? = nil, galleryCommit: ((ReadingProgress, Int, Int) async -> Void)? = nil, galleryEnd: (() async -> Void)? = nil, historyPermitted: @escaping () -> Bool = { true }, saveToLibrary: Bool = true, siblings: [MediaItem] = [], didRead: ((ReadingProgress, Int) -> Void)? = nil, openSibling: ((MediaItem) -> Void)? = nil) {
+        let session = ReaderSession(book: book, store: store, preferences: preferences, sourceURL: sourceURL, lease: lease, saveToLibrary: saveToLibrary, input: input, galleryCommit: galleryCommit, galleryEnd: galleryEnd, historyPermitted: historyPermitted)
         _session = StateObject(wrappedValue: session); _driver = StateObject(wrappedValue: AutoTurnDriver(session: session))
         self.preferences = preferences
         self.siblings = siblings; self.didRead = didRead; self.openSibling = openSibling
@@ -66,7 +68,7 @@ import Combine
     var body: some View {
         readerContent.background(Color(uiColor: session.readerBackground))
             .onAppear { session.setTheme(theme.colors); driver.attach(); session.begin(); display.begin(); display.update(preferences: preferences, autoPlaying: driver.active || slideshow.active) }
-            .onDisappear { stopSlideshow(); session.end(); display.end(); if session.ready { didRead?(session.progress, session.pageCount) } }
+            .onDisappear { actionRequest?.cancel(); exportTask?.cancel(); stopSlideshow(); session.end(); display.end(); if session.ready { didRead?(session.progress, session.pageCount) } }
             .onChange(of: scenePhase) { if $0 != .active { stopSlideshow(); driver.stop(); session.flush(); display.suspend() } else { display.update(preferences: preferences, autoPlaying: driver.active || slideshow.active) } }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in stopSlideshow(); driver.stop(); session.flush() }
             .onChange(of: preferences.revision) { _ in session.preferencesChanged(); display.update(preferences: preferences, autoPlaying: driver.active || slideshow.active) }
@@ -86,7 +88,7 @@ import Combine
             }
             .lvAlert("error_title", isPresented: Binding(get: { session.ready && session.errorKey != nil }, set: { if !$0 { session.clearError() } })) {
                 Button("ok", role: .cancel) { session.clearError() }
-            } message: { Text("error_save") }
+            } message: { Text(LocalizedStringKey(session.errorKey ?? "error_save")) }
     }
     private var controls: some View {
         VStack(spacing: 0) {
@@ -114,7 +116,7 @@ import Combine
         Menu {
             Button("page_thumbnails") { driver.stop(); stopSlideshow(); showThumbnails = true }
             Button("reader_filters") { driver.stop(); stopSlideshow(); showFilters = true }
-            Button("page_metadata") { driver.stop(); stopSlideshow(); session.pipeline.metadata(page: session.page) { values in metadata = values; metadata["metadata_file"] = metadata["metadata_file"] ?? session.book.sourceName; showMetadata = true } }
+            Button("page_metadata") { driver.stop(); stopSlideshow(); actionRequest?.cancel(); actionRequest = session.metadata(page: session.page) { values in metadata = values; metadata["metadata_file"] = metadata["metadata_file"] ?? session.currentPageName; showMetadata = true } }
             Button("copy_page") { exportPage(copy: true, save: false, png: true) }
             Button("share_page") { exportPage(copy: false, save: false, png: true) }
             Button("save_page_png") { exportPage(copy: false, save: true, png: true) }
@@ -147,6 +149,7 @@ import Combine
             while !Task.isCancelled, slideshow.active {
                 do { try await Task.sleep(nanoseconds: UInt64(min(120, max(1, preferences.integer("slideshow_seconds")))) * 1_000_000_000) } catch { return }
                 guard !Task.isCancelled, session.canvasReady, !session.currentRenderFailed else { stopSlideshow(); return }
+                guard session.currentDecoded else { continue }
                 guard let page = slideshow.advance(loop: preferences.bool("slideshow_loop")) else { stopSlideshow(); return }
                 session.jump(page, userInitiated: false)
             }
@@ -155,20 +158,25 @@ import Combine
     private func stopSlideshow() { slideshowTask?.cancel(); slideshowTask = nil; slideshow.stop(); display.update(preferences: preferences, autoPlaying: driver.active) }
     private func exportPage(copy: Bool, save: Bool, png: Bool) {
         driver.stop(); stopSlideshow()
-        session.pipeline.render(page: session.page, target: CGSize(width: min(4096, session.viewport.width * 2), height: min(4096, session.viewport.height * 2))) { result, _ in
+        actionRequest?.cancel(); exportTask?.cancel()
+        let page = session.page, generation = session.generation, id = session.pageID(session.page)
+        actionRequest = session.render(page: page, target: CGSize(width: min(4096, session.viewport.width * 2), height: min(4096, session.viewport.height * 2)), priority: .action) { result, _ in
+            guard generation == session.generation, session.pageID(page) == id else { return }
             do {
                 let image = try result.get()
                 if copy { UIPasteboard.general.image = image; return }
-                let data = png ? image.pngData() : image.jpegData(compressionQuality: 0.92)
-                guard let bytes = data else { throw DocumentError.corrupt }
-                let root = FileManager.default.temporaryDirectory.appendingPathComponent("PageExport-" + UUID().uuidString)
-                try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-                let url = root.appendingPathComponent("Page-\(session.page + 1)." + (png ? "png" : "jpg"))
-                do { try bytes.write(to: url, options: .atomic) } catch { try? FileManager.default.removeItem(at: root); throw error }
-                pageExport = ExportPackage(root: root, urls: [url], save: save)
+                exportTask = Task {
+                    do {
+                        let package = try await FileActions.shared.page(image, page: page, save: save, png: png)
+                        try Task.checkCancellation()
+                        guard generation == session.generation, session.pageID(page) == id else { return }
+                        pageExport = package
+                    } catch { if !Task.isCancelled { session.actionFailed() } }
+                }
             } catch { session.actionFailed() }
         }
     }
+
     private var layoutMenu: some View {
         Menu {
             ForEach([ReadingMode.leftToRight, .rightToLeft, .vertical, .webtoon, .continuousVertical, .horizontalStrip], id: \.rawValue) { mode in

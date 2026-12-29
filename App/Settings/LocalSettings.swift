@@ -241,7 +241,7 @@ import SwiftUI
                 Text(String(format: NSLocalizedString("indexed_count", comment: ""), model.media.count))
                 NavigationLink("trash", value: AppRoute.trash)
                 Button("empty_trash", role: .destructive) { deleting = true }.disabled(!model.books.contains(where: \.trashed))
-                Button("clear_cover_cache") { model.execute { try await model.store?.clearCoverCache() } }
+                Button("clear_cover_cache") { model.execute { try await model.store?.clearCoverCache(); await RemoteGalleryLoader.shared.clear(); await RemoteThumbnailLoader.shared.clear(); await GalleryDecoder.shared.clear() } }
                 Button("refresh") { Task { await model.scanSources(); bytes = await model.store?.storageBytes() ?? 0 } }
             }
             Section("backup_title") { NavigationLink("backup_title", value: AppRoute.settings("backup")) }

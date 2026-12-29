@@ -14,8 +14,10 @@ final class PrivacyAuthorization: @unchecked Sendable {
     static let shared = PrivacyAuthorization()
     private let lock = NSLock()
     private var current = PrivacyPolicy()
+    private var revision = 0
+    var generation: Int { lock.lock(); defer { lock.unlock() }; return revision }
     var policy: PrivacyPolicy { lock.lock(); defer { lock.unlock() }; return current }
-    func set(_ policy: PrivacyPolicy) { lock.lock(); defer { lock.unlock() }; current = policy }
+    func set(_ policy: PrivacyPolicy) { lock.lock(); defer { lock.unlock() }; if current != policy { revision += 1 }; current = policy }
 }
 
 // Shared at the actual commit point by both actors. A UI toggle becomes effective

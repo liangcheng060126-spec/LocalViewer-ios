@@ -122,11 +122,12 @@ extension HTTPRemoteProvider {
 }
 
 enum ServerLogin {
+    static var appVersion: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? DiagnosticReport(channel: .local, device: .other, systemMajor: 0, systemMinor: 0, physical: false, statuses: [:]).appVersion }
     static func fin(source: NetworkSource, credentials: SourceCredentials) async throws -> (token: String, userID: String, serverID: String) {
         let transport = HTTPTransport(source: source, credentials: SourceCredentials())
         let url = try NetworkPolicy.child("Users/AuthenticateByName", base: source.baseURL)
         let body = try JSONSerialization.data(withJSONObject: ["Username": credentials.username, "Pw": credentials.password])
-        let auth = "MediaBrowser Client=\"LocalViewer\", Device=\"iOS\", DeviceId=\"" + source.id.uuidString + "\", Version=\"1.1.0\""
+        let auth = "MediaBrowser Client=\"LocalViewer\", Device=\"iOS\", DeviceId=\"" + source.id.uuidString + "\", Version=\"" + appVersion + "\""
         let response = try await transport.send(transport.request(url, method: "POST", headers: ["Content-Type": "application/json", "X-Emby-Authorization": auth], body: body))
         let root = try ServerCatalogParser.object(response.data)
         guard let token = root["AccessToken"] as? String, let user = root["User"] as? [String: Any], let userID = user["Id"] as? String,
@@ -140,7 +141,7 @@ enum ServerLogin {
         var config = NetworkSource(); config.kind = .opds; config.address = "https://plex.tv"
         let transport = HTTPTransport(source: config, credentials: SourceCredentials())
         let target = try NetworkPolicy.child(path, base: config.baseURL)
-        var headers = ["Accept": "application/json", "X-Plex-Product": "LocalViewer", "X-Plex-Version": "1.1.0", "X-Plex-Client-Identifier": id.uuidString]
+        var headers = ["Accept": "application/json", "X-Plex-Product": "LocalViewer", "X-Plex-Version": appVersion, "X-Plex-Client-Identifier": id.uuidString]
         if !token.isEmpty { headers["X-Plex-Token"] = token }
         return try await transport.send(transport.request(target, method: method, headers: headers))
     }

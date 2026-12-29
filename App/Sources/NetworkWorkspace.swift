@@ -6,6 +6,13 @@ import UIKit
     @Published private(set) var sources: [NetworkSource] = []
     @Published private(set) var items: [MediaItem] = []
     @Published var failure: NetworkFailure?
+    @Published private(set) var galleryGeneration = 0
+    @Published private(set) var artworkGeneration = 0
+    func historyChanged() { Task { await RemoteGalleryLoader.shared.revokeDurableCache() } }
+    func privacyChanged() {
+        artworkGeneration += 1
+        Task { await RemoteGalleryLoader.shared.clear(); await RemoteThumbnailLoader.shared.clear(); await GalleryDecoder.shared.clear() }
+    }
     let credentials = CredentialStore()
     private var providers: [UUID: any RemoteProvider] = [:]
     private var maintenance = false
@@ -68,9 +75,14 @@ import UIKit
         try PersistentState.write(items, to: root.appendingPathComponent("network-library-links-v1.json"))
         playbackRecords.removeAll { $0.sourceID == id }; transientPlaybackRecords.removeAll { $0.sourceID == id }
         try PersistentState.write(playbackRecords, to: root.appendingPathComponent("network-playback-v1.json"))
+        try await model?.index?.removeSource(id)
         try await cache.removeSource(id); await model?.refresh()
     }
     private func invalidate(_ id: UUID) async {
+        galleryGeneration += 1
+        await RemoteGalleryLoader.shared.invalidate(id)
+        await RemoteThumbnailLoader.shared.clear()
+        await model?.index?.invalidateGalleries(source: id)
         model?.playback.sourceChanged(id)
         await transfers.cancelSource(id)
         if let provider = providers.removeValue(forKey: id) { await provider.close() }
@@ -144,6 +156,9 @@ import UIKit
         var candidate = source; candidate.address = approval.address
         let provider = HTTPRemoteProvider(source: candidate, credentials: try credentials.load(source.id))
         guard let observed = try await provider.test(), approval.permits(source, observedID: observed) else { await provider.close(); throw NetworkFailure.identityMismatch }
+        galleryGeneration += 1
+        await RemoteGalleryLoader.shared.invalidate(id); await RemoteThumbnailLoader.shared.clear()
+        await model?.index?.invalidateGalleries(source: id)
         await transfers.cancelSource(id)
         if let old = providers.removeValue(forKey: id) { await old.close() }
         providers[id] = provider
@@ -161,12 +176,15 @@ import UIKit
     }
     func quiesceForRestore() async throws {
         guard !transfers.hasUnfinishedTasks else { throw BackupFailure.conflict }
-        maintenance = true
+        maintenance = true; galleryGeneration += 1
+        await RemoteGalleryLoader.shared.clear(); await RemoteThumbnailLoader.shared.clear(); await GalleryDecoder.shared.clear()
+        await model?.index?.invalidateGalleries()
         for provider in providers.values { await provider.close() }
         providers = [:]
     }
-    func endMaintenance() { maintenance = false }
+    func endMaintenance() { maintenance = false; artworkGeneration += 1 }
     func reloadAfterRestore() throws {
+        galleryGeneration += 1
         transientPlaybackRecords = []
         guard let root = root else { throw BackupFailure.invalid }
         let sources = try PersistentState.read([NetworkSource].self, root: root, name: "network-sources-v1.json", fallback: [])

@@ -4,6 +4,7 @@
 Cloud execution uses stdlib only. A strict parser covers the YAML subset used here;
 if PyYAML is installed, its independent parser is also run (BaseLoader preserves 'on').
 """
+import hashlib
 import base64
 import binascii
 import json
@@ -709,7 +710,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.3', 'CURRENT_PROJECT_VERSION': '10', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.4', 'CURRENT_PROJECT_VERSION': '11', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -743,13 +744,35 @@ def main():
     icon = (ROOT / 'Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png').read_bytes()
     require(icon[:8] == b'\x89PNG\r\n\x1a\n', 'Icon PNG signature')
     require(struct.unpack('>IIBBBBB', icon[16:29]) == (1024, 1024, 8, 2, 0, 0, 0), 'Icon RGB dimensions/alpha')
-    cursor = 8; compressed = bytearray()
+    cursor = 8; compressed = bytearray(); ended = False
     while cursor < len(icon):
         n = struct.unpack('>I', icon[cursor:cursor+4])[0]; kind = icon[cursor+4:cursor+8]; data = icon[cursor+8:cursor+8+n]
         require(zlib.crc32(kind+data) == struct.unpack('>I', icon[cursor+8+n:cursor+12+n])[0], 'PNG chunk CRC')
+        require(kind != b'tRNS', 'Opaque RGB icon has no transparency chunk')
+        require(not ended and cursor + n + 12 <= len(icon), 'PNG complete chunk bounds')
         if kind == b'IDAT': compressed.extend(data)
+        if kind == b'IEND': require(n == 0, 'PNG empty IEND'); ended = True
         cursor += n + 12
-    require(len(zlib.decompress(compressed)) == 1024 * (1 + 1024 * 3), 'PNG decoded size')
+    require(ended and cursor == len(icon), 'PNG complete IEND without trailing bytes')
+    raw = zlib.decompress(compressed)
+    require(len(raw) == 1024 * (1 + 1024 * 3), 'PNG decoded size')
+    pixels = bytearray(); previous = bytearray(3072)
+    for y in range(1024):
+        method = raw[y * 3073]; row = bytearray(raw[y * 3073 + 1:(y + 1) * 3073])
+        require(method in range(5), 'PNG scanline filter')
+        for x in range(3072):
+            left = row[x - 3] if x >= 3 else 0; above = previous[x]; upper_left = previous[x - 3] if x >= 3 else 0
+            if method == 1: predictor = left
+            elif method == 2: predictor = above
+            elif method == 3: predictor = (left + above) // 2
+            elif method == 4:
+                estimate = left + above - upper_left
+                distances = [abs(estimate - left), abs(estimate - above), abs(estimate - upper_left)]
+                predictor = [left, above, upper_left][distances.index(min(distances))]
+            else: predictor = 0
+            row[x] = (row[x] + predictor) & 255
+        pixels.extend(row); previous = row
+    require(hashlib.sha256(pixels).hexdigest() == '9fb40b7849344c19aabb48fa0d72b97b0a4ecf2d255cf3a39abaef277a8818d3', 'Original black folder icon exact RGB pixel SHA-256')
     print('PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG')
 
     en, zh = strings('Resources/en.lproj/Localizable.strings'), strings('Resources/zh-Hans.lproj/Localizable.strings')

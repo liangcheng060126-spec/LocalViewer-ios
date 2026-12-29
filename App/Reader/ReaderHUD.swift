@@ -67,12 +67,19 @@ import UIKit
     let page: Int
     @Environment(\.themeTokens) private var theme
     @State private var image: UIImage?
-    @State private var operation: Operation?
+    @State private var operation: ReaderRequest?
+    @State private var failed = false
     var body: some View {
-        ZStack { theme.surfaceContainerHigh; if let image = image { Image(uiImage: image).resizable().scaledToFit() } else { ProgressView() } }
-            .onAppear {
-                guard image == nil else { return }
-                operation = session.pipeline.render(page: page, target: CGSize(width: 180, height: 240)) { result, _ in if case .success(let loaded) = result { image = loaded } }
-            }.onDisappear { operation?.cancel(); operation = nil }
+        ZStack {
+            theme.surfaceContainerHigh
+            if let image = image { Image(uiImage: image).resizable().scaledToFit() }
+            else if failed { Image(systemName: "photo").foregroundColor(theme.onSurfaceVariant) }
+            else { ProgressView() }
+        }.task(id: "\(session.generation):\(session.pageID(page) ?? String(page))") {
+            operation?.cancel(); image = nil; failed = false
+            operation = session.render(page: page, target: CGSize(width: 180, height: 240), priority: .thumbnail) { result, _ in
+                switch result { case .success(let loaded): image = loaded; case .failure: failed = true }
+            }
+        }.onDisappear { operation?.cancel(); operation = nil }
     }
 }

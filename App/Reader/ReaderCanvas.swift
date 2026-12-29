@@ -20,10 +20,12 @@ import UIKit
     private var aspects: [Int: CGFloat] = [:]
     private var visibleSpread = SpreadLayout(pageCount: 0, dual: false, cover: false, rtl: false)
     private var pendingRestore = false
+    private var aspectUpdatePending = false
     private var zoomOrigin = CGPoint.zero
     private weak var zoomCell: ReaderPageCell?
     private var zoomBinding: UUID?
-    private var prefetchJobs: [IndexPath: [Operation]] = [:]
+    private var prefetchJobs: [IndexPath: [ReaderRequest]] = [:]
+    private var prefetchTokens: [IndexPath: UUID] = [:]
     init(session: ReaderSession, driver: AutoTurnDriver) { self.session = session; self.driver = driver; super.init(nibName: nil, bundle: nil) }
     required init?(coder: NSCoder) { fatalError("init(coder:) is unavailable") }
     override func viewDidLoad() {
@@ -73,16 +75,24 @@ import UIKit
         flow.scrollDirection = session.horizontal ? .horizontal : .vertical
         collection.isPagingEnabled = !session.continuous
         collection.alwaysBounceVertical = !session.horizontal; collection.alwaysBounceHorizontal = session.horizontal
-        aspects.removeAll()
-        prefetchJobs.values.flatMap { $0 }.forEach { $0.cancel() }; prefetchJobs.removeAll()
+        aspects = Dictionary(uniqueKeysWithValues: (0..<session.pageCount).map { ($0, session.aspect($0)) })
+        prefetchJobs.values.flatMap { $0 }.forEach { $0.cancel() }; prefetchJobs.removeAll(); prefetchTokens.removeAll()
         for case let cell as ReaderPageCell in collection.visibleCells { cell.cancel() }
         collection.reloadData(); flow.invalidateLayout(); collection.layoutIfNeeded()
         pendingRestore = true; view.setNeedsLayout()
     }
+    override func didReceiveMemoryWarning() {
+        super.didReceiveMemoryWarning()
+        prefetchJobs.values.flatMap { $0 }.forEach { $0.cancel() }; prefetchJobs = [:]; prefetchTokens = [:]
+        Task { await GalleryDecoder.shared.clear(); await RemoteGalleryLoader.shared.releaseBuffers() }
+    }
+    func collectionView(_ collectionView: UICollectionView, didEndDisplaying cell: UICollectionViewCell, forItemAt indexPath: IndexPath) {
+        (cell as? ReaderPageCell)?.cancel()
+    }
     func detach() {
         driver.stop(); session.restoringCanvas()
         gestures?.reset(); gestures = nil
-        prefetchJobs.values.flatMap { $0 }.forEach { $0.cancel() }; prefetchJobs.removeAll()
+        prefetchJobs.values.flatMap { $0 }.forEach { $0.cancel() }; prefetchJobs.removeAll(); prefetchTokens.removeAll()
         for case let cell as ReaderPageCell in collection.visibleCells { cell.cancel() }
     }
     private var reversed: Bool { session.horizontal && session.rtl }
@@ -91,19 +101,25 @@ import UIKit
     func collectionView(_ collectionView: UICollectionView, numberOfItemsInSection section: Int) -> Int { visibleSpread.count }
     func collectionView(_ collectionView: UICollectionView, prefetchItemsAt indexPaths: [IndexPath]) {
         let target = CGSize(width: min(4096, max(1, view.bounds.width * UIScreen.main.scale)), height: min(4096, max(1, view.bounds.height * UIScreen.main.scale)))
-        for index in indexPaths.prefix(2) where prefetchJobs[index] == nil {
+        for index in indexPaths.prefix(2) where prefetchJobs[index] == nil && abs(logical(index.item) - visibleSpread.slot(for: session.page)) <= 1 {
             guard prefetchJobs.count < 2 else { break }
-            prefetchJobs[index] = visibleSpread.pages(in: logical(index.item)).compactMap { $0 }.map { page in
-                session.pipeline.render(page: page, target: target) { _, _ in }
+            let pages = visibleSpread.pages(in: logical(index.item)).compactMap { $0 }, binding = UUID()
+            var remaining = pages.count
+            prefetchTokens[index] = binding
+            prefetchJobs[index] = pages.map { page in
+                session.prefetch(page: page, target: target) { [weak self] in
+                    guard let self = self, self.prefetchTokens[index] == binding else { return }
+                    remaining -= 1
+                    if remaining == 0 { self.prefetchJobs.removeValue(forKey: index); self.prefetchTokens.removeValue(forKey: index) }
+                }
             }
         }
     }
     func collectionView(_ collectionView: UICollectionView, cancelPrefetchingForItemsAt indexPaths: [IndexPath]) {
-        for index in indexPaths { prefetchJobs.removeValue(forKey: index)?.forEach { $0.cancel() } }
+        for index in indexPaths { prefetchTokens.removeValue(forKey: index); prefetchJobs.removeValue(forKey: index)?.forEach { $0.cancel() } }
     }
     func collectionView(_ collectionView: UICollectionView, cellForItemAt indexPath: IndexPath) -> UICollectionViewCell {
         guard let cell = collectionView.dequeueReusableCell(withReuseIdentifier: "page", for: indexPath) as? ReaderPageCell else { return UICollectionViewCell() }
-        prefetchJobs.removeValue(forKey: indexPath)?.forEach { $0.cancel() }
         let pages = visibleSpread.pages(in: logical(indexPath.item))
         let token = generation
         let target = CGSize(width: min(4096, max(1, view.bounds.width * UIScreen.main.scale)), height: min(4096, max(1, view.bounds.height * UIScreen.main.scale)))
@@ -118,34 +134,32 @@ import UIKit
         }
         for (position, page) in pages.enumerated() {
             guard let page = page else { continue }
-            let request = session.pipeline.render(page: page, target: target) { [weak self, weak cell] result, ratio in
+            let request = session.render(page: page, target: target) { [weak self, weak cell] result, ratio in
                 guard let self = self, let cell = cell, self.generation == token, cell.binding == binding else { return }
                 cell.show(result, at: position)
                 self.session.rendered(page: page, result: result, visible: self.collection.indexPathsForVisibleItems.contains(indexPath))
+                guard case .success = result else { return }
                 let clamped = min(20, max(0.05, ratio))
                 if self.aspects[page] != clamped {
-                    let savedPage = self.session.page, savedFraction = self.session.progress.pageFraction
                     self.aspects[page] = clamped
-                    if self.session.continuous {
-                        self.pendingRestore = true; self.session.restoringCanvas(); self.flow.invalidateLayout(); self.collection.layoutIfNeeded()
-                        if self.jump(savedPage, fraction: savedFraction) {
-                            self.pendingRestore = false; self.session.restoredCanvas(generation: token)
-                        } else { self.view.setNeedsLayout() }
-                    }
+                    if self.session.continuous { self.scheduleAspectLayout() }
                 }
             }
             cell.requests.append(request)
         }
+        // The visible subscription takes over shared bytes; the prefetch handle
+        // is released by its completion, never before that subscription registers.
         cell.onMagnify = { [weak self, weak cell] in
             guard let self = self, let cell = cell, cell.binding == binding, cell.zoom.zoomScale > 1.05 else { return }
             let ratio = min(3, cell.zoom.zoomScale)
             let high = CGSize(width: min(8192, target.width * ratio), height: min(8192, target.height * ratio))
             for (position, page) in pages.enumerated() {
                 guard let page = page else { continue }
-                let request = self.session.pipeline.render(page: page, target: high) { [weak cell, weak self] result, _ in
+                let request = self.session.render(page: page, target: high) { [weak cell, weak self] result, _ in
                     guard let self = self, let cell = cell, self.generation == token, cell.binding == binding else { return }
                     cell.show(result, at: position)
                     self.session.rendered(page: page, result: result, visible: self.collection.indexPathsForVisibleItems.contains(indexPath))
+                    if case .success = result { self.aspects[page] = self.session.aspect(page) }
                 }
                 cell.requests.append(request)
             }
@@ -160,6 +174,19 @@ import UIKit
         if session.horizontal { return CGSize(width: min(32000, max(1, size.height * ratio)), height: max(1, size.height)) }
         return CGSize(width: max(1, size.width), height: min(32000, max(1, size.width / max(0.05, ratio))))
     }
+    private func scheduleAspectLayout() {
+        guard !aspectUpdatePending else { return }; aspectUpdatePending = true
+        DispatchQueue.main.async { [weak self] in
+            guard let self = self else { return }; self.aspectUpdatePending = false
+            guard !self.collection.isDragging, !self.collection.isDecelerating, self.session.ready, self.generation == self.session.generation else { return }
+            let page = self.session.page, fraction = self.session.progress.pageFraction
+            self.pendingRestore = true; self.session.restoringCanvas(); self.flow.invalidateLayout(); self.collection.layoutIfNeeded()
+            if self.jump(page, fraction: fraction) { self.pendingRestore = false; self.session.restoredCanvas(generation: self.generation) }
+            else { self.view.setNeedsLayout() }
+        }
+    }
+    func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) { if !decelerate, session.continuous { scheduleAspectLayout() } }
+    func scrollViewDidEndDecelerating(_ scrollView: UIScrollView) { if session.continuous { scheduleAspectLayout() } }
     func scrollViewDidScroll(_ scrollView: UIScrollView) { captureProgress() }
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) { session.noteInteraction(); if driver.active { driver.stop() } }
     func captureProgress() {
@@ -172,10 +199,13 @@ import UIKit
         guard let first = sorted.first else { return }
         let slot = logical(first.indexPath.item)
         let pages = visibleSpread.pages(in: slot).compactMap { $0 }
-        guard let page = pages.min() else { return }
+        guard let page = GalleryRules.focus(pages: pages, current: session.page) else { return }
         let fraction: CGFloat
         if session.horizontal { fraction = reversed ? (first.frame.maxX - viewport.maxX) / max(1, first.frame.width) : (viewport.minX - first.frame.minX) / max(1, first.frame.width) }
         else { fraction = (viewport.minY - first.frame.minY) / max(1, first.frame.height) }
+        for index in Array(prefetchJobs.keys) where abs(logical(index.item) - slot) > 1 {
+            prefetchTokens.removeValue(forKey: index); prefetchJobs.removeValue(forKey: index)?.forEach { $0.cancel() }
+        }
         session.updateProgress(page: page, fraction: session.continuous ? Double(max(0, fraction)) : 0)
         if session.currentRenderFailed && driver.active { driver.stop() }
     }
@@ -224,6 +254,9 @@ import UIKit
             zoomCell = nil; zoomBinding = nil; return
         }
         zoomCell = cell; zoomBinding = cell.binding
+        let localPoint = cell.convert(local, from: collection)
+        let position = localPoint.x >= cell.bounds.width / 2 ? 1 : 0
+        if cell.pages.indices.contains(position), let page = cell.pages[position] { session.focus(page) }
     }
     private func selectedZoomCell() -> ReaderPageCell? {
         if let cell = zoomCell, cell.binding == zoomBinding { return cell }
@@ -255,10 +288,11 @@ import UIKit
     private var images: [UIImageView] = []
     var pages: [Int?] = []
     private(set) var binding = UUID()
-    var requests: [Operation] = []
+    var requests: [ReaderRequest] = []
     var onMagnify: (() -> Void)?
     var onRetry: (() -> Void)?
     private var failures: [UIView] = []
+    private var quality: [Int: Int] = [:]
     override init(frame: CGRect) {
         super.init(frame: frame)
         zoom.minimumZoomScale = 1; zoom.maximumZoomScale = 4; zoom.delegate = self
@@ -273,7 +307,7 @@ import UIKit
         cancel(); binding = UUID(); self.pages = pages
         zoom.setZoomScale(1, animated: false)
         stack.arrangedSubviews.forEach { stack.removeArrangedSubview($0); $0.removeFromSuperview() }
-        failures.removeAll()
+        failures.removeAll(); quality = [:]
         images = pages.map { page in
             let panel = UIView()
             let image = UIImageView(); image.contentMode = .scaleAspectFit; image.backgroundColor = .systemBackground
@@ -297,8 +331,10 @@ import UIKit
     func show(_ result: Result<UIImage, Error>, at position: Int) {
         guard images.indices.contains(position) else { return }
         switch result {
-        case .success(let image): images[position].image = image; images[position].accessibilityLabel = nil; failures[position].isHidden = true
-        case .failure: images[position].image = nil; failures[position].isHidden = false
+        case .success(let image):
+            let pixels = (image.cgImage?.width ?? 0) * (image.cgImage?.height ?? 0)
+            guard pixels >= quality[position, default: 0] else { return }; quality[position] = pixels; images[position].image = image; images[position].accessibilityLabel = nil; failures[position].isHidden = true
+        case .failure: guard images[position].image == nil else { return }; failures[position].isHidden = false
         }
     }
     override func layoutSubviews() {

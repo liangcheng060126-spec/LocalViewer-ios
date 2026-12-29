@@ -20,6 +20,8 @@ extension ReaderPageSource {
 
 final class ImagePageSource: ReaderPageSource {
     private let files: [URL]
+    private var explicitPages: [String]?
+    private var lease: FilesLease?
     private let archive: ZIPReader?
     private let pages: [ZIPEntry]
     private var aspects: [Int: CGFloat] = [:]
@@ -75,6 +77,22 @@ final class ImagePageSource: ReaderPageSource {
         // Fail import early when the first image is not decodable.
         _ = try imageSource(page: 0)
     }
+    init(plan: GalleryPlan, lease: FilesLease) throws {
+        guard !plan.pages.isEmpty else { throw DocumentError.empty }
+        files = plan.pages.map { lease.root.appendingPathComponent($0.id) }
+        explicitPages = plan.pages.map(\.id); self.lease = lease
+        archive = nil; pages = []; comic = nil
+        // Do not decode page zero: a damaged first file must not block page five.
+    }
+    private func fileURL(_ page: Int) throws -> URL {
+        guard files.indices.contains(page) else { throw DocumentError.corrupt }
+        guard let explicit = explicitPages, let lease = lease else { return files[page] }
+        let url = try lease.resolve(explicit[page])
+        let values = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey])
+        guard values.isRegularFile == true, values.isSymbolicLink != true else { throw DocumentError.invalidPath }
+        guard (values.fileSize ?? 0) <= GalleryBudget.pageBytes else { throw DocumentError.tooLarge }
+        return url
+    }
     private static func readMetadata(_ url: URL) -> ComicMetadata? {
         guard let handle = try? FileHandle(forReadingFrom: url) else { return nil }
         defer { try? handle.close() }
@@ -92,7 +110,7 @@ final class ImagePageSource: ReaderPageSource {
         if let archive = archive {
             let data = try archive.data(for: pages[page])
             source = CGImageSourceCreateWithData(data as CFData, nil)
-        } else { source = CGImageSourceCreateWithURL(files[page] as CFURL, nil) }
+        } else { source = CGImageSourceCreateWithURL(try fileURL(page) as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) }
         guard let source = source, CGImageSourceGetCount(source) > 0 else { throw DocumentError.corrupt }
         return source
     }

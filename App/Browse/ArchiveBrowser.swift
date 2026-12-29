@@ -76,7 +76,7 @@ actor ArchiveSession {
             if let saved = model.catalog.progress.first(where: { $0.id == id }) { book.progress = saved.progress.reading; book.pageCount = saved.progress.pageCount }
             let item = MediaItem(location: ResourceLocation(resource: id, relativePath: member.name, archiveMember: member.name), title: book.title, kind: kind, sourceKind: .files, size: Int64(member.size), modified: Date(), capabilities: .localReadOnly, book: book)
             let presentation = ReaderPresentation(item: item, book: book, url: url, lease: nil)
-            if kind.readerKind != nil { model.selectedReader = presentation } else { model.preview = presentation }
+            if kind.readerKind != nil { model.selectedReader = presentation } else { model.preview = PreviewPresentation(id: id, url: url, lease: nil) }
         }
     }
 }

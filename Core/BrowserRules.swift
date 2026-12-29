@@ -1,6 +1,6 @@
 import Foundation
 
-enum SortField: String, Codable, CaseIterable { case name, date, size; var label: String { "sort_" + rawValue } }
+enum SortField: String, Codable, CaseIterable, Sendable { case name, date, size; var label: String { "sort_" + rawValue } }
 enum CoverRatio: String, Codable, CaseIterable { case portrait, galleryPortrait, square, natural; var label: String { "ratio_" + rawValue } }
 enum SubtitleMode: String, Codable, CaseIterable { case info, filename, author, series; var label: String { "subtitle_" + rawValue } }
 enum BrowseMode: Int, Codable, CaseIterable {
@@ -63,6 +63,8 @@ enum BrowserRules {
             case .size: comparison = a.size == b.size ? .orderedSame : a.size < b.size ? .orderedAscending : .orderedDescending
             }
             if comparison == .orderedSame {
+                let tie = NaturalSort.compare(a.title, b.title)
+                if tie != .orderedSame { return tie == (preferences.reversed ? .orderedDescending : .orderedAscending) }
                 let x = a.id.sourceID.uuidString + a.id.objectID, y = b.id.sourceID.uuidString + b.id.objectID
                 return x < y
             }
@@ -146,7 +148,7 @@ enum SearchRules {
 enum SelectionAction: String, CaseIterable { case favorite, share, export, trash, restore, delete }
 enum SelectionRules {
     static func permits(_ action: SelectionAction, item: MediaItem) -> Bool {
-        guard !item.hidden else { return false }
+        guard !item.hidden, !item.id.objectID.hasPrefix("gallery:v1:"), !item.id.objectID.hasPrefix("session-gallery-") else { return false }
         switch action {
         case .favorite: return !item.trashed && item.capabilities.contains(.read)
         case .share, .export: return !item.trashed && item.capabilities.contains(.download)

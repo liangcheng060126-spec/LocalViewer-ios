@@ -720,3 +720,7 @@
 "runtime_diagnostics_clear" = "清空运行日志";
 "runtime_diagnostics_empty" = "暂无运行期日志。";
 "diagnostics_copy_full" = "复制完整诊断报告（含离线自检 + 运行日志）";
+
+"gallery_open" = "以图集打开";
+
+"gallery_result_scope" = "未提供父目录的服务搜索将以本次完整结果打开图集。";

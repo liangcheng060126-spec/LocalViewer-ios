@@ -12,6 +12,17 @@ final class ExportPackage: Identifiable, @unchecked Sendable {
 }
 actor FileActions {
     static let shared = FileActions()
+    func page(_ image: UIImage, page: Int, save: Bool, png: Bool) throws -> ExportPackage {
+        try Task.checkCancellation()
+        guard let data = png ? image.pngData() : image.jpegData(compressionQuality: 0.92) else { throw DocumentError.corrupt }
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("PageExport-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        do {
+            let url = root.appendingPathComponent("Page-\(page + 1)." + (png ? "png" : "jpg"))
+            try data.write(to: url, options: .atomic); try Task.checkCancellation()
+            return ExportPackage(root: root, urls: [url], save: save)
+        } catch { try? FileManager.default.removeItem(at: root); throw error }
+    }
     func prepare(_ urls: [URL], save: Bool) throws -> ExportPackage {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("Export-" + UUID().uuidString, isDirectory: true)
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -45,13 +56,13 @@ actor FileActions {
     func updateUIViewController(_ controller: UIViewController, context: Context) {}
 }
 @MainActor struct SystemPreview: UIViewControllerRepresentable {
-    let presentation: ReaderPresentation
+    let presentation: PreviewPresentation
     func makeCoordinator() -> Coordinator { Coordinator(presentation: presentation) }
     func makeUIViewController(context: Context) -> QLPreviewController { let controller = QLPreviewController(); controller.dataSource = context.coordinator; return controller }
     func updateUIViewController(_ controller: QLPreviewController, context: Context) {}
     final class Coordinator: NSObject, QLPreviewControllerDataSource {
-        let presentation: ReaderPresentation
-        init(presentation: ReaderPresentation) { self.presentation = presentation }
+        let presentation: PreviewPresentation
+        init(presentation: PreviewPresentation) { self.presentation = presentation }
         func numberOfPreviewItems(in controller: QLPreviewController) -> Int { 1 }
         func previewController(_ controller: QLPreviewController, previewItemAt index: Int) -> QLPreviewItem { presentation.url as NSURL }
     }

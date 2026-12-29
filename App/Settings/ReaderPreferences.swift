@@ -43,6 +43,7 @@ import Combine
     func snapshotModeProgress() throws -> [String: ReadingProgress] {
         guard let modeProgress = modeProgress else { throw BackupFailure.invalid }; return modeProgress.values
     }
+    func has(_ key: String) -> Bool { store.object(forKey: key) != nil }
     func bool(_ key: String) -> Bool { store.bool(forKey: key) }
     func set(_ key: String, _ value: Int) {
         store.set(value, forKey: key)

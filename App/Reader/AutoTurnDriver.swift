@@ -26,7 +26,7 @@ import Combine
     init(session: ReaderSession) { self.session = session; position = session.preferences.position }
     func attach() { session.stopAction = { [weak self] in self?.stop() } }
     func begin(at point: CGPoint) {
-        guard !active, session.ready, session.canvasReady, !session.currentRenderFailed else { return }
+        guard !active, session.ready, session.canvasReady, session.currentDecoded, !session.currentRenderFailed else { return }
         let action = ReaderRules.tap(x: Double(point.x / max(1, session.viewport.width)), y: Double(point.y / max(1, session.viewport.height)), horizontal: session.horizontal, rtl: session.rtl)
         mode = session.autoMode; position = session.preferences.position
         machine.begin(kind: session.book.kind, mode: mode, forward: action != .previous, position: position)
@@ -58,7 +58,7 @@ import Combine
     func tick(_ timestamp: Double) {
         if session.currentRenderFailed { stop(); return }
         let unit: CGFloat = session.book.kind == .text ? session.lineHeight : (session.horizontal ? session.viewport.width : session.viewport.height) * 0.9
-        switch machine.frame(timestamp: timestamp, distanceUnit: Double(unit), ready: session.ready && session.canvasReady) {
+        switch machine.frame(timestamp: timestamp, distanceUnit: Double(unit), ready: session.ready && session.canvasReady && session.currentDecoded) {
         case .none: break
         case .page(let direction): if !session.turn(direction) { stop() }
         case .scroll(let distance): if !session.scroll(distance) { stop() }

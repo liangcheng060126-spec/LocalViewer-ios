@@ -144,7 +144,7 @@ final class RuntimeDiagnosticsTests: XCTestCase {
         XCTAssertEqual(Set(object.keys), ["app_version", "build", "event_count", "events"])
         let event = try XCTUnwrap((object["events"] as? [[String: Any]])?.first)
         XCTAssertEqual(Set(event.keys), ["seq", "elapsedMs", "subsystem", "protocolKind", "action", "phase", "outcome", "failureCode", "httpStatus", "osErrorCode", "hostClass", "schemeClass", "portClass", "detailCode"])
-        XCTAssertEqual(object["app_version"] as? String, "1.1.3"); XCTAssertEqual(object["build"] as? Int, 10)
+        XCTAssertEqual(object["app_version"] as? String, "1.1.4"); XCTAssertEqual(object["build"] as? Int, 11)
         let markdown = try log.snapshot().markdown()
         for secret in ["example.com", "192.168.5.24", "https://", "synthetic-user", "synthetic-secret", "private-file.txt", "synthetic-token", "private-fragment", "raw-sensitive-error", "username", "password", "userInfo", "NSURLErrorDomain"] {
             XCTAssertFalse(json.contains(secret)); XCTAssertFalse(markdown.contains(secret))

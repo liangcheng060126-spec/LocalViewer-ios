@@ -11,6 +11,7 @@ enum BackupValidation {
     static func resource(_ id: ResourceID) throws {
         guard id.objectID.utf8.count <= 8192, !id.objectID.contains("\0"),
               !id.objectID.contains("://") else { throw BackupFailure.invalid }
+        if id.objectID.hasPrefix("gallery:") { _ = try GalleryRules.parse(id) }
         if id.sourceID == ResourceID.importedSource {
             if id.objectID.isEmpty { return } // The application's own library root.
             let pieces = id.objectID.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
@@ -91,10 +92,19 @@ enum BackupValidation {
                 var candidate = source; candidate.address = alternate.address; _ = try candidate.validated()
             }
         }
-        for entry in value.catalog.history { try resource(entry.id); guard entry.date.timeIntervalSince1970.isFinite else { throw BackupFailure.invalid } }
+        func gallerySource(_ id: ResourceID) throws {
+            guard id.objectID.hasPrefix("gallery:") else { return }
+            let key = try GalleryRules.parse(id)
+            if let source = value.networkSources.first(where: { $0.id == id.sourceID }) { guard source.kind == key.kind else { throw BackupFailure.invalid } }
+            if value.catalog.sources.contains(where: { $0.id == id.sourceID }) { guard key.kind == .files else { throw BackupFailure.invalid } }
+        }
+        for entry in value.catalog.history { try resource(entry.id); try gallerySource(entry.id); guard entry.date.timeIntervalSince1970.isFinite else { throw BackupFailure.invalid } }
         for id in value.catalog.favorites { try resource(id) }
         for entry in value.catalog.progress {
-            try resource(entry.id); try progress(entry.progress.reading)
+            try resource(entry.id); try gallerySource(entry.id); try progress(entry.progress.reading)
+            if entry.id.objectID.hasPrefix("gallery:") {
+                guard entry.progress.pageCount > 0, entry.progress.reading.realPage < entry.progress.pageCount else { throw BackupFailure.invalid }
+            }
             guard (0...Int(Int32.max)).contains(entry.progress.pageCount),
                   entry.progress.playbackMilliseconds.map({ (0...MusicQueue.maximumMilliseconds).contains($0) }) ?? true,
                   entry.progress.durationMilliseconds.map({ (0...MusicQueue.maximumMilliseconds).contains($0) }) ?? true else { throw BackupFailure.invalid }

@@ -6,6 +6,8 @@ protocol RemoteProvider: Actor {
     func test() async throws -> String?
     func list(_ path: String, query: String, sort: ServerSort) async throws -> RemotePage
     func stat(_ entry: RemoteEntry) async throws -> ResourceStat
+    func imageBytes(_ entry: RemoteEntry, limit: Int) async throws -> Data
+    func artworkBytes(_ entry: RemoteEntry, limit: Int) async throws -> Data
     func read(_ entry: RemoteEntry, range: Range<Int64>, validator: String?) async throws -> Data
     func stream(_ entry: RemoteEntry) async throws -> MediaResource
     func download(_ entry: RemoteEntry, to: URL, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws
@@ -144,6 +146,31 @@ actor HTTPRemoteProvider: RemoteProvider {
         try HTTPRangeRules.validate(status: response.response.statusCode, contentRange: response.response.value(forHTTPHeaderField: "Content-Range"),
                                     requested: range, count: response.data.count, total: entry.size > 0 ? entry.size : nil,
                                     validator: response.validator, expected: validator)
+        return response.data
+    }
+    func artworkBytes(_ entry: RemoteEntry, limit: Int) async throws -> Data {
+        guard let cover = entry.cover else { return try await imageBytes(entry, limit: limit) }
+        try check()
+        let response = try await transport.send(transport.request(cover), limit: limit)
+        try check()
+        guard response.response.statusCode == 200 else { throw NetworkFailure.changed }
+        try GalleryBudget.validate(count: response.data.count, expected: Int64(response.response.value(forHTTPHeaderField: "Content-Length") ?? ""), limit: limit)
+        return response.data
+    }
+    func imageBytes(_ entry: RemoteEntry, limit: Int) async throws -> Data {
+        try check()
+        guard entry.size <= Int64(limit) else { throw NetworkFailure.tooLarge }
+        let resource = try await stream(entry)
+        let response = try await transport.send(transport.request(resource.playback.url, headers: resource.playback.headers), limit: limit)
+        try check()
+        guard response.response.statusCode == 200 else { throw NetworkFailure.changed }
+        let expected = Int64(response.response.value(forHTTPHeaderField: "Content-Length") ?? "")
+        try GalleryBudget.validate(count: response.data.count, expected: expected, limit: limit)
+        if let expected = entry.validator {
+            let etag = expected.hasPrefix("\"") || expected.hasPrefix("W/\"")
+            let actual = response.response.value(forHTTPHeaderField: etag ? "ETag" : "Last-Modified")
+            if let actual = actual { guard expected == actual else { throw NetworkFailure.changed } }
+        }
         return response.data
     }
     func download(_ entry: RemoteEntry, to destination: URL, progress: @escaping @Sendable (Int64, Int64) -> Void) async throws {

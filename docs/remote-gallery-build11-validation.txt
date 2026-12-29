@@ -1,0 +1,71 @@
+LocalViewer Reader 1.1.4 (11) - Windows/WSL validation
+Session date: 2026-12-29
+Worktree: E:/GPT/LocalViewer-ios-custom, branch ios-custom
+No git push, cloud build, ADB command or device installation performed.
+
+PASS original XCTest methods retained: 443/443; added 58; total 501.
+PASS WSL Swift 6.1.2, Swift 5 language mode, warnings-as-errors.
+PASS XCTest: 501 executed, 497 passed, 4 existing platform skips, 0 failures, 0 Swift warnings.
+PASS git diff --check.
+Pending: Codemagic macOS XCTest and Xcode 16.4 iPhoneOS Release build; all iPhone/iPad acceptance.
+
+Existing Linux platform skips:
+ArchiveTests.testDeflateChunkBoundariesEmptyAndTruncatedStreams
+ArchiveTests.testFinalChunkExactlyFillsOutputBuffer
+DocumentTests.testLegacySystemEncodings
+PlaylistTests.testChineseLegacyEncodingWhenAvailable
+
+PASS byte-identical Config/Package.resolved SHA256 5e738d46726e951f17baf33347590361d00fa6161b1b974e4ee5cfde5cd5a888
+PASS byte-identical Config/PlaybackVendor.json SHA256 7ee193f5783926f4c2f2df4b289708cad5fad9d24e36eca2350abc2e50201690
+
+Icon source SHA256: 717be8faa7a17584511b6ae66bb4620f729b35a1166fd61cc599c0648c91fc4b
+Icon target RGB pixel SHA256: 9fb40b7849344c19aabb48fa0d72b97b0a4ecf2d255cf3a39abaef277a8818d3
+Icon target PNG SHA256: c8f4441f03ed102c3a3e3f545def542c510b36cc18c8e0550d684338d10b97e4
+PASS IHDR (1024,1024,8,2,0,0,0), no tRNS, all CRCs, complete IEND, 3146752 decoded scanline bytes.
+PASS default asset generator preserves imported icon; Pillow not needed by verification/CI.
+
+PASS bash -n scripts/build-unsigned-ipa.sh
+PASS bash -n scripts/install-xcodegen.sh
+PASS bash -n scripts/test-core.sh
+
+Swift 5 frontend parse: 169 files, 0 diagnostics
+
+$ python scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 712 bilingual keys, placeholders and five exact reading labels
+PASS 169 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS UI-01..UI-31 strict original-source theme / precise chrome / four stacks / empty library / all secondary surfaces / preserved actions
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates
+PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates
+PASS final-audit lock / real backup inputs / media reattachment / privacy / preflight / key lifecycle / cold reload gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS runtime diagnostics exact typed whitelist / memory ring / adapters / explicit copy / privacy gates
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 246 files; 501 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 40961 checks; structural verification only, macOS swift test / xcodebuild still required
+
+$ python -S scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 712 bilingual keys, placeholders and five exact reading labels
+PASS 169 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS UI-01..UI-31 strict original-source theme / precise chrome / four stacks / empty library / all secondary surfaces / preserved actions
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates
+PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates
+PASS final-audit lock / real backup inputs / media reattachment / privacy / preflight / key lifecycle / cold reload gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS runtime diagnostics exact typed whitelist / memory ring / adapters / explicit copy / privacy gates
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 246 files; 501 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 40958 checks; structural verification only, macOS swift test / xcodebuild still required
+
+Full XCTest output: remote-gallery-build11-core-tests.txt

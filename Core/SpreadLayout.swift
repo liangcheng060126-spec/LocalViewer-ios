@@ -1,6 +1,6 @@
 import Foundation
 
-struct SpreadLayout {
+struct SpreadLayout: Equatable {
     let pageCount: Int
     let dual: Bool
     let cover: Bool

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the original RGB book icon and tiny offline probe fixtures using only stdlib."""
+"""Reproduce tiny offline probe fixtures using only stdlib; preserve the imported app icon."""
 import base64
 import io
 from pathlib import Path
@@ -18,22 +18,6 @@ def png(width, height, pixels):
 
 
 def main():
-    pixels = bytearray()
-    for y in range(1024):
-        for x in range(1024):
-            color = (19 + y // 85, 58 + x // 90, 85 + y // 45)
-            if 175 < x < 497 and 240 < y < 762 - (x - 175) // 10:
-                color = (238, 239, 215)
-            if 527 < x < 849 and 240 < y < 730 + (x - 527) // 10:
-                color = (250, 249, 230)
-            if 505 < x < 519 and 250 < y < 750:
-                color = (234, 185, 98)
-            if any(320 + n * 72 < y < 329 + n * 72 for n in range(5)) and (220 < x < 450 or 574 < x < 800):
-                color = (91, 132, 138)
-            pixels.extend(color)
-    icon = ROOT / 'Resources/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png'
-    icon.parent.mkdir(parents=True, exist_ok=True)
-    icon.write_bytes(png(1024, 1024, pixels))
     fixtures = {}
     for name, method in [('stored', zipfile.ZIP_STORED), ('deflate', zipfile.ZIP_DEFLATED)]:
         out = io.BytesIO()
@@ -48,7 +32,7 @@ def main():
         swift += f'    static let {name} = Data(base64Encoded: "{base64.b64encode(data).decode()}")!\n'
     swift += '}\n'
     (ROOT / 'Core/ProbeFixtures.swift').write_text(swift, encoding='utf-8', newline='\n')
-    print('Generated RGB 1024x1024 icon and three offline fixtures.')
+    print('Generated three offline fixtures; existing app icon preserved.')
 
 
 if __name__ == '__main__':

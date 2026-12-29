@@ -14,6 +14,12 @@ struct RemoteEntry: Identifiable, Equatable {
     var coverReference: String?
     var capabilities: SourceCapabilities = .localReadOnly
     var isDirectory: Bool { kind == .directory }
+    var imageFilename: String {
+        if let acquisition = acquisition, !acquisition.lastPathComponent.isEmpty { return acquisition.lastPathComponent }
+        let relative = path.components(separatedBy: "?")[0]
+        let leaf = (relative as NSString).lastPathComponent
+        return leaf.isEmpty ? title : leaf
+    }
     var suggestedFilename: String {
         let name = TransferRules.safeFilename(title, fallback: "download")
         if MediaKind.classify(name) != .file { return name }
