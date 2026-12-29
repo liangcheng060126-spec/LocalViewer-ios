@@ -1,6 +1,8 @@
 # LocalViewer Reader — iOS 原生分支
 
-独立 SwiftUI / UIKit 阅读与媒体应用，当前实现推进至全功能对齐蓝图的 **Milestone 3**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 `1.1.0 (4)`。M2 的既有 Codemagic 绿编基线保持；M3 的本地 254 项核心测试、官方软解二进制校验及云端／真机待验范围见 [M3 实施记录](docs/MILESTONE-3.md)。当前提交没有宣称完成 build 4 的 Xcode 实编或真机验收。
+独立 SwiftUI / UIKit 阅读与媒体应用，当前源码推进至蓝图的 **Milestone 4**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 **1.1.0 (5)**。M3 基线 `145a3b7a7c` 已由 Codemagic M2 / Xcode 16.4 绿编：254/254 测试、123 个 Swift 文件零警告、AMSMB2/MobileVLCKit arm64/@rpath 审计通过，未签名 IPA 18.48 MiB。**本批 build 5 尚未推送或执行 Xcode 编译，不能将基线记录当作本批实编验收。**
+
+M4 接入 `.lvbackup` 分区备份、PBKDF2/AES-256-GCM 加密、Files 导入导出、校验后预览与确认、合并/覆盖、设备专属 Keychain 加密回滚、启动恢复、Stage 1 无损幂等迁移、全来源历史授权、封面隐私、后台独立遮罩、设备认证应用锁和完整离线探针。实现与密码格式见 [M4 记录](docs/MILESTONE-4.md)，逐项功能清单与真实缺口见 [Android 1.14.28.1 完整对照](docs/ANDROID-PARITY.md)。
 
 M3 接入真实 AVPlayer／AVPlayerLayer 与官方 MobileVLCKit 3.7.5 双引擎，视频 HUD、全手势、音轨／字幕／章节、系统画中画；独立音乐会话、歌曲／专辑／艺术家／收藏／播放列表、CUE 分轨、队列重排、随机循环、定时停止、封面、后台与锁屏控制、系统输出路由、与阅读器共用会话的迷你条。网络来源沿用原认证／Range／身份边界，重试共用 180 秒单截止状态机。两种引擎和所有入口均有真实接线；云端链接、实际样本和系统生命周期仍需按 M3 文档验收。
 
@@ -11,12 +13,12 @@ M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独�
 ## 工具链与构建
 
 - iOS 16.0；iPhone / iPad；Swift 5 语言模式（`SWIFT_VERSION=5.0`），并发检查 `minimal`。
-- 云端基线 Xcode 16.4；Swift Package tools 5.9；ReaderCore 零第三方依赖，App target 固定接入动态 AMSMB2 4.0.3 与经 SHA-256 校验的官方 MobileVLCKit 3.7.5 arm64 动态库。
+- 云端基线 Xcode 16.4；Swift Package tools 5.9；ReaderCore 零远程 SwiftPM 依赖，Linux 测试桥接系统 OpenSSL，Apple 使用系统 CryptoKit/CommonCrypto；App target 固定接入动态 AMSMB2 4.0.3 与经 SHA-256 校验的官方 MobileVLCKit 3.7.5 arm64 动态库。
 - 固定 XcodeGen 2.44.1；官方包 SHA-256：`a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73`。
 - Windows：`python scripts/verify-ios.py`；Git Bash 分别执行 `bash -n scripts/install-xcodegen.sh` 和 `bash -n scripts/build-unsigned-ipa.sh`。
 - macOS：`swift test`，然后 `bash scripts/build-unsigned-ipa.sh`。脚本也会先运行静态检查及核心测试。
 - GitHub Actions 和 Codemagic 在 `main`／`ios-custom` push 时构建，GitHub 另支持手动 dispatch；两者调用同一打包脚本。
-- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.0-4-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标与双语资源，并只在应用 target 将 Swift/C 编译警告视为构建失败。
+- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.0-5-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标与双语资源，并只在应用 target 将 Swift/C 编译警告视为构建失败。
 
 Windows 结构检查不能替代 Swift 类型检查、macOS `swift test`、Xcode 编译和 iPhone 验收。本次不自动推送远端。未签名 IPA 需通过有效签名方式安装。
 
@@ -50,4 +52,32 @@ ComicInfo.xml 限制 1…524,288 字节、深度≤32，拒绝 DTD/实体声明�
 
 文件职责见 `docs/FILE-MANIFEST.md`，验证与重点风险见 `docs/VALIDATION.md`。SwiftPM 测试覆盖速度曲线、方向锁、点击/双击、播放积分、双页、编码、目录、XML、ZIP 与白名单。首次云构建应先确认 `swift test`，再审查 Xcode SDK/Swift 类型结果。真机需覆盖 D01–D20：导入、极速连点、长按方向锁、浮条、捏合/长按缩放、横屏/RTL/独页封面、目录边缘手势、字符锚点、锁屏/来电、回收站和长时间高速播放。
 
-M2 的 WebDAV/AList/OpenList、SMB2/3、OPDS 1.2/2、Plex、Emby/Jellyfin、Navidrome/Subsonic，来源编辑／测试、Keychain、批准的备用地址和统一传输中心保持。M3 将音视频入口从 Quick Look 接入真实内置播放器，并保留本地阅读器；具体平台边界见 MILESTONE-3.md。M4 加密备份与高级格式尚未纳入。许可证 GPL-3.0；MIT 与 VLC LGPL 声明见 NOTICE 和随包许可证。
+M2 的 WebDAV/AList/OpenList、SMB2/3、OPDS 1.2/2、Plex、Emby/Jellyfin、Navidrome/Subsonic，来源编辑／测试、Keychain、批准的备用地址和统一传输中心保持。M3 将音视频入口从 Quick Look 接入真实内置播放器，并保留本地阅读器；具体平台边界见 MILESTONE-3.md。M4 不把未实现的 RAR/7z、MOBI/AZW、光盘导航、Android 备份互通、服务器历史同步或特殊解码后端计为已支持。许可证 GPL-3.0；MIT 与 VLC LGPL 声明见 NOTICE 和随包许可证。
+
+## 备份与恢复
+
+1. 打开“设置 → 备份与恢复”，选择设置、书库元数据、阅读/播放进度、收藏、来源、音乐列表/队列。历史和凭据默认排除；默认启用口令加密。
+2. 输入并重复口令，至少 12 个 UTF-8 字节且四种不同字符。需要携带账号/密码/Token 时显式勾选凭据。导出到 Files，口令单独保管；应用不提供找回。
+3. 新设备选择 `.lvbackup`，输入口令并校验。确认预览中的各分区条数、加密凭据和缺少原文件数量，选择合并或覆盖，再明确确认。
+4. 错密、损坏、结构错误在任何写入前拒绝。已确认的恢复先生成加密回滚快照；普通提交失败回滚，进程中断则下次启动先恢复。回滚失败会冻结写入并保留日志，请保留应用数据后重试，勿卸载清数据。
+5. 备份不是媒体文件副本，原书籍/音视频应另行复制。Files 安全书签不跨设备导出，需重新授权目录；备用服务器地址恢复后重新批准。不同端点不继承旧凭据，备份未携带的密码需重新填写。
+
+未加密备份含可读元数据和 SHA-256 损坏校验，不具备加密或发送者认证；禁止包含凭据。文件上限 64 MiB。Android LVB 容器、SQLite 历史和 DataStore 偏好尚不互通，页面明确说明该边界。
+
+## 迁移与隐私设置
+
+Stage 1 (1.0.0/1) 原始 JSON 样本和 M1 标记均有迁移测试。原 UUID、源文件名、指纹、ComicInfo、阅读锚点、回收站位置、独立模式和共享速度保留；异常保留原索引。旧 EPUB 模式进度中的章节路径迁入独立文件，成功落盘前不删除旧 UserDefaults 值。
+
+“设置 → 隐私”提供总历史、类别、来源、目录/搜索、启动清理、服务器封面、持久封面缓存、后台遮罩及应用锁。总历史关闭立即阻止所有新历史与媒体/搜索记录，阅读位置仍单独保存。清空历史须确认，同时清搜索和旧 lastRead。关闭缓存停止使用已有文件，清理可在“高级设置”执行。应用锁使用设备密码/生物识别，需设备已设置密码；后台遮罩覆盖阅读器、播放器和文档弹窗，但不声称阻止所有 iOS 截图。
+
+## 双云编译、iPhone 安装与反馈
+
+Codemagic 使用 `codemagic.yaml`：M2、Xcode 16.4，`main`/`ios-custom` 推送触发。GitHub Actions 使用 `.github/workflows/ios-unsigned-ipa.yml`：macOS 15、固定 Xcode 16.4，支持手动 `workflow_dispatch`。两者共用 `scripts/build-unsigned-ipa.sh`，调用同一静态预检、Swift 测试、XcodeGen、依赖锁定、二进制校验和 IPA 审计。`Config/Package.resolved` 与 `Config/PlaybackVendor.json` 保持固定，`xcodebuild -list` 不自动解析新版；警告转错误仅限自有 App target。
+
+本批只本地提交，不推送。终审通过后由主控推送构建并下载 IPA 与 SHA256SUMS。IPA 未签名，需要有效签名/重签及受支持的 iOS 分发方式才能安装；包含的两个动态框架也必须正确签名，不能直接把未签名 IPA 当作可安装成品。
+
+安装后先验证本地阅读/备份恢复，再在受控来源上验证 SMB/媒体；检查 PiP、后台、锁屏、耳机、HDR、手势、应用锁与多任务快照。通过“设置 → 高级设置 → 诊断 → 运行自检并复制报告”提交白名单 Markdown+JSON 报告。首帧后的自动诊断无网、无权限请求，只使用内置合成样本；手势/真实服务/设备能力保持独立 `untested`。报告可连同构建号、操作步骤及实际现象反馈，无需提供书名、服务器地址、账号、Token、文件路径、备份口令或原始日志。
+
+本地复核：`python scripts/verify-ios.py`、`python -S scripts/verify-ios.py`，逐个 `bash -n scripts/*.sh`，WSL Swift 6.1.2 执行 `swift test -Xswiftc -warnings-as-errors`。Linux 用系统 OpenSSL 桥接真实验证相同参数的 KDF/GCM；Apple 构建使用 CryptoKit/CommonCrypto，仍须本批云端实跑。四项既有 Linux 跳过项不计为 Apple 通过。完整实测输出、文件职责与设备矩阵见 `docs/`。
+
+English: Build 5 adds selective iOS portable backups, password encryption, authenticated validation, preview/confirmation, merge/replace, encrypted rollback and crash recovery, legacy migration and privacy controls. Backups contain metadata rather than original media. Android backup interoperability and the unsupported formats in the parity matrix are not claimed. Build 5 still requires its own Xcode/iPhone acceptance after review; the build 4 green result is a separate baseline.

@@ -11,6 +11,7 @@ import SwiftUI
             NavigationLink("settings_privacy", value: AppRoute.settings("privacy"))
             NavigationLink("settings_downloads", value: AppRoute.settings("downloads"))
             NavigationLink("settings_advanced", value: AppRoute.settings("advanced"))
+            NavigationLink("backup_title", value: AppRoute.settings("backup"))
             NavigationLink("about", value: AppRoute.settings("about"))
         }.scrollContentBackground(.hidden).navigationTitle("settings")
     }
@@ -28,6 +29,7 @@ import SwiftUI
             case "privacy": PrivacySettings(model: model)
             case "downloads": DownloadSettings(model: model)
             case "advanced": StorageSettings(model: model)
+            case "backup": BackupSettings(model: model)
             case "appearance": ThemePicker(theme: model.theme)
             case "reader": SettingsView(preferences: model.preferences, diagnostics: nil, store: nil)
             case "filters": ReaderFilters(preferences: model.preferences)
@@ -102,8 +104,41 @@ import SwiftUI
                 }
             }
             Section("history_cleanup") { Button("clear_history", role: .destructive) { clearing = true }; Button("clear_search_history", role: .destructive) { model.clearSearches() } }
+            Section("privacy_sources") {
+                ForEach(SourceKind.allCases, id: \.rawValue) { kind in
+                    Toggle(LocalizedStringKey("privacy_source_" + kind.rawValue), isOn: Binding(get: { !(model.catalog.historyPolicy.excludedSources ?? []).contains(kind) }, set: { enabled in
+                        var policy = model.catalog.historyPolicy
+                        var excluded = Set(policy.excludedSources ?? []); if enabled { excluded.remove(kind) } else { excluded.insert(kind) }
+                        policy.excludedSources = SourceKind.allCases.filter { excluded.contains($0) }; model.policy(policy)
+                    }))
+                }
+                DisclosureGroup("privacy_specific_sources") {
+                    ForEach(model.catalog.sources) { source in sourceHistory(source.id, name: source.name) }
+                    ForEach(model.network.sources) { source in sourceHistory(source.id, name: source.name) }
+                }
+            }
+            Section("privacy_options") {
+                Picker("privacy_background", selection: privacy(\.backgroundCover)) { ForEach(PrivacyCover.allCases, id: \.rawValue) { Text(LocalizedStringKey("privacy_cover_" + $0.rawValue)).tag($0) } }
+                Toggle("privacy_app_lock", isOn: privacy(\.appLock)).disabled(!PrivacyController.canLock)
+                Picker("privacy_unlock_delay", selection: privacy(\.unlockDelaySeconds)) { Text("privacy_delay_immediate").tag(0); Text("privacy_delay_minute").tag(60); Text("privacy_delay_five_minutes").tag(300) }
+                Toggle("privacy_clear_launch", isOn: privacy(\.clearHistoryOnLaunch))
+                Toggle("privacy_clear_search_launch", isOn: privacy(\.clearSearchOnLaunch))
+                Toggle("privacy_server_artwork", isOn: privacy(\.serverArtwork))
+                Toggle("privacy_cover_cache", isOn: privacy(\.coverCache))
+                Text("privacy_screen_boundary").font(.footnote)
+            }
         }.scrollContentBackground(.hidden).navigationTitle("settings_privacy")
             .confirmationDialog("clear_history_confirm", isPresented: $clearing, titleVisibility: .visible) { Button("clear_history", role: .destructive) { model.clearHistory() }; Button("cancel", role: .cancel) {} }
+    }
+    private func privacy<T>(_ path: WritableKeyPath<PrivacyPolicy, T>) -> Binding<T> {
+        Binding(get: { model.catalog.privacyPolicy[keyPath: path] }, set: { value in var policy = model.catalog.privacyPolicy; policy[keyPath: path] = value; model.privacy(policy) })
+    }
+    private func sourceHistory(_ id: UUID, name: String) -> some View {
+        Toggle(name, isOn: Binding(get: { !(model.catalog.historyPolicy.excludedSourceIDs ?? []).contains(id) }, set: { enabled in
+            var policy = model.catalog.historyPolicy, excluded = Set(model.catalog.historyPolicy.excludedSourceIDs ?? [])
+            if enabled { excluded.remove(id) } else { excluded.insert(id) }
+            policy.excludedSourceIDs = excluded.sorted { $0.uuidString < $1.uuidString }; model.policy(policy)
+        }))
     }
 }
 @MainActor private struct DownloadSettings: View {
@@ -136,7 +171,7 @@ import SwiftUI
 }
 private struct AboutSettings: View {
     var body: some View {
-        Form { Section("about") { LabeledContent("version", value: "1.1.0 (4)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice"); NavigationLink("playback_license_notice") { PlaybackLicenses() } } }.scrollContentBackground(.hidden).navigationTitle("about")
+        Form { Section("about") { LabeledContent("version", value: "1.1.0 (5)"); LabeledContent("rules_version", value: "1.14.28.1"); LabeledContent("build_channel", value: Bundle.main.object(forInfoDictionaryKey: "LVBuildChannel") as? String ?? "local"); Text("offline_notice") }; Section("licenses") { Text("license_notice"); Text("network_license_notice"); NavigationLink("playback_license_notice") { PlaybackLicenses() } } }.scrollContentBackground(.hidden).navigationTitle("about")
     }
 }
 private struct PlaybackLicenses: View {

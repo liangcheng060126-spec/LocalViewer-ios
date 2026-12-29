@@ -29,7 +29,7 @@ import Combine
         var artwork = result.1
         if artwork == nil, resource.url.isFileURL { artwork = localCover(resource.url, lease: resource.lease) }
         if artwork == nil, allowServer, let workspace = workspace { artwork = await workspace.playbackArtwork(entry.item.id) }
-        if let artwork = artwork, let path = cacheURL(entry.item.id), let data = artwork.jpegData(compressionQuality: 0.85) { try? data.write(to: path, options: .atomic) }
+        if PrivacyAuthorization.shared.policy.coverCache, let artwork = artwork, let path = cacheURL(entry.item.id), let data = artwork.jpegData(compressionQuality: 0.85) { try? data.write(to: path, options: .atomic) }
         guard session.current?.id == entry.id, !Task.isCancelled else { return }
         session.tags = result.0; session.artwork = artwork; session.didChange?()
     }
@@ -78,7 +78,7 @@ import Combine
               let image = CGImageSourceCreateThumbnailAtIndex(source, 0, [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceThumbnailMaxPixelSize: 512, kCGImageSourceCreateThumbnailWithTransform: true] as CFDictionary) else { return nil }
         return UIImage(cgImage: image)
     }
-    func cached(_ id: ResourceID) -> UIImage? { cacheURL(id).flatMap { UIImage(contentsOfFile: $0.path) } }
+    func cached(_ id: ResourceID) -> UIImage? { guard PrivacyAuthorization.shared.policy.coverCache else { return nil }; return cacheURL(id).flatMap { UIImage(contentsOfFile: $0.path) } }
     private func cacheURL(_ id: ResourceID) -> URL? {
         let digest = SHA256.hash(data: Data((id.sourceID.uuidString + ":" + id.objectID).utf8)).map { String(format: "%02x", $0) }.joined()
         return root?.appendingPathComponent(digest + ".jpg")

@@ -18,15 +18,31 @@ import Combine
         "pref_ebook_margin": 20, "pref_ebook_alignment": 0
     ]
     private let store: UserDefaults
+    private var modeProgress: ReaderModeProgressStore?
+    @Published var persistenceFailed = false
     @Published private(set) var revision = 0
-    init(store: UserDefaults = .standard) {
+    init(store: UserDefaults = .standard, allowWrites: Bool = true) {
         self.store = store
-        if store.object(forKey: "reader_double_tap_action") == nil, store.bool(forKey: "pref_double_tap_to_zoom") {
-            store.set(1, forKey: "reader_double_tap_action")
-        }
+        guard allowWrites else { store.register(defaults: Self.defaults); return }
+        MigrationRules.preferences(store)
         store.register(defaults: Self.defaults)
+        do {
+            let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            modeProgress = try ReaderModeProgressStore(root: root, defaults: store)
+        } catch { persistenceFailed = true }
     }
     func integer(_ key: String) -> Int { store.integer(forKey: key) }
+    func reload() throws {
+        if let modeProgress = modeProgress { try modeProgress.reload() }
+        else {
+            let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+            modeProgress = try ReaderModeProgressStore(root: root, defaults: store)
+        }
+        revision += 1
+    }
+    func snapshotModeProgress() throws -> [String: ReadingProgress] {
+        guard let modeProgress = modeProgress else { throw BackupFailure.invalid }; return modeProgress.values
+    }
     func bool(_ key: String) -> Bool { store.bool(forKey: key) }
     func set(_ key: String, _ value: Int) {
         store.set(value, forKey: key)
@@ -49,6 +65,9 @@ import Combine
         guard let key = ReaderRules.modeMemoryKey(kind: kind) else { return }
         set(key, mode.rawValue)
     }
-    func readingProgress(key: String) -> ReadingProgress? { store.data(forKey: key).flatMap { try? JSONDecoder().decode(ReadingProgress.self, from: $0) } }
-    func rememberProgress(_ progress: ReadingProgress, key: String) { if let data = try? JSONEncoder().encode(progress) { store.set(data, forKey: key) } }
+    func readingProgress(key: String) -> ReadingProgress? { modeProgress?.values[key] ?? store.data(forKey: key).flatMap { try? JSONDecoder().decode(ReadingProgress.self, from: $0) } }
+    func rememberProgress(_ progress: ReadingProgress, key: String) {
+        do { guard let modeProgress = modeProgress else { throw BackupFailure.invalid }; try modeProgress.save(progress, key: key) }
+        catch { persistenceFailed = true }
+    }
 }

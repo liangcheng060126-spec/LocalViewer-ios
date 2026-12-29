@@ -1,11 +1,6 @@
 import Foundation
 import Combine
 
-struct SavedMusicPlaylist: Identifiable, Codable {
-    var id = UUID()
-    var name: String
-    var entries: [PlaybackEntry]
-}
 @MainActor final class MusicPlaylistStore: ObservableObject {
     @Published private(set) var values: [SavedMusicPlaylist] = []
     @Published var failure = false
@@ -20,6 +15,10 @@ struct SavedMusicPlaylist: Identifiable, Codable {
         var next = values; next.append(SavedMusicPlaylist(name: name, entries: entries)); commit(next)
     }
     func remove(_ id: UUID) { commit(values.filter { $0.id != id }) }
+    func reload() throws {
+        guard let url = url else { throw BackupFailure.invalid }
+        values = FileManager.default.fileExists(atPath: url.path) ? try JSONDecoder().decode([SavedMusicPlaylist].self, from: BackupArchive.read(url)) : []
+    }
     private func commit(_ next: [SavedMusicPlaylist]) {
         guard let url = url else { failure = true; return }
         do { try LibraryJournal.write(next, to: url); values = next } catch { failure = true }

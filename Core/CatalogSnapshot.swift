@@ -11,6 +11,8 @@ struct CatalogSnapshot: Codable, Equatable {
     var searches: [String] = []
     var folders: [String: FolderPreferences] = [:]
     var historyPolicy = HistoryPolicy()
+    var privacy: PrivacyPolicy?
+    var privacyPolicy: PrivacyPolicy { privacy ?? PrivacyPolicy() }
     func validated() throws -> CatalogSnapshot {
         guard schema == 1, Set(sources.map(\.id)).count == sources.count,
               Set(externalItems.map(\.id)).count == externalItems.count,

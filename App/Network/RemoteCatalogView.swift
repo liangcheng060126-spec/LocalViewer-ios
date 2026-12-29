@@ -44,7 +44,7 @@ import UIKit
                 }
             }
         }.navigationTitle(source?.name ?? NSLocalizedString("network_sources", comment: ""))
-            .searchable(text: $query, prompt: "search").onSubmit(of: .search) { load() }
+            .searchable(text: $query, prompt: "search").onSubmit(of: .search) { workspace.model?.rememberSearch(query); load() }
             .toolbar {
                 ToolbarItemGroup(placement: .navigationBarTrailing) {
                     Menu {
@@ -164,17 +164,20 @@ import UIKit
     @State private var image: UIImage?
     var body: some View {
         Group {
-            if let image = image { Image(uiImage: image).resizable().scaledToFit() }
+            if PrivacyAuthorization.shared.policy.serverArtwork, let image = image { Image(uiImage: image).resizable().scaledToFit() }
             else { Image(systemName: directory ? "folder" : "doc").font(.title2).foregroundColor(.secondary) }
         }.frame(width: 48, height: 60).task(id: url) {
             image = nil
+            guard PrivacyAuthorization.shared.policy.serverArtwork else { return }
             guard let url = url, let source = workspace.sources.first(where: { $0.id == sourceID }) else { return }
             do {
                 let provider = try workspace.provider(sourceID)
                 let effectiveSource = await provider.source
                 let transport = HTTPTransport(source: effectiveSource, credentials: try workspace.credentials.load(source.id))
                 let response = try await transport.send(transport.request(url), limit: 2 * 1024 * 1024)
-                try Task.checkCancellation(); image = UIImage(data: response.data)
+                try Task.checkCancellation()
+                guard PrivacyAuthorization.shared.policy.serverArtwork else { return }
+                image = UIImage(data: response.data)
             } catch { image = nil }
         }
     }

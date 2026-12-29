@@ -3,12 +3,18 @@ import UIKit
 
 @main @MainActor struct LocalViewerReaderApp: App {
     @StateObject private var model = AppModel()
+    @StateObject private var privacy = PrivacyController()
     @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
             AppShell(model: model)
-                .onOpenURL { model.importURLs([$0]) }
-                .task { if let store = model.store { model.diagnostics.scheduleAutomatic(store: store) } }
+                .onOpenURL { url in if url.pathExtension.lowercased() == "lvbackup" { model.incomingBackup = url } else { model.importURLs([url]) } }
+                .sheet(isPresented: Binding(get: { model.incomingBackup != nil }, set: { if !$0 { model.incomingBackup = nil } })) {
+                    NavigationStack { BackupSettings(model: model, initialURL: model.incomingBackup).toolbar { ToolbarItem(placement: .cancellationAction) { Button("done") { model.incomingBackup = nil } } } }
+                }
+                .task { await model.refresh(); if let store = model.store { model.diagnostics.scheduleAutomatic(store: store) }; privacy.active() }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in privacy.inactive() }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in privacy.active() }
                 .onChange(of: scenePhase) { phase in
                     model.playback.background(phase == .background)
                     if phase != .active { model.diagnostics.cancel() }

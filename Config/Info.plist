@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+    <key>NSFaceIDUsageDescription</key>
+    <string>Unlock the local library when you enable app lock.</string>
     <key>UIBackgroundModes</key>
     <array><string>audio</string></array>
 	<key>NSLocalNetworkUsageDescription</key>
@@ -58,7 +60,9 @@
 	<string>1.14.28.1</string>
 	<key>LVBuildChannel</key>
 	<string>$(LV_BUILD_CHANNEL)</string>
-	<key>UTImportedTypeDeclarations</key>
+	<key>UTExportedTypeDeclarations</key>
+    <array><dict><key>UTTypeIdentifier</key><string>moe.tarsin.localviewer.backup</string><key>UTTypeConformsTo</key><array><string>public.data</string></array><key>UTTypeDescription</key><string>LocalViewer portable backup</string><key>UTTypeTagSpecification</key><dict><key>public.filename-extension</key><array><string>lvbackup</string></array><key>public.mime-type</key><string>application/x-localviewer-backup</string></dict></dict></array>
+    <key>UTImportedTypeDeclarations</key>
 	<array>
 		<dict>
 			<key>UTTypeIdentifier</key>
@@ -178,6 +182,7 @@
 			<string>Alternate</string>
 			<key>LSItemContentTypes</key>
 			<array>
+                <string>moe.tarsin.localviewer.backup</string>
 				<string>moe.tarsin.localviewer.cbz</string>
 				<string>public.zip-archive</string>
 				<string>com.adobe.pdf</string>

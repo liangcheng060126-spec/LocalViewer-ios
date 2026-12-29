@@ -2,6 +2,8 @@ import Foundation
 import UIKit
 import PDFKit
 import Combine
+import AMSMB2
+import MobileVLCKit
 
 // ProbeLatch lives in Core so the exact timeout/completion race is unit tested.
 
@@ -42,7 +44,7 @@ import Combine
             var statuses: [Probe: ProbeStatus] = [:]
             for probe in Probe.allCases {
                 if Task.isCancelled { return nil }
-                if probe == .realDeviceGestures || probe == .smbRuntime || probe == .playbackRuntime { statuses[probe] = .untested; continue }
+                if MilestoneProbes.deviceOnly.contains(probe) { statuses[probe] = .untested; continue }
                 if Date().timeIntervalSince(start) > 5 { statuses[probe] = .timeout; continue }
                 let budget = min(1.2, max(0, 5 - Date().timeIntervalSince(start)))
                 statuses[probe] = await Self.timed(probe, store: store, budget: budget)
@@ -72,6 +74,11 @@ import Combine
     nonisolated private static func check(_ probe: Probe) -> Bool {
         do {
             switch probe {
+            case .epubParser, .comicInfo, .themeFolders, .webDAVParser, .mediaCatalog, .rangeRules, .cueParser, .subtitleParser, .backupCrypto, .migration:
+                return try MilestoneProbes.check(probe)
+            case .smbFramework: return Bundle(for: SMB2Manager.self).isLoaded
+            case .vlcFramework: return Bundle(for: VLCMediaPlayer.self).isLoaded
+            case .devicePiP, .deviceLockScreen, .deviceHDR, .deviceHeadphones: return false
             case .appStart: return true
             case .playbackRules:
                 var retry = NetworkPlaybackRetry()

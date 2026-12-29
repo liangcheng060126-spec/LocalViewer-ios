@@ -40,7 +40,7 @@ import Foundation
             if let diagnostics = diagnostics, let store = store {
                 Section("diagnostics") { NavigationLink("diagnostics") { DiagnosticsView(service: diagnostics, store: store) } }
             }
-            Section("about") { Text("LocalViewer Reader 1.1.0 (2)"); Text("rules_baseline").font(.caption); Text("offline_notice").font(.caption) }
+            Section("about") { Text("LocalViewer Reader 1.1.0 (5)"); Text("rules_baseline").font(.caption); Text("offline_notice").font(.caption) }
         }.scrollContentBackground(.hidden).background(theme.background).navigationTitle("settings")
     }
     private func integer(_ key: String) -> Binding<Int> { Binding(get: { preferences.integer(key) }, set: { preferences.set(key, $0) }) }

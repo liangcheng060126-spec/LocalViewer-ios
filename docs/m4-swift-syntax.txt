@@ -1,0 +1,5 @@
+M4 final Swift 6.1.2 frontend syntax - 2026-12-29
+
+swiftc -frontend -parse App/*.swift App/*/*.swift Core/*.swift
+PASS: 124 implementation Swift files, exit 0
+Syntax parsing only: Apple SDK type checking and xcodebuild remain pending.

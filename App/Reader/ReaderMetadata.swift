@@ -24,6 +24,7 @@ actor CoverLoader {
     static let shared = CoverLoader()
     func load(url: URL, id: UUID) throws -> Data {
         try Task.checkCancellation()
+        guard PrivacyAuthorization.shared.policy.coverCache else { throw DocumentError.unavailable }
         let cache = try FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("Covers")
         let path = cache.appendingPathComponent(id.uuidString + ".jpg")
         if let data = try? Data(contentsOf: path) { return data }
@@ -32,7 +33,7 @@ actor CoverLoader {
         let image = try source.render(page: 0, target: CGSize(width: 240, height: 320))
         guard let data = image.jpegData(compressionQuality: 0.8) else { throw DocumentError.corrupt }
         try FileManager.default.createDirectory(at: cache, withIntermediateDirectories: true)
-        try data.write(to: path, options: .atomic)
+        if PrivacyAuthorization.shared.policy.coverCache { try data.write(to: path, options: .atomic) }
         return data
     }
 }

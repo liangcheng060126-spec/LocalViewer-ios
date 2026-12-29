@@ -6,8 +6,9 @@ let package = Package(
     platforms: [.macOS(.v12)],
     products: [.library(name: "ReaderCore", targets: ["ReaderCore"])],
     targets: [
-        .target(name: "ReaderCore", path: "Core"),
-        .testTarget(name: "ReaderCoreTests", dependencies: ["ReaderCore"], path: "Tests/ReaderCoreTests")
+        .target(name: "CBackupCrypto", path: "Support/CBackupCrypto", linkerSettings: [.linkedLibrary("crypto", .when(platforms: [.linux]))]),
+        .target(name: "ReaderCore", dependencies: [.target(name: "CBackupCrypto", condition: .when(platforms: [.linux]))], path: "Core"),
+        .testTarget(name: "ReaderCoreTests", dependencies: ["ReaderCore"], path: "Tests/ReaderCoreTests", resources: [.copy("Fixtures")])
     ],
     swiftLanguageVersions: [.v5]
 )

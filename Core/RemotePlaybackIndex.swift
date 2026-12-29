@@ -1,7 +1,7 @@
 import Foundation
 
 // Stable descriptors deliberately omit cover/acquisition URLs and all auth.
-struct RemotePlaybackDescriptor: Codable {
+struct RemotePlaybackDescriptor: Codable, Equatable {
     var sourceID: UUID
     var id: String
     var path: String

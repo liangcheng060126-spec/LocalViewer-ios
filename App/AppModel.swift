@@ -20,24 +20,35 @@ struct ReaderPresentation: Identifiable {
     @Published var importFolder = false
     @Published var authorizing = false
     var replacingSource: UUID?
-    let preferences = ReaderPreferences()
-    let diagnostics = DiagnosticsService()
-    let theme = ThemeStore()
-    let router = AppRouter()
-    let filesAccess = FilesAccess()
-    let network = NetworkWorkspace()
-    let playback = PlaybackCoordinator()
+    let preferences: ReaderPreferences
+    let diagnostics: DiagnosticsService
+    let theme: ThemeStore
+    let router: AppRouter
+    let filesAccess: FilesAccess
+    let network: NetworkWorkspace
+    let playback: PlaybackCoordinator
+    let historyAuthorization = HistoryAuthorization()
+    @Published var incomingBackup: URL?
     private(set) var store: LibraryStore?
     private(set) var index: MediaIndex?
     init() {
+        let recovered = RestoreService.recoverAtLaunch()
+        preferences = ReaderPreferences(allowWrites: recovered); diagnostics = DiagnosticsService(); theme = ThemeStore()
+        router = AppRouter(); filesAccess = FilesAccess(); network = NetworkWorkspace(); playback = PlaybackCoordinator()
+        guard recovered else { errorKey = "backup_recovery_required"; busy = true; return }
         network.model = self
         playback.connect(self)
         do {
-            let library = try LibraryStore(); store = library
-            index = try MediaIndex(root: library.root)
+            let library = try LibraryStore(authorization: historyAuthorization); store = library
+            index = try MediaIndex(root: library.root, authorization: historyAuthorization)
         } catch { errorKey = "error_library" }
         Task {
             if let store = store, let index = index { do { try await index.migrateHistory(await store.snapshot()) } catch { errorKey = "error_library" } }
+            await refresh()
+            do {
+                if catalog.privacyPolicy.clearHistoryOnLaunch { try await index?.clearHistory(); try await store?.clearLastRead() }
+                if catalog.privacyPolicy.clearSearchOnLaunch || catalog.privacyPolicy.clearHistoryOnLaunch { try await index?.clearSearches() }
+            } catch { errorKey = "error_save" }
             await refresh(); await scanSources()
         }
     }
@@ -149,8 +160,21 @@ struct ReaderPresentation: Identifiable {
     func delete(_ book: Book) { batch(.delete, ids: [.imported(book.id)]) }
     func rememberSearch(_ query: String) { guard let index = index else { return }; execute { try await index.search(query) } }
     func saveFolder(_ key: String, preferences: FolderPreferences) { guard let index = index else { return }; execute { try await index.setFolder(key, preferences: preferences) } }
-    func policy(_ policy: HistoryPolicy) { guard let index = index else { return }; execute { try await index.setPolicy(policy) } }
-    func clearHistory(_ id: ResourceID? = nil) { guard let index = index else { return }; execute { try await index.clearHistory(id: id) } }
+    func policy(_ policy: HistoryPolicy) {
+        guard !busy, let index = index else { return }
+        historyAuthorization.set(policy)
+        execute { try await index.setPolicy(policy) }
+    }
+    func privacy(_ policy: PrivacyPolicy) { guard !busy, let index = index else { return }; PrivacyAuthorization.shared.set(policy); execute { try await index.setPrivacy(policy) } }
+    func setMaintenance(_ value: Bool) { busy = value }
+    func clearHistory(_ id: ResourceID? = nil) {
+        guard let index = index else { return }
+        execute {
+            try await index.clearHistory(id: id)
+            if id == nil { try await index.clearSearches(); try await self.store?.clearLastRead() }
+            else if let id = id, id.sourceID == ResourceID.importedSource, let book = UUID(uuidString: id.objectID) { try await self.store?.clearLastRead(book) }
+        }
+    }
     func clearSearches() { guard let index = index else { return }; execute { try await index.clearSearches() } }
     func removeSource(_ id: UUID) { guard let index = index else { return }; execute { try await index.removeSource(id) } }
     func didRead(_ presentation: ReaderPresentation, progress: ReadingProgress, count: Int) {

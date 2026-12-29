@@ -8,9 +8,14 @@ import UIKit
     @Published var failure: NetworkFailure?
     let credentials = CredentialStore()
     private var providers: [UUID: any RemoteProvider] = [:]
+    private var maintenance = false
     private let root: URL?
     private var playbackRecords: [RemotePlaybackDescriptor] = []
-    var playbackItems: [MediaItem] { playbackRecords.compactMap { record in sources.first { $0.id == record.sourceID }.map { record.item(source: $0) } } }
+    private var transientPlaybackRecords: [RemotePlaybackDescriptor] = []
+    var playbackItems: [MediaItem] {
+        let values = RestorePlan.merged(playbackRecords, transientPlaybackRecords, id: { ResourceID(sourceID: $0.sourceID, objectID: $0.id) })
+        return values.compactMap { record in sources.first { $0.id == record.sourceID }.map { record.item(source: $0) } }
+    }
     let cache: RemoteCache
     weak var model: AppModel?
     lazy var transfers = TransferCenter(workspace: self)
@@ -49,6 +54,7 @@ import UIKit
         // No network activity, permission request or Keychain access occurs during app launch diagnostics.
     }
     func provider(_ id: UUID) throws -> any RemoteProvider {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         if let provider = providers[id] { return provider }
         guard let source = sources.first(where: { $0.id == id }) else { throw NetworkFailure.notFound }
         let credential = try credentials.load(source.id)
@@ -56,6 +62,7 @@ import UIKit
         providers[id] = provider; return provider
     }
     func save(_ proposed: NetworkSource, credential: SourceCredentials) async throws {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         guard let root = root else { throw NetworkFailure.permission }
         var source = try proposed.validated()
         let old = sources.first { $0.id == source.id }
@@ -69,8 +76,10 @@ import UIKit
         await invalidate(source.id)
     }
     func remove(_ id: UUID) async throws {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         guard let root = root, let source = sources.first(where: { $0.id == id }) else { throw NetworkFailure.notFound }
         await invalidate(id)
+        guard !maintenance else { throw NetworkFailure.cancelled }
         let next = sources.filter { $0.id != id }
         let previousCredential = try credentials.load(source.id)
         try credentials.remove(source.id)
@@ -85,18 +94,25 @@ import UIKit
         await transfers.cancelSource(id)
         if let provider = providers.removeValue(forKey: id) { await provider.close() }
     }
-    func playbackDescriptor(_ id: ResourceID) -> RemotePlaybackDescriptor? { playbackRecords.first { $0.sourceID == id.sourceID && $0.id == id.objectID } }
+    func playbackDescriptor(_ id: ResourceID) -> RemotePlaybackDescriptor? {
+        transientPlaybackRecords.first { $0.sourceID == id.sourceID && $0.id == id.objectID } ?? playbackRecords.first { $0.sourceID == id.sourceID && $0.id == id.objectID }
+    }
     func rememberPlayback(_ entries: [RemoteEntry], sourceID: UUID) throws {
-        guard let root = root, sources.contains(where: { $0.id == sourceID }) else { throw NetworkFailure.notFound }
+        guard !maintenance else { throw NetworkFailure.cancelled }
+        guard let root = root, let source = sources.first(where: { $0.id == sourceID }) else { throw NetworkFailure.notFound }
         var seen = Set<String>()
         let records = try entries.filter { seen.insert($0.id).inserted }.map { try RemotePlaybackDescriptor($0, sourceID: sourceID) }
-        let selected = Set(records.map(\.id))
-        var next = playbackRecords.filter { $0.sourceID != sourceID || !selected.contains($0.id) }; next += records
+        transientPlaybackRecords = Array(RestorePlan.merged(transientPlaybackRecords, records, id: { ResourceID(sourceID: $0.sourceID, objectID: $0.id) }).suffix(20_000))
+        let permitted = records.filter { model?.historyAuthorization.permits($0.item(source: source)) == true }
+        guard !permitted.isEmpty else { model?.objectWillChange.send(); return }
+        let selected = Set(permitted.map(\.id))
+        var next = playbackRecords.filter { $0.sourceID != sourceID || !selected.contains($0.id) }; next += permitted
         next = Array(next.suffix(20_000))
         try LibraryJournal.write(next, to: root.appendingPathComponent("network-playback-v1.json")); playbackRecords = next
         model?.objectWillChange.send()
     }
     func playbackArtwork(_ id: ResourceID) async -> UIImage? {
+        guard model?.catalog.privacyPolicy.serverArtwork == true, model?.playback.preferences.bool("music_server_artwork") == true else { return nil }
         guard let descriptor = playbackDescriptor(id), let provider = try? provider(id.sourceID) as? HTTPRemoteProvider else { return nil }
         do {
             let source = provider.source
@@ -111,16 +127,19 @@ import UIKit
             }
             let transport = HTTPTransport(source: source, credentials: try credentials.load(source.id))
             let response = try await transport.send(transport.request(target), limit: 4 * 1024 * 1024)
+            guard model?.catalog.privacyPolicy.serverArtwork == true, model?.playback.preferences.bool("music_server_artwork") == true else { return nil }
             return MusicArtwork.decode(response.data)
         } catch { return nil }
     }
     func recordIdentity(_ id: UUID, identity: String?) throws {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         guard let identity = identity, let position = sources.firstIndex(where: { $0.id == id }), let root = root else { return }
         if let previous = sources[position].serverID, previous != identity { throw NetworkFailure.identityMismatch }
         var next = sources; next[position].serverID = identity
         try LibraryJournal.write(next, to: root.appendingPathComponent("network-sources-v1.json")); sources = next
     }
     func approveAlternate(_ id: UUID, address: String) async throws {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         guard let source = sources.first(where: { $0.id == id }), let identity = source.serverID, !identity.isEmpty,
               [.plex, .emby, .jellyfin, .navidrome].contains(source.kind), let root = root else { throw NetworkFailure.identityMismatch }
         var candidate = source; candidate.address = address; candidate.alternate = nil; _ = try candidate.validated()
@@ -132,12 +151,13 @@ import UIKit
             let response = try await transport.send(transport.request(NetworkPolicy.child("Users/Me", base: candidate.baseURL)))
             guard try ServerCatalogParser.object(response.data)["Id"] as? String == source.userID else { throw NetworkFailure.identityMismatch }
         }
-        guard let index = sources.firstIndex(where: { $0 == source }) else { throw NetworkFailure.changed }
+        guard !maintenance, let index = sources.firstIndex(where: { $0 == source }) else { throw NetworkFailure.changed }
         var next = sources
         next[index].alternate = AlternateApproval(sourceID: id, primary: source.address, address: address, accountReference: source.accountReference, serverID: identity, revision: source.revision)
         try LibraryJournal.write(next, to: root.appendingPathComponent("network-sources-v1.json")); sources = next
     }
     func alternateProvider(_ id: UUID) async throws -> any RemoteProvider {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         guard let source = sources.first(where: { $0.id == id }), let approval = source.alternate,
               approval.permits(source, observedID: source.serverID ?? "") else { throw NetworkFailure.approvalRequired }
         var candidate = source; candidate.address = approval.address
@@ -149,6 +169,7 @@ import UIKit
         return provider
     }
     func register(_ book: Book, entry: RemoteEntry, source: NetworkSource) throws {
+        guard !maintenance else { throw NetworkFailure.cancelled }
         guard let root = root, sources.contains(where: { $0.id == source.id && $0.revision == source.revision }) else { throw NetworkFailure.changed }
         let stable = RemoteCache.key(entry.id)
         let item = MediaItem(location: ResourceLocation(resource: ResourceID(sourceID: source.id, objectID: stable), relativePath: stable),
@@ -156,5 +177,23 @@ import UIKit
                              modified: entry.modified, capabilities: .localReadOnly, book: book)
         var next = items.filter { $0.id != item.id }; next.append(item)
         try LibraryJournal.write(next, to: root.appendingPathComponent("network-library-links-v1.json")); items = next
+    }
+    func quiesceForRestore() async {
+        maintenance = true
+        for source in sources { await transfers.cancelSource(source.id) }
+        for provider in providers.values { await provider.close() }
+        providers = [:]
+    }
+    func endMaintenance() { maintenance = false }
+    func reloadAfterRestore() throws {
+        transientPlaybackRecords = []
+        guard let root = root else { throw BackupFailure.invalid }
+        func read<T: Decodable>(_ name: String, fallback: T) throws -> T {
+            let url = root.appendingPathComponent(name)
+            return FileManager.default.fileExists(atPath: url.path) ? try JSONDecoder().decode(T.self, from: BackupArchive.read(url)) : fallback
+        }
+        sources = try read("network-sources-v1.json", fallback: [NetworkSource]())
+        items = try read("network-library-links-v1.json", fallback: [MediaItem]())
+        playbackRecords = try read("network-playback-v1.json", fallback: [RemotePlaybackDescriptor]())
     }
 }

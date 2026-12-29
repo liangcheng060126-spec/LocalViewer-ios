@@ -1,7 +1,7 @@
 import Foundation
 import Security
 
-enum CredentialField: String, CaseIterable { case username, password, token, transferQueue }
+enum CredentialField: String, CaseIterable { case username, password, token, transferQueue, restoreKey }
 struct SourceCredentials {
     var username = ""
     var password = ""

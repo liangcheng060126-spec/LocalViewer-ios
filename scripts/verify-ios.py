@@ -345,7 +345,7 @@ def audit_milestone_one(settings, en, zh):
         'Core': 'MediaModels BrowserRules CatalogSnapshot ComicSeries EPUBParser EbookMarkup ProbeLatch SafeXML TARReader ThemeRules TextAppearance PaletteCatalog',
         'App/Shell': 'AppShell AppRouter', 'App/Theme': 'ThemeStore',
         'App/Browse': 'BrowseHome FilesAccess FileActions ArchiveBrowser',
-        'App/History': 'HistoryView', 'App/Library': 'MediaIndex MediaGrid LibraryHome',
+        'App/History': 'HistoryView', 'App/Library': 'MediaGrid LibraryHome',
         'App/Reader': 'EPUBPageSource ReaderHUD ReaderMetadata', 'App/Settings': 'LocalSettings',
         'Tests/ReaderCoreTests': 'MilestoneModelTests EPUBTests DiagnosticsConcurrencyTests TARTests'
     }
@@ -374,7 +374,7 @@ def audit_milestone_one(settings, en, zh):
         require(token in files, 'Bookmark/scanning boundary ' + token)
     rules = text('Core/BrowserRules.swift')
     require('var defaultMask = 504' in rules and 'sourceKind == .imported' in rules, 'History mask and destructive ownership guard')
-    require('media-index-v1.json' in text('App/Library/MediaIndex.swift') and 'next.validated()' in text('App/Library/MediaIndex.swift'), 'Versioned validated atomic catalog')
+    require('media-index-v1.json' in text('Core/MediaIndex.swift') and 'next.validated()' in text('Core/MediaIndex.swift'), 'Versioned validated atomic catalog')
     for value in ['0x2F3E46', '0x354F52', '0x52796F', '0x84A98C', '0xCAD2C5', '0x1B232A', '0x2D4A53', '0x86B3C4', '0xD0E4EE', '0xF7FBFF']:
         require(value in text('Core/PaletteCatalog.swift'), 'Exact Android shade ' + value)
     require(re.findall(r'Palette\(id: (\d+),', text('Core/PaletteCatalog.swift')) == [str(i) for i in range(1, 70)], 'All 69 original palette IDs')
@@ -477,7 +477,7 @@ def audit_milestone_three(project, info, en, zh):
     now = text('App/Playback/NowPlayingService.swift')
     for marker in ['MPNowPlayingInfoCenter', 'MPRemoteCommandCenter', 'nextTrackCommand', 'previousTrackCommand', 'changePlaybackPositionCommand', 'MPMediaItemArtwork']:
         require(marker in now, 'Real lock-screen integration ' + marker)
-    require('PlaybackPrivacy.permits(current, policy: state.historyPolicy)' in text('App/Library/MediaIndex.swift'), 'History/privacy rechecked at durable playback commit')
+    require('PlaybackPrivacy.permits(current, policy: state.historyPolicy)' in text('Core/MediaIndex.swift'), 'History/privacy rechecked at durable playback commit')
     shell = text('App/Shell/AppShell.swift')
     require('MusicMiniPlayer(coordinator: playback, session: playback.music, reader: true)' in shell, 'Reader coexistence uses same music session')
     coordinator = text('App/Playback/PlaybackCoordinator.swift')
@@ -493,6 +493,63 @@ def audit_milestone_three(project, info, en, zh):
         require('class ' + group in tests, 'Playback XCTest group ' + group)
     require((ROOT / 'docs/MILESTONE-3.md').is_file(), 'M3 implementation / verification record')
     print('PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates')
+
+
+def audit_milestone_four(project, info, en, zh):
+    required = {
+        'Core': 'BackupArchive BackupCrypto BackupValidation BackupPreferences RestorePlan RestoreTransaction MigrationRules PrivacyPolicy ReaderModeProgressStore MilestoneProbes MediaIndex RemotePlaybackIndex',
+        'App/Backup': 'BackupService RestoreService BackupSettings RestorePreview',
+        'App/Settings': 'PrivacyController',
+        'Tests/ReaderCoreTests': 'BackupTests MigrationPrivacyTests HistoryCommitTests ReaderModeProgressTests',
+    }
+    for folder, names in required.items():
+        for name in names.split(): require((ROOT / folder / (name + '.swift')).is_file(), 'M4 source ' + name)
+    crypto = text('Core/BackupCrypto.swift')
+    for marker in ['canImport(CryptoKit)', 'canImport(CommonCrypto)', 'CCKeyDerivationPBKDF', 'kCCPRFHmacAlgSHA256', '600_000', 'AES.GCM.seal', 'AES.GCM.open', 'authenticating: aad']:
+        require(marker in crypto, 'System cryptography ' + marker)
+    archive = text('Core/BackupArchive.swift')
+    for marker in ['64 * 1024 * 1024', '256 * 1024', 'Data([255])', 'ended', 'validateJSONDepth', 'schemaVersion = 1', 'source.bookmark = Data()']:
+        # Chunk end is expressed as an explicit authenticated terminal flag.
+        require(marker in archive or (marker == 'Data([255])' and 'terminal ? 255 : 0' in archive), 'Bounded authenticated archive ' + marker)
+    transaction = text('Core/RestoreTransaction.swift')
+    for marker in ['BackupCrypto.seal', 'BackupCrypto.open', 'restorePrivate(snapshot)', 'retainJournal', 'options: .atomic', 'Set(filenames)']:
+        require(marker in transaction, 'Atomic rollback ' + marker)
+    restore = text('App/Backup/RestoreService.swift')
+    for marker in ['recoverAtLaunch', 'quiesceForRestore', 'freeze(true)', 'RestorePlan.make', 'snapshot(', 'field: .restoreKey', 'retainJournal: true', 'throw BackupFailure.rollback']:
+        require(marker in restore, 'Restore transaction integration ' + marker)
+    picker = text('App/Backup/BackupSettings.swift')
+    for marker in ['UIDocumentPickerViewController', '.fileExporter', 'SecureField', 'RestorePreview', 'payload = value']:
+        require(marker in picker, 'Real Files backup UI ' + marker)
+    require('confirmationDialog' in text('App/Backup/RestorePreview.swift'), 'Explicit restore confirmation')
+    migration = text('Core/MigrationRules.swift')
+    for marker in ['preserveOriginals', 'stage1-original-', 'media-migration-v1.done', 'includeHistory', 'MigrationRules']:
+        require(marker in migration, 'Legacy migration ' + marker)
+    require('store.set(data, forKey: key)' not in text('App/Settings/ReaderPreferences.swift'), 'EPUB paths no longer enter UserDefaults')
+    index = text('Core/MediaIndex.swift')
+    require('authorization.permits(item)' in index and 'authorization.permits(current)' in index and 'authorization.permitsSearch()' in index, 'Actual history/search/playback commit gates')
+    require('authorization.permits($0)' in text('App/Library/LibraryStore.swift'), 'Legacy lastRead commit gate')
+    require('historyAuthorization.permitsQueue(queue)' in text('App/Playback/PlaybackCoordinator.swift'), 'Automatic queue persistence obeys history')
+    require('transientPlaybackRecords' in text('App/Sources/NetworkWorkspace.swift') and 'historyAuthorization.permits($0.item(source: source))' in text('App/Sources/NetworkWorkspace.swift'), 'Remote playback descriptors remain transient when history is off')
+    privacy = text('App/Settings/PrivacyController.swift')
+    for marker in ['UIWindow(windowScene:', 'windowLevel = .alert + 1', 'LAContext()', '.deviceOwnerAuthentication']:
+        require(marker in privacy, 'Real privacy protection ' + marker)
+    app = text('App/LocalViewerReaderApp.swift')
+    require('willResignActiveNotification' in app and 'didBecomeActiveNotification' in app, 'Synchronous app-switcher protection lifecycle')
+    declared = info['UTExportedTypeDeclarations']
+    require(any(item['UTTypeIdentifier'] == 'moe.tarsin.localviewer.backup' for item in declared), 'Portable backup UTI')
+    for name in ['MILESTONE-4.md', 'ANDROID-PARITY.md', 'FILE-MANIFEST.md']:
+        require((ROOT / 'docs' / name).is_file(), 'M4 user documentation ' + name)
+    for probe in ['epub_parser', 'comic_info', 'theme_folders', 'webdav_parser', 'media_catalog', 'range_rules', 'cue_parser', 'subtitle_parser', 'backup_crypto', 'migration', 'smb_framework', 'vlc_framework', 'device_pip', 'device_lock_screen', 'device_hdr', 'device_headphones']:
+        require('probe_' + probe in en and 'probe_' + probe in zh, 'M4 bilingual probe ' + probe)
+    # All owned defaults must have a strictly typed portable representation.
+    preferences = text('Core/BackupPreferences.swift')
+    for file in ['App/Settings/ReaderPreferences.swift', 'App/Settings/PlaybackPreferences.swift']:
+        defaults = text(file).split('private let store', 1)[0] if file.endswith('ReaderPreferences.swift') else text(file).split('init(', 1)[0]
+        keys = re.findall(r'"([a-z_]+)"\s*:', defaults)
+        for key in keys: require('"' + key + '"' in preferences, 'Backup preference coverage ' + key)
+    require('CryptoKit.framework' in text('project.yml') and 'LocalAuthentication.framework' in text('project.yml'), 'Apple system framework integration')
+    require('import CBackupCrypto' in crypto and 'EVP_aes_256_gcm' in text('Support/CBackupCrypto/CBackupCrypto.c'), 'Real Linux crypto interoperability bridge')
+    print('PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates')
 
 
 def main():
@@ -519,7 +576,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '4', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '5', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -541,12 +598,12 @@ def main():
     require(info['LVReaderRulesVersion'] == '1.14.28.1', 'Rules baseline')
     require(info['CFBundleIdentifier'] == '$(PRODUCT_BUNDLE_IDENTIFIER)', 'Info bundle ID')
     require('moe.tarsin.localviewer.cbz' in info['CFBundleDocumentTypes'][0]['LSItemContentTypes'], 'CBZ registration')
-    require({key for key in info if 'UsageDescription' in key} == {'NSLocalNetworkUsageDescription'}, 'Explicit local-network permission whitelist')
+    require({key for key in info if 'UsageDescription' in key} == {'NSLocalNetworkUsageDescription', 'NSFaceIDUsageDescription'}, 'Explicit local-network permission whitelist')
     require(info['NSBonjourServices'] == ['_smb._tcp'], 'Real SMB Bonjour discovery declaration')
     require(info['NSAppTransportSecurity'] == {'NSAllowsLocalNetworking': True}, 'ATS local-only exception; no arbitrary loads')
     for language in ['en', 'zh-Hans']:
         permission = strings(f'Resources/{language}.lproj/InfoPlist.strings')
-        require(set(permission) == {'NSLocalNetworkUsageDescription'} and bool(permission['NSLocalNetworkUsageDescription']), 'Localized permission copy')
+        require(set(permission) == {'NSLocalNetworkUsageDescription', 'NSFaceIDUsageDescription'} and bool(permission['NSLocalNetworkUsageDescription']), 'Localized permission copy')
     privacy = plistlib.loads((ROOT / 'Resources/PrivacyInfo.xcprivacy').read_bytes())
     require(privacy['NSPrivacyCollectedDataTypes'] == [] and privacy['NSPrivacyTracking'] is False, 'Privacy declaration')
     for path in (ROOT / 'Resources').rglob('*.json'): json.loads(path.read_text(encoding='utf-8'))
@@ -591,6 +648,7 @@ def main():
     audit_milestone_one(settings, en, zh)
     audit_milestone_two(project, en, zh)
     audit_milestone_three(project, info, en, zh)
+    audit_milestone_four(project, info, en, zh)
 
     report = text('Core/DiagnosticReport.swift')
     expected = {'schema_version','app_version','build','rules_version','build_channel','device_class','system_version','is_physical_device','probes'}

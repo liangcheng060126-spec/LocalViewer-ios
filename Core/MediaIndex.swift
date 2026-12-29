@@ -3,7 +3,10 @@ import Foundation
 actor MediaIndex {
     private let url: URL
     private var state: CatalogSnapshot
-    init(root: URL) throws {
+    private var frozen = false
+    let authorization: HistoryAuthorization
+    init(root: URL, authorization: HistoryAuthorization) throws {
+        self.authorization = authorization
         url = root.appendingPathComponent("media-index-v1.json")
         if FileManager.default.fileExists(atPath: url.path) {
             let handle = try FileHandle(forReadingFrom: url); defer { try? handle.close() }
@@ -11,9 +14,12 @@ actor MediaIndex {
             try handle.seek(toOffset: 0)
             state = try JSONDecoder().decode(CatalogSnapshot.self, from: handle.readToEnd() ?? Data()).validated()
         } else { state = CatalogSnapshot() }
+        authorization.set(state.historyPolicy)
+        PrivacyAuthorization.shared.set(state.privacyPolicy)
     }
     func snapshot() -> CatalogSnapshot { state }
     private func update(_ mutation: (inout CatalogSnapshot) throws -> Void) throws {
+        guard !frozen else { throw BackupFailure.conflict }
         var next = state
         try mutation(&next)
         next = try next.validated()
@@ -44,7 +50,7 @@ actor MediaIndex {
         }
     }
     func record(_ item: MediaItem) throws {
-        guard state.historyPolicy.permits(item) else { return }
+        guard authorization.permits(item), state.historyPolicy.permits(item) else { return }
         try update { next in
             next.history.removeAll { $0.id == item.id }
             next.history.insert(HistoryEntry(id: item.id, date: Date(), directory: item.kind == .directory), at: 0)
@@ -52,8 +58,9 @@ actor MediaIndex {
         }
     }
     func clearHistory(id: ResourceID? = nil) throws { try update { next in if let id = id { next.history.removeAll { $0.id == id } } else { next.history = [] } } }
-    func setPolicy(_ policy: HistoryPolicy) throws { try update { $0.historyPolicy = policy } }
-    func search(_ query: String) throws { try update { $0.searches = SearchRules.remember(query, in: $0.searches, enabled: $0.historyPolicy.enabled && $0.historyPolicy.recordSearches) } }
+    func setPolicy(_ policy: HistoryPolicy) throws { try update { $0.historyPolicy = policy }; authorization.set(policy) }
+    func setPrivacy(_ policy: PrivacyPolicy) throws { try update { $0.privacy = policy } }
+    func search(_ query: String) throws { try update { $0.searches = SearchRules.remember(query, in: $0.searches, enabled: authorization.permitsSearch() && $0.historyPolicy.enabled && $0.historyPolicy.recordSearches) } }
     func clearSearches() throws { try update { $0.searches = [] } }
     func setFolder(_ key: String, preferences: FolderPreferences) throws { try update { $0.folders[key] = preferences } }
     func resetFolders() throws { try update { $0.folders = [:] } }
@@ -62,7 +69,7 @@ actor MediaIndex {
     }
     func savePlayback(_ item: MediaItem, progress: MediaProgress) throws {
         let current = state.externalItems.first { $0.id == item.id } ?? item
-        guard PlaybackPrivacy.permits(current, policy: state.historyPolicy) else { return }
+        guard authorization.permits(current), PlaybackPrivacy.permits(current, policy: state.historyPolicy) else { return }
         try update { next in
             next.progress.removeAll { $0.id == item.id }; next.progress.append(CatalogProgress(id: item.id, progress: progress))
             next.history.removeAll { $0.id == item.id }; next.history.insert(HistoryEntry(id: item.id, date: Date(), directory: false), at: 0)
@@ -70,19 +77,11 @@ actor MediaIndex {
         }
     }
     func migrateHistory(_ books: [Book]) throws {
-        // Idempotent merge. Do not resurrect history after a user clears it.
-        let marker = url.deletingLastPathComponent().appendingPathComponent("media-migration-v1.done")
-        guard !FileManager.default.fileExists(atPath: marker.path) else { return }
-        try update { next in
-            if next.historyPolicy.enabled {
-                let existing = Set(next.history.map(\.id))
-                next.history += books.compactMap { book in
-                    guard let date = book.lastRead, !book.trashed, !existing.contains(.imported(book.id)) else { return nil }
-                    return HistoryEntry(id: .imported(book.id), date: date, directory: false)
-                }
-                next.history.sort { $0.date > $1.date }
-            }
-        }
-        try Data("1".utf8).write(to: marker, options: .atomic)
+        state = try MigrationRules.run(root: url.deletingLastPathComponent(), catalog: state, books: books)
+    }
+    func freeze(_ value: Bool) { frozen = value }
+    func reload() throws {
+        state = try JSONDecoder().decode(CatalogSnapshot.self, from: BackupArchive.read(url)).validated()
+        authorization.set(state.historyPolicy); PrivacyAuthorization.shared.set(state.privacyPolicy)
     }
 }

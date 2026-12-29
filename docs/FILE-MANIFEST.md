@@ -1,6 +1,6 @@
-# Complete M3 source file manifest
+# Complete M4 source file manifest
 
-166 tracked source/configuration/resource/documentation files, including 123 implementation/test Swift files (38 Core, 71 App, 14 test files) plus the root Package.swift manifest. Generated projects, vendor downloads/frameworks and build caches are excluded. Current version: 1.1.0 (4). Verification and acceptance boundaries: MILESTONE-3.md.
+197 source/configuration/resource/documentation files. 142 implementation/test Swift files (50 Core, 74 App, 18 test files), plus Package.swift. Current version: 1.1.0 (5). Generated projects, vendor binaries and build caches are excluded. M4 has not yet been Xcode-built; see MILESTONE-4.md and ANDROID-PARITY.md.
 
 | File | Responsibility |
 |---|---|
@@ -8,6 +8,10 @@
 | `.github/workflows/ios-unsigned-ipa.yml` | Project metadata, build configuration, application entry, license or documentation |
 | `.gitignore` | Project metadata, build configuration, application entry, license or documentation |
 | `App/AppModel.swift` | MainActor local/remote library/resource presentation, validated resolution and shared network workspace |
+| `App/Backup/BackupService.swift` | Coherent frozen snapshot/export and explicit optional Keychain credential capture |
+| `App/Backup/BackupSettings.swift` | Real backup settings, secure password fields, system Files importer/exporter and file association |
+| `App/Backup/RestorePreview.swift` | Validated per-partition summary, merge/replace choice, selection and explicit confirmation |
+| `App/Backup/RestoreService.swift` | Confirmed restore integration, quiescence/freeze, Keychain transaction and startup recovery |
 | `App/Browse/ArchiveBrowser.swift` | Read-only ZIP/TAR virtual directories and member previews |
 | `App/Browse/BrowseHome.swift` | Storage/sources/folders, directory history and explorer windows panel |
 | `App/Browse/FileActions.swift` | Coordinated export snapshots, system sharing/Files save and Quick Look |
@@ -18,7 +22,6 @@
 | `App/Library/LibraryStore.swift` | Existing durable import/trash journal plus media imports and history policy |
 | `App/Library/LibraryView.swift` | Compatibility entry forwarding to the four-stack shell |
 | `App/Library/MediaGrid.swift` | Shared covers, grid/list, search, sorting, selection and export bar |
-| `App/Library/MediaIndex.swift` | Actor-serialized atomic catalog, favorites/history/progress/folder settings |
 | `App/Library/ThumbnailService.swift` | Native library import, cover, picker or trash adapter |
 | `App/Library/TrashView.swift` | Native library import, cover, picker or trash adapter |
 | `App/LocalViewerReaderApp.swift` | Project metadata, build configuration, application entry, license or documentation |
@@ -33,7 +36,6 @@
 | `App/Network/PlaybackHTTPBridge.swift` | Loopback-only, session-token streaming with bounded Range/HLS forwarding |
 | `App/Network/RemoteCache.swift` | Per-source/revision bounded cache, validators, active reservations and eviction |
 | `App/Network/RemoteCatalogView.swift` | Live directory navigation, search/pagination/covers, transfers and capability-gated remote actions |
-| `App/Network/RemotePlaybackIndex.swift` | Credential-free stable remote playback/history descriptors |
 | `App/Network/RemoteProvider.swift` | Actor provider contract plus real WebDAV/HTTP source operations, Range and stream resources |
 | `App/Network/SMBProvider.swift` | AMSMB2 4.0.3 per-share actor, encryption, capability probe, chunks, writes and reconnect |
 | `App/Playback/AVPlayerEngine.swift` | Native AVQueuePlayer/layer, tracks/chapters, HDR/SDR and observation cleanup |
@@ -63,6 +65,7 @@
 | `App/Settings/LocalSettings.swift` | Android-aligned General/Sources/Privacy/Downloads/Advanced/About pages |
 | `App/Settings/PlaybackPreferences.swift` | Independent video/music defaults, legacy tone-map value and local reset |
 | `App/Settings/PlaybackSettings.swift` | Wired video/music playback, gesture, background, timer and reset settings |
+| `App/Settings/PrivacyController.swift` | Independent scene window privacy mask and device authentication lock with delay |
 | `App/Settings/ReaderPreferences.swift` | Reader preferences/settings or offline diagnostic UI |
 | `App/Settings/SettingsView.swift` | Reader preferences/settings or offline diagnostic UI |
 | `App/Shell/AppRouter.swift` | Independent Codable navigation stacks, windows and scroll restoration |
@@ -82,6 +85,10 @@
 | `Config/Package.resolved` | Exact AMSMB2 and test-only swift-atomics source pins |
 | `Config/PlaybackVendor.json` | Official archive and original arm64 binary hash, platform, SDK and install-name pins |
 | `Core/AutoTurnMachine.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
+| `Core/BackupArchive.swift` | Versioned portable partitions, selected projection, bounded chunk container and authenticated terminal |
+| `Core/BackupCrypto.swift` | Apple CryptoKit/CommonCrypto and Linux system OpenSSL AES-256-GCM/PBKDF2 adapter |
+| `Core/BackupPreferences.swift` | Typed owned preference whitelist, capture/validation/apply without credentials or paths |
+| `Core/BackupValidation.swift` | Strict archive shape, UUID/path/enum/length/progress/partition/capability validation |
 | `Core/BrowserRules.swift` | Natural sorting, per-folder options, history/search and multi-selection policy |
 | `Core/CatalogSnapshot.swift` | Versioned catalog validation, progress normalization and bookmark state rules |
 | `Core/ChapterParser.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
@@ -93,7 +100,10 @@
 | `Core/HTTPRangeRules.swift` | Int64 ranges, 206/Content-Range/version checks and Digest challenge grammar |
 | `Core/LibraryJournal.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/LibraryModels.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
+| `Core/MediaIndex.swift` | Moved from App: actual actor-serialized catalog and durable privacy commit gates, tested directly |
 | `Core/MediaModels.swift` | Unified source/resource/media identity and Stage 1 migration |
+| `Core/MigrationRules.swift` | Stage 1 index/progress migration, originals preservation, cleared-history marker and idempotence |
+| `Core/MilestoneProbes.swift` | Real offline EPUB/ComicInfo/theme/protocol/CUE/SRT/crypto/migration probes |
 | `Core/MusicQueueRules.swift` | Validated queue, shuffle/repeat, reordering and monotonic sleep timer |
 | `Core/NetworkPolicy.swift` | Source validation, explicit HTTP policy, auth scope/redirect stripping and bound alternate approval |
 | `Core/OPDSParser.swift` | OPDS Atom/JSON/groups, acquisition/cover/MIME links and safe OpenSearch templates |
@@ -102,10 +112,15 @@
 | `Core/PlaybackModels.swift` | Engine routing, bounded resume/completion, stable playback entries and privacy rules |
 | `Core/PlaybackRetry.swift` | Pure monotonic 180-second / 3-second retry state machine |
 | `Core/PlaylistParser.swift` | Bounded CUE/M3U/M3U8/PLS parsing, 75fps cue timelines and path safety |
+| `Core/PrivacyPolicy.swift` | Privacy policy plus synchronized last-moment history/search/queue/cache authorization |
 | `Core/ProbeFixtures.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/ProbeLatch.swift` | Sendable, lock-protected, single-resume diagnostic continuation |
+| `Core/ReaderModeProgressStore.swift` | Durable independent EPUB mode anchors and safe migration out of UserDefaults |
 | `Core/ReaderRules.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/RemoteModels.swift` | Shared remote catalog/stat/playback resources, MIME filenames and write-capability rules |
+| `Core/RemotePlaybackIndex.swift` | Moved from App: stable credential-free remote playback descriptors, portable backup validation |
+| `Core/RestorePlan.swift` | Pure merge/replace planning, conflict validation and restore preview counts |
+| `Core/RestoreTransaction.swift` | Encrypted pre-restore byte snapshot, fixed file allowlist, atomic writes and crash rollback |
 | `Core/SafeXML.swift` | No-DTD XML tree with byte/depth/node limits and safe container paths |
 | `Core/ServerCatalogParser.swift` | Plex XML/JSON, Emby/Jellyfin Items and Navidrome/Subsonic catalog mapping |
 | `Core/SpreadLayout.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
@@ -136,30 +151,45 @@
 | `Resources/en.lproj/Localizable.strings` | 473 bilingual UI/diagnostic keys; exact five auto-turn labels retained |
 | `Resources/zh-Hans.lproj/InfoPlist.strings` | Simplified Chinese local-network permission purpose |
 | `Resources/zh-Hans.lproj/Localizable.strings` | 473 bilingual UI/diagnostic keys; exact five auto-turn labels retained |
+| `Support/CBackupCrypto/CBackupCrypto.c` | Linux-only system OpenSSL EVP/PBKDF2 bridge; excluded from production iOS source target |
+| `Support/CBackupCrypto/include/CBackupCrypto.h` | Small C declarations for system crypto interoperability in Linux tests |
 | `THIRD-PARTY-NOTICES.md` | Pinned upstream source, combined license and dynamic-link provenance |
 | `Tests/ReaderCoreTests/ArchiveTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
+| `Tests/ReaderCoreTests/BackupTests.swift` | Encrypted/plain roundtrips, known answers, corrupt input, partition plans and fault/crash recovery |
 | `Tests/ReaderCoreTests/DiagnosticsConcurrencyTests.swift` | Actual ProbeLatch completion/timeout race regressions |
 | `Tests/ReaderCoreTests/DocumentTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
 | `Tests/ReaderCoreTests/EPUBTests.swift` | EPUB parsing, security, cancellation and multi-entry ZIP fixtures |
+| `Tests/ReaderCoreTests/Fixtures/README.md` | Actual Stage 1 encoder output / provenance from a9a257de20; synthetic content, migration resource |
+| `Tests/ReaderCoreTests/Fixtures/stage1-library.json` | Actual Stage 1 encoder output / provenance from a9a257de20; synthetic content, migration resource |
+| `Tests/ReaderCoreTests/Fixtures/stage1-progress.json` | Actual Stage 1 encoder output / provenance from a9a257de20; synthetic content, migration resource |
 | `Tests/ReaderCoreTests/GestureTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
+| `Tests/ReaderCoreTests/HistoryCommitTests.swift` | Real MediaIndex disk-write tests across every source/media category and freeze/reload |
 | `Tests/ReaderCoreTests/LibraryIndexTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
+| `Tests/ReaderCoreTests/MigrationPrivacyTests.swift` | Exact Stage 1 serialized shape, legacy markers/defaults and full privacy/diagnostic rules |
 | `Tests/ReaderCoreTests/MilestoneModelTests.swift` | Browse/history/selection/theme/series/migration/slideshow regressions |
 | `Tests/ReaderCoreTests/NetworkParserTests.swift` | 24 protocol/XML/JSON/OpenSearch/MIME/privilege XCTest methods |
 | `Tests/ReaderCoreTests/NetworkPolicyTests.swift` | 26 network policy/auth/approval/capability XCTest methods |
 | `Tests/ReaderCoreTests/PlaybackTests.swift` | 81 new routing/retry/HTTP/gesture/playlist/subtitle/queue/privacy/focus/timer tests |
 | `Tests/ReaderCoreTests/PrivacyTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
+| `Tests/ReaderCoreTests/ReaderModeProgressTests.swift` | EPUB anchor migration, failure preservation and progress-only restore |
 | `Tests/ReaderCoreTests/ReaderRulesTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
 | `Tests/ReaderCoreTests/TARTests.swift` | TAR data, timestamps, paths, links, CRC header and duplicate regressions |
 | `Tests/ReaderCoreTests/TransferAndRangeTests.swift` | 19 range/queue/relaunch/cancel/concurrency/staging XCTest methods |
 | `codemagic.yaml` | Project metadata, build configuration, application entry, license or documentation |
+| `docs/ANDROID-PARITY.md` | Complete M1–M4 Android 1.14.28.1 comparison separating implemented/built/device/platform gaps |
 | `docs/FILE-MANIFEST.md` | Retained design/audit/verification documentation |
 | `docs/MILESTONE-1.md` | M1 implementation, contracts, limits and pending cloud/device acceptance |
 | `docs/MILESTONE-2.md` | M2 implementation, dependency decisions, verification and explicit cloud/device boundaries |
 | `docs/MILESTONE-3.md` | M3 implementation, actual local verification, vendor facts and pending acceptance boundaries |
+| `docs/MILESTONE-4.md` | M4 implementation, exact backup format, transaction semantics and honest verification limits |
 | `docs/VALIDATION.md` | Retained design/audit/verification documentation |
 | `docs/m1-windows-verification.txt` | Actual M1 Windows verifier, Bash and grammar-check outputs |
 | `docs/m2-swift-test.txt` | Actual Swift 6.1.2 Linux warnings-as-errors compile/XCTest execution output; three platform skips |
 | `docs/m2-windows-verification.txt` | Actual Python/-S/Shell/source audit and grammar verification output |
+| `docs/m4-bash-syntax.txt` | Actual M4 verification output; no device/user content |
+| `docs/m4-swift-syntax.txt` | Actual M4 verification output; no device/user content |
+| `docs/m4-swift-test.txt` | Actual M4 verification output; no device/user content |
+| `docs/m4-windows-verification.txt` | Actual M4 verification output; no device/user content |
 | `docs/windows-verification.txt` | Retained design/audit/verification documentation |
 | `project.yml` | Project metadata, build configuration, application entry, license or documentation |
 | `scripts/audit-embedded-frameworks.py` | Audit embedded arm64/iPhoneOS dylibs, rpaths, minimum OS, signatures and binary SHA-256 |
@@ -167,6 +197,7 @@
 | `scripts/generate-assets.py` | Reproducible build, generation or verification script |
 | `scripts/install-xcodegen.sh` | Reproducible build, generation or verification script |
 | `scripts/prepare-vlc.py` | Full official archive verification and exact arm64 framework preparation before XcodeGen |
+| `scripts/test-core.sh` | Portable warnings-as-errors Swift Core test entry for macOS or Linux |
 | `scripts/verify-ios.py` | Reproducible build, generation or verification script |
 | `scripts/verify-smb-package.py` | Validate actual fetched AMSMB2/libsmb2 commits, product manifests and SwiftPM lock pins |
 | `scripts/vlc_binary.py` | Shared stdlib fat/thin Mach-O parser and iPhoneOS dylib audit |

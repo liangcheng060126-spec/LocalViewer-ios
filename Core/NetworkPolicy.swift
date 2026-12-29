@@ -52,6 +52,11 @@ struct NetworkSource: Codable, Identifiable, Equatable {
         guard granted.contains(capability) else { throw NetworkFailure.readOnly }
         if !capability.intersection(writes).isEmpty, catalogReadOnly || !allowWrites { throw NetworkFailure.readOnly }
     }
+    func sharesCredentialScope(with other: NetworkSource) -> Bool {
+        id == other.id && kind == other.kind && address == other.address &&
+        accountReference == other.accountReference && serverID == other.serverID && userID == other.userID &&
+        share == other.share && subpath == other.subpath && domain == other.domain
+    }
 }
 
 struct AlternateApproval: Codable, Equatable {

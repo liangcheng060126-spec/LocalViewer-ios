@@ -1,0 +1,5 @@
+M4 final Bash syntax - 2026-12-29
+
+bash -n scripts/build-unsigned-ipa.sh: PASS (exit 0)
+bash -n scripts/install-xcodegen.sh: PASS (exit 0)
+bash -n scripts/test-core.sh: PASS (exit 0)

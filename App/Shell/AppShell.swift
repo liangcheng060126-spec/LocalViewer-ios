@@ -28,6 +28,8 @@ import SwiftUI
                     }
             }
         }
+        .disabled(model.busy)
+        .onChange(of: preferences.persistenceFailed) { failed in if failed { model.errorKey = "error_save"; preferences.persistenceFailed = false } }
         .modifier(AppTheme(theme: model.theme))
         .safeAreaInset(edge: .bottom, spacing: 0) { MusicMiniPlayer(coordinator: playback, session: playback.music) }
         .sheet(isPresented: $playback.showMusic) { MusicPlayerView(model: model, coordinator: playback, session: playback.music).modifier(AppTheme(theme: model.theme)) }

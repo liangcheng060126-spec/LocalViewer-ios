@@ -22,6 +22,7 @@ import UIKit
     private var opening: Task<Void, Never>?
     private var openGeneration = 0
     private var inBackground = false
+    private var maintenance = false
     init() { music = MediaSession(video: false, preferences: preferences); video = MediaSession(video: true, preferences: preferences) }
     func connect(_ model: AppModel) {
         self.model = model
@@ -48,7 +49,7 @@ import UIKit
         music.canPlay = { [weak self] in guard let self = self else { return false }; return PlaybackFocusRules.musicMayPlay(videoActive: self.video.active, pauseForVideo: self.preferences.bool("music_pause_video"), background: self.inBackground, backgroundAllowed: self.preferences.bool("music_background")) }
         video.canPlay = { [weak self] in guard let self = self else { return false }; return PlaybackFocusRules.videoMayPlay(background: self.inBackground, backgroundAllowed: self.preferences.bool("video_background"), pictureInPicture: self.pictureInPictureActive) }
         music.storeQueue = { [weak self] queue in
-            guard let self = self, let url = self.queueURL else { return }
+            guard let self = self, !self.maintenance, let url = self.queueURL, self.model?.historyAuthorization.permitsQueue(queue) == true else { return }
             do { try LibraryJournal.write(queue, to: url) } catch { self.music.notice = "error_save" }
         }
         nowPlaying = NowPlayingService(coordinator: self)
@@ -108,6 +109,15 @@ import UIKit
         if pausedMusicForVideo { pausedMusicForVideo = false; music.play() }
     }
     func closeMusic() { music.close(); mini = .hidden; showMusic = false }
+    func beginMaintenance() {
+        maintenance = true; openGeneration += 1; opening?.cancel()
+        closeVideo(); closeMusic()
+    }
+    func endMaintenance() { maintenance = false }
+    func reloadQueue() {
+        guard let queueURL = queueURL, let data = try? BackupArchive.read(queueURL), let queue = try? JSONDecoder().decode(MusicQueue.self, from: data).validated() else { return }
+        music.restore(queue); mini = queue.current == nil ? .hidden : .docked
+    }
     func playSaved(_ entries: [PlaybackEntry]) { start(entries, selected: entries.first?.id, video: false) }
     func openHistory(_ item: MediaItem) {
         if item.kind == .audio, let chapter = model?.catalog.progress.first(where: { $0.id == item.id })?.progress.chapterID,
@@ -217,7 +227,7 @@ import UIKit
         }
     }
     private func save(_ entry: PlaybackEntry, position: Int64, duration: Int64) {
-        guard let model = model, let index = model.index else { return }
+        guard !maintenance, let model = model, let index = model.index else { return }
         guard let current = model.media.first(where: { $0.id == entry.item.id }) else { return }
         Task {
             do { try await index.savePlayback(current, progress: MediaProgress(chapterID: entry.id, playbackMilliseconds: position, durationMilliseconds: duration)); await model.refresh() }

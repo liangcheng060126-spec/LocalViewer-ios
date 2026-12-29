@@ -67,9 +67,28 @@ struct HistoryPolicy: Codable, Equatable {
     var enabledMask = 0x1FE
     var defaultMask = 504
     var defaultCategory: HistoryCategory = .standard
-    func permits(_ item: MediaItem) -> Bool { enabled && (item.kind != .directory || recordDirectories) && enabledMask & (1 << HistoryRules.category(item).rawValue) != 0 }
+    var excludedSources: [SourceKind]?
+    var excludedSourceIDs: [UUID]?
+    var recordHidden: Bool?
+    func permits(_ item: MediaItem) -> Bool {
+        enabled && !item.trashed && (!item.hidden || recordHidden == true) &&
+        !(excludedSources ?? []).contains(item.sourceKind) &&
+        !(excludedSourceIDs ?? []).contains(item.id.sourceID) &&
+        (item.kind != .directory || recordDirectories) &&
+        enabledMask & (1 << HistoryRules.category(item).rawValue) != 0 &&
+        enabledMask & (1 << HistoryRules.contentCategory(item.kind).rawValue) != 0
+    }
 }
 enum HistoryRules {
+    static func contentCategory(_ kind: MediaKind) -> HistoryCategory {
+        switch kind {
+        case .gallery, .image, .archive: return .galleries
+        case .video: return .videos
+        case .audio, .playlist: return .music
+        case .text, .epub, .ebook, .pdf: return .ebooks
+        default: return .files
+        }
+    }
     static func category(_ item: MediaItem) -> HistoryCategory {
         switch item.sourceKind {
         case .opds: return .opds

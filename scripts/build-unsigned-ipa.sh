@@ -68,7 +68,7 @@ echo "$platform" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { e
 version="$(read_plist CFBundleShortVersionString)"
 build="$(read_plist CFBundleVersion)"
 test "$version" = 1.1.0
-test "$build" = 4
+test "$build" = 5
 python3 scripts/verify-smb-package.py "$packages" "$lock_dir/Package.resolved"
 smb="$app/Frameworks/AMSMB2.framework"
 test -d "$smb"

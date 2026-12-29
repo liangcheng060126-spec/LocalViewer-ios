@@ -10,6 +10,7 @@ import Combine
         configuration = defaults.data(forKey: "theme.configuration.v1").flatMap { try? JSONDecoder().decode(ThemeConfiguration.self, from: $0) } ?? ThemeConfiguration()
     }
     var colorScheme: ColorScheme? { configuration.mode == .system ? nil : configuration.mode == .dark ? .dark : .light }
+    func reload() { configuration = defaults.data(forKey: "theme.configuration.v1").flatMap { try? JSONDecoder().decode(ThemeConfiguration.self, from: $0) } ?? ThemeConfiguration() }
 }
 extension RGB { var color: Color { Color(red: red, green: green, blue: blue) } }
 extension UIColor {

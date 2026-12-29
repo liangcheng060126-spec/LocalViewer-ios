@@ -1,0 +1,35 @@
+M4 final verification - 2026-12-29 (Asia/Shanghai)
+
+$ python scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 641 bilingual keys, placeholders and five exact reading labels
+PASS 142 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates
+PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 197 files; 317 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 31022 checks; structural verification only, macOS swift test / xcodebuild still required
+EXIT 0
+
+$ python -S scripts/verify-ios.py
+PASS required file structure
+PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
+PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
+PASS 641 bilingual keys, placeholders and five exact reading labels
+PASS 142 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates
+PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates
+PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
+PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
+PASS source hygiene: 197 files; 317 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 31019 checks; structural verification only, macOS swift test / xcodebuild still required
+EXIT 0

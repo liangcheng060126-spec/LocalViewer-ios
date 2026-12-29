@@ -7,8 +7,11 @@ actor LibraryStore {
     let covers: URL
     private var books: [Book] = []
     private var historyPolicy = HistoryPolicy()
+    private var frozen = false
+    let authorization: HistoryAuthorization
     private let manager = FileManager.default
-    init() throws {
+    init(authorization: HistoryAuthorization) throws {
+        self.authorization = authorization
         let fm = FileManager.default
         root = try fm.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
         covers = try fm.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("Covers", isDirectory: true)
@@ -19,6 +22,10 @@ actor LibraryStore {
         let index = root.appendingPathComponent("library.json")
         books = try LibraryIndex.validated(fm.fileExists(atPath: index.path) ? JSONDecoder().decode([Book].self, from: Data(contentsOf: index)) : [])
         if let recovered = try LibraryJournal.recoverPending(root: root) { books = recovered }
+        if !fm.fileExists(atPath: root.appendingPathComponent(MigrationRules.marker).path) {
+            books = try MigrationRules.books(root: root)
+            try MigrationRules.preserveOriginals(root: root)
+        }
         // Incomplete staging copies without a journal were never committed.
         for file in try fm.contentsOfDirectory(at: root.appendingPathComponent("Staging"), includingPropertiesForKeys: nil) { try fm.removeItem(at: file) }
         try LibraryJournal.writeIndex(books, root: root)
@@ -32,12 +39,14 @@ actor LibraryStore {
         if let recovered = try LibraryJournal.recoverPending(root: root) { books = recovered }
     }
     private func transact(_ operation: Operation) throws {
+        guard !frozen else { throw BackupFailure.conflict }
         let journal = root.appendingPathComponent("operations.json")
         guard !manager.fileExists(atPath: journal.path) else { throw DocumentError.unavailable }
         try LibraryJournal.write(LibraryJournal.validated(operation), to: journal)
         try recoverPending()
     }
     func importDocument(_ external: URL, charset: TextCharset) async throws -> Book {
+        guard !frozen else { throw BackupFailure.conflict }
         try recoverPending()
         let access = external.startAccessingSecurityScopedResource()
         defer { if access { external.stopAccessingSecurityScopedResource() } }
@@ -149,12 +158,21 @@ actor LibraryStore {
         try? manager.removeItem(at: covers.appendingPathComponent(id.uuidString + ".jpg"))
     }
     func saveProgress(id: UUID, progress: ReadingProgress, pageCount: Int, charset: TextCharset) throws {
+        guard !frozen else { throw BackupFailure.conflict }
         // Commit recovered state to actor memory before a later progress write
         // can fail. Otherwise a removed journal could leave stale actor state.
         try recoverPending()
         let item = try LegacyLibraryMigration.items(books.filter { $0.id == id }).first
-        books = try LibraryJournal.saveProgress(id: id, progress: progress, pageCount: pageCount, charset: charset, books: books, root: root, recordHistory: item.map { historyPolicy.permits($0) } ?? false)
+        books = try LibraryJournal.saveProgress(id: id, progress: progress, pageCount: pageCount, charset: charset, books: books, root: root, recordHistory: item.map { authorization.permits($0) && historyPolicy.permits($0) } ?? false)
     }
+    func freeze(_ value: Bool) { frozen = value }
+    func clearLastRead(_ id: UUID? = nil) throws {
+        guard !frozen else { throw BackupFailure.conflict }
+        var next = books
+        for index in next.indices where id == nil || next[index].id == id { next[index].lastRead = nil }
+        try LibraryJournal.writeIndex(next, root: root); books = next
+    }
+    func reload() throws { books = try MigrationRules.books(root: root) }
     func validateIndex() -> Bool {
         guard let bytes = try? Data(contentsOf: root.appendingPathComponent("library.json")), let decoded = try? JSONDecoder().decode([Book].self, from: bytes) else { return false }
         guard let validated = try? LibraryIndex.validated(decoded) else { return false }
@@ -167,6 +185,9 @@ actor LibraryStore {
         return total
     }
     func clearCoverCache() throws {
-        for url in try manager.contentsOfDirectory(at: covers, includingPropertiesForKeys: nil) where url.pathExtension == "jpg" { try manager.removeItem(at: url) }
+        let directories = [covers, covers.deletingLastPathComponent().appendingPathComponent("PlaybackArtwork")]
+        for directory in directories where manager.fileExists(atPath: directory.path) {
+            for url in try manager.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) where ["jpg", "png"].contains(url.pathExtension.lowercased()) { try manager.removeItem(at: url) }
+        }
     }
 }

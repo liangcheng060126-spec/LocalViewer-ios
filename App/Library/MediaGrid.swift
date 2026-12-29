@@ -23,13 +23,14 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         ZStack(alignment: .topTrailing) {
             ZStack {
                 theme.container
-                if let image = image { Image(uiImage: image).resizable().scaledToFit() }
+                if PrivacyAuthorization.shared.policy.coverCache, let image = image { Image(uiImage: image).resizable().scaledToFit() }
                 else { Image(systemName: item.kind == .directory ? "folder" : item.kind == .audio ? "music.note" : item.kind == .video ? "film" : "book.closed").font(.largeTitle).foregroundColor(theme.accent) }
             }.aspectRatio(aspect, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
             if favorite { Image(systemName: "star.fill").foregroundColor(.yellow).padding(8).background(.ultraThinMaterial).clipShape(Circle()).padding(4).accessibilityLabel(Text("favorite")) }
             VStack { Spacer(); HStack { Text(LocalizedStringKey(item.kind.label)); Spacer(); if let book = item.book, book.pageCount > 0 { Text("\(min(book.pageCount, book.progress.realPage + 1))/\(book.pageCount)") } }.font(.caption2).padding(6).background(.ultraThinMaterial) }.clipShape(RoundedRectangle(cornerRadius: 20))
         }.task(id: CoverRequest(id: item.id, modified: item.modified, size: item.size)) {
             image = nil
+            guard PrivacyAuthorization.shared.policy.coverCache else { return }
             guard let id = item.book?.id else { return }
             let loaded = await Task.detached(priority: .utility) { () -> UIImage? in
                 guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }

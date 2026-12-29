@@ -17,6 +17,7 @@ import Combine
     ]
     init(store: UserDefaults = .standard) { self.store = store; store.register(defaults: Self.videoDefaults.merging(Self.musicDefaults) { first, _ in first }) }
     func bool(_ key: String) -> Bool { store.bool(forKey: key) }
+    func reload() { revision += 1 }
     func int(_ key: String) -> Int { store.integer(forKey: key) }
     func string(_ key: String) -> String { store.string(forKey: key) ?? "" }
     func set(_ key: String, _ value: Any) { store.set(value, forKey: key); revision += 1 }
