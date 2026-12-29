@@ -33,6 +33,13 @@ actor HTTPRemoteProvider: RemoteProvider {
         if !query.isEmpty { parts.queryItems = query }
         guard let url = parts.url else { throw NetworkFailure.invalidAddress }; return url
     }
+    private func davDirURL(_ path: String = "") throws -> URL {
+        let target = try url(path)
+        guard var parts = URLComponents(url: target, resolvingAgainstBaseURL: false) else { throw NetworkFailure.invalidAddress }
+        if !parts.percentEncodedPath.hasSuffix("/") { parts.percentEncodedPath += "/" }
+        guard let resolved = parts.url else { throw NetworkFailure.invalidAddress }
+        return resolved
+    }
     func get(_ url: URL, headers: [String: String] = [:]) async throws -> HTTPResponse {
         try check(); return try await transport.send(transport.request(url, headers: headers))
     }
@@ -41,10 +48,16 @@ actor HTTPRemoteProvider: RemoteProvider {
         try check()
         switch source.kind {
         case .webDAV:
-            let response = try await transport.send(transport.request(source.baseURL, method: "OPTIONS"))
-            let allowed = Set((response.response.value(forHTTPHeaderField: "Allow") ?? "").uppercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
-            writes = allowed.isSuperset(of: ["PUT", "MKCOL", "MOVE", "DELETE"])
-            _ = try await davList(""); return nil
+            // OPTIONS is advisory: servers such as AList/OpenList may reject or omit Allow on /dav.
+            let rootDir = try davDirURL("")
+            if let response = try? await transport.send(transport.request(rootDir, method: "OPTIONS")),
+               let header = response.response.value(forHTTPHeaderField: "Allow"), !header.isEmpty {
+                let allowed = Set(header.uppercased().split(separator: ",").map { $0.trimmingCharacters(in: .whitespaces) })
+                writes = allowed.isSuperset(of: ["PUT", "MKCOL", "MOVE", "DELETE"])
+            } else {
+                writes = source.allowWrites
+            }
+            _ = try await davList("", preserveHTTPStatus: true); return nil
         case .opds: _ = try await list("", query: "", sort: .name); return nil
         case .plex:
             let response = try await get(url("identity"), headers: ["Accept": "application/json"])
@@ -149,7 +162,7 @@ actor HTTPRemoteProvider: RemoteProvider {
         _ = try await transport.send(transport.request(stage, method: "MOVE", headers: ["Destination": target.absoluteString, "Overwrite": "F"]))
     }
     func mkdir(_ path: String) async throws {
-        try await requireWrite(.upload); _ = try await transport.send(transport.request(url(path), method: "MKCOL"))
+        try await requireWrite(.upload); _ = try await transport.send(transport.request(davDirURL(path), method: "MKCOL"))
     }
     func move(_ entry: RemoteEntry, destination: String) async throws {
         try await requireWrite(.rename)
@@ -162,10 +175,10 @@ actor HTTPRemoteProvider: RemoteProvider {
         var headers: [String: String] = [:]; if let validator = entry.validator { headers["If-Match"] = validator }
         _ = try await transport.send(transport.request(url(entry.path), method: "DELETE", headers: headers))
     }
-    private func davList(_ path: String) async throws -> [RemoteEntry] {
+    private func davList(_ path: String, preserveHTTPStatus: Bool = false) async throws -> [RemoteEntry] {
         let body = Data("<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/><d:current-user-privilege-set/></d:prop></d:propfind>".utf8)
-        let response = try await transport.send(transport.request(url(path), method: "PROPFIND", headers: ["Depth": "1", "Content-Type": "application/xml; charset=utf-8"], body: body))
-        guard response.response.statusCode == 207 else { throw NetworkFailure.malformed }
+        let response = try await transport.send(transport.request(davDirURL(path), method: "PROPFIND", headers: ["Depth": "1", "Content-Type": "application/xml; charset=utf-8"], body: body), preserveHTTPStatus: preserveHTTPStatus)
+        guard response.response.statusCode == 207 || (200..<300).contains(response.response.statusCode) else { throw NetworkFailure.malformed }
         return try WebDAVParser.parse(response.data, base: source.baseURL, directory: path, capabilities: capabilities())
     }
 }

@@ -18,11 +18,16 @@ private final class HTTPRequestDelegate: NSObject, URLSessionTaskDelegate, @unch
                     completionHandler: @escaping (URLRequest?) -> Void) {
         guard let from = response.url, let to = request.url else { deny(.malformed); completionHandler(nil); return }
         do {
-            // Never replay mutating requests to a redirected server.
-            guard ["GET", "HEAD"].contains(task.originalRequest?.httpMethod ?? "GET") else { throw NetworkFailure.permission }
+            // Never replay mutating requests to a redirected server; allow safe WebDAV collection redirects on the same origin.
+            let method = (task.originalRequest?.httpMethod ?? "GET").uppercased()
+            let sameOrigin = NetworkPolicy.sameOrigin(from, to)
+            guard ["GET", "HEAD"].contains(method) || (sameOrigin && ["OPTIONS", "PROPFIND"].contains(method)) else { throw NetworkFailure.permission }
             let (target, headers) = try NetworkPolicy.redirect(from: from, to: to, headers: request.allHTTPHeaderFields ?? [:], allowHTTP: allowHTTP, hops: hops, scope: base)
             hops += 1
-            var next = URLRequest(url: target); next.httpMethod = request.httpMethod; next.allHTTPHeaderFields = headers
+            var next = URLRequest(url: target)
+            next.httpMethod = sameOrigin ? method : request.httpMethod
+            next.allHTTPHeaderFields = headers
+            if sameOrigin && method == "PROPFIND" { next.httpBody = task.originalRequest?.httpBody }
             completionHandler(next)
         } catch { deny(HTTPTransport.failure(error)); completionHandler(nil) }
     }
@@ -35,7 +40,7 @@ private final class HTTPRequestDelegate: NSObject, URLSessionTaskDelegate, @unch
         guard methods.contains(space.authenticationMethod), challenge.previousFailureCount == 0,
               let url = url, NetworkPolicy.authenticationScope(url, base: base),
               space.host.lowercased() == base.host?.lowercased(), space.port == (base.port ?? (base.scheme?.lowercased() == "https" ? 443 : 80)),
-              !credentials.username.isEmpty else { completionHandler(.cancelAuthenticationChallenge, nil); return }
+              (!credentials.username.isEmpty || !credentials.password.isEmpty) else { completionHandler(.cancelAuthenticationChallenge, nil); return }
         completionHandler(.useCredential, URLCredential(user: credentials.username, password: credentials.password, persistence: .none))
     }
     func urlSession(_ session: URLSession, task: URLSessionTask, didSendBodyData bytesSent: Int64, totalBytesSent: Int64, totalBytesExpectedToSend: Int64) {
@@ -64,11 +69,19 @@ struct HTTPTransport {
         var request = URLRequest(url: url); request.httpMethod = method; request.httpBody = body
         request.allHTTPHeaderFields = headers; request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
         let base = try source.baseURL
-        if NetworkPolicy.authenticationScope(url, base: base), !credentials.token.isEmpty {
-            switch source.kind {
-            case .plex: request.setValue(credentials.token, forHTTPHeaderField: "X-Plex-Token")
-            case .emby, .jellyfin: request.setValue(credentials.token, forHTTPHeaderField: "X-Emby-Token")
-            default: break
+        if NetworkPolicy.authenticationScope(url, base: base) {
+            if !credentials.token.isEmpty {
+                switch source.kind {
+                case .plex: request.setValue(credentials.token, forHTTPHeaderField: "X-Plex-Token")
+                case .emby, .jellyfin: request.setValue(credentials.token, forHTTPHeaderField: "X-Emby-Token")
+                default: break
+                }
+            }
+            if [.webDAV, .opds].contains(source.kind),
+               request.value(forHTTPHeaderField: "Authorization") == nil,
+               (!credentials.username.isEmpty || !credentials.password.isEmpty) {
+                let raw = "\(credentials.username):\(credentials.password)"
+                request.setValue("Basic " + Data(raw.utf8).base64EncodedString(), forHTTPHeaderField: "Authorization")
             }
         }
         return request

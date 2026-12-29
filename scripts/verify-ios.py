@@ -678,7 +678,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.2', 'CURRENT_PROJECT_VERSION': '8', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.2', 'CURRENT_PROJECT_VERSION': '9', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')

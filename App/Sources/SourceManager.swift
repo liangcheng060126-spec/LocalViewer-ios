@@ -39,6 +39,7 @@ import UIKit
     @State private var credential = SourceCredentials()
     @State private var busy = false
     @State private var status: String?
+    @State private var statusCode: Int?
     @State private var alternate = ""
     @State private var approvingAlternate = false
     @State private var rebinding = false
@@ -165,7 +166,8 @@ import UIKit
     }
     @ViewBuilder private var connectionStatus: some View {
         if let status = status {
-            Text(LocalizedStringKey(status)).font(.system(size: 14)).foregroundColor(theme.snackbarMessage)
+            let message = statusCode.map { "\(NSLocalizedString(status, comment: "")) (HTTP \($0))" } ?? NSLocalizedString(status, comment: "")
+            Text(verbatim: message).font(.system(size: 14)).foregroundColor(theme.snackbarMessage)
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(theme.snackbarContainer, in: RoundedRectangle(cornerRadius: 4)).padding(.top, 8)
         }
@@ -240,8 +242,13 @@ import UIKit
         catch { await provider.close(); throw error }
     }
     private func perform(_ operation: @escaping @MainActor () async throws -> Void) {
-        guard !busy else { return }; busy = true; status = nil
-        Task { defer { busy = false }; do { try await operation() } catch { status = HTTPTransport.failure(error).key } }
+        guard !busy else { return }; busy = true; status = nil; statusCode = nil
+        Task {
+            defer { busy = false }
+            do { try await operation() }
+            catch let error as MediaServerHttpError { status = NetworkFailure.http(error.status).key; statusCode = error.status }
+            catch { status = HTTPTransport.failure(error).key }
+        }
     }
 }
 
