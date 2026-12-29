@@ -9,7 +9,7 @@ import Combine
         "pref_default_reading_mode_key": 4, "pref_dual_page_landscape": true, "pref_landscape_cover_mode": 2,
         "pref_dual_page_gap": false, "pref_webtoon_landscape_mode": 1, "pref_pdf_webtoon_landscape_mode": 2,
         "pref_webtoon_rtl": true, "pref_ebook_charset": 0, "pref_ebook_font_size": 24, "pref_ebook_line_height": 150,
-        "browser_grid": true, "browser_ratio": 2, "browser_cell_width": 100, "browser_subtitle": 0,
+        "browser_grid": false, "browser_grid_cards": false, "browser_ratio": 2, "browser_cell_width": 100, "browser_subtitle": 0,
         "library_reselect_music": true, "navigation_persistent": false,
         "reader_keep_awake": false, "reader_brightness": -1, "reader_temperature": 0, "reader_grayscale": false,
         "reader_contrast": 100, "reader_background": 0, "reader_clock": false, "reader_metadata": false,

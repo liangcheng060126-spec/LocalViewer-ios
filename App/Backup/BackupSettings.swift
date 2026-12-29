@@ -59,7 +59,7 @@ struct BackupDocument: FileDocument {
                 document = nil
                 if case .failure = result { message = "backup_failed" }
             }
-            .alert("backup_title", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("ok") { message = nil } } message: { Text(LocalizedStringKey(message ?? "backup_failed")) }
+            .lvAlert("backup_title", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("ok") { message = nil } } message: { Text(LocalizedStringKey(message ?? "backup_failed")) }
             .task { if let initialURL = initialURL { read(initialURL) } }
             .onChange(of: selection.sources) { value in if !value { selection.credentials = false } }
             .onDisappear { work?.cancel(); fileGeneration = UUID(); password = ""; confirmation = ""; importPassword = ""; imported = nil; payload = nil; document = nil; working = false }

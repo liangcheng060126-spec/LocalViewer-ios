@@ -1,0 +1,1 @@
+PASS Swift 6.1.2 / Swift 5 syntax with warnings-as-errors: 157 files

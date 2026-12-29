@@ -3,7 +3,10 @@ import Foundation
 enum SortField: String, Codable, CaseIterable { case name, date, size; var label: String { "sort_" + rawValue } }
 enum CoverRatio: String, Codable, CaseIterable { case portrait, galleryPortrait, square, natural; var label: String { "ratio_" + rawValue } }
 enum SubtitleMode: String, Codable, CaseIterable { case info, filename, author, series; var label: String { "subtitle_" + rawValue } }
-enum BrowseMode: Int, Codable, CaseIterable { case gallery, media, video, folders, documents, automatic, music }
+enum BrowseMode: Int, Codable, CaseIterable {
+    case gallery, media, video, folders, documents, automatic, music
+    static let displayOrder: [BrowseMode] = [.automatic, .media, .gallery, .music, .video, .documents, .folders]
+}
 struct FolderPreferences: Codable, Equatable {
     var field: SortField = .name
     var descending: [String: Bool] = [:]
@@ -69,6 +72,7 @@ enum BrowserRules {
 }
 enum HistoryCategory: Int, Codable, CaseIterable {
     case standard = 0, ebooks = 1, all = 2, galleries = 3, videos = 4, music = 5, files = 6, opds = 7, servers = 8
+    static let displayOrder: [HistoryCategory] = [.standard, .galleries, .videos, .music, .ebooks, .files, .opds, .servers, .all]
     var label: String { "history_category_\(rawValue)" }
 }
 struct HistoryEntry: Codable, Identifiable, Equatable {

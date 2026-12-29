@@ -37,7 +37,7 @@ import SwiftUI
             Text("backup_restore_help").font(.footnote)
             Button("backup_restore_confirm", role: .destructive) { confirming = true }.disabled(working || model.busy)
             if working { ProgressView("loading") }
-        }.confirmationDialog("backup_restore_confirm", isPresented: $confirming, titleVisibility: .visible) {
+        }.lvConfirmationDialog("backup_restore_confirm", isPresented: $confirming, titleVisibility: .visible) {
             Button("backup_restore_confirm", role: .destructive) {
                 working = true
                 Task { @MainActor in
@@ -47,7 +47,7 @@ import SwiftUI
                 }
             }
             Button("cancel", role: .cancel) {}
-        }.alert("backup_title", isPresented: $failed) { Button("ok") {} } message: { Text("backup_restore_failed") }
+        }.lvAlert("backup_title", isPresented: $failed) { Button("ok") {} } message: { Text("backup_restore_failed") }
             .onChange(of: selection.sources) { value in if !value { selection.credentials = false } }
     }
     private var affectedAssociations: Int {

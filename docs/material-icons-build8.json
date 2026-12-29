@@ -1,0 +1,33 @@
+{
+  "provider": "AndroidX Compose Material Icons",
+  "version": "1.7.8",
+  "license": "Apache-2.0",
+  "method": "PathBuilder operations from original dependency normalized to absolute M/L/C/Q/Z; custom service paths transcribed from CatalogSourceIcons.kt; OpenList from ic_openlist.xml",
+  "icons": [
+    "Adb",
+    "Cloud",
+    "CreateNewFolder",
+    "Explore",
+    "ExploreOutlined",
+    "FileDownload",
+    "Folder",
+    "FolderOpen",
+    "History",
+    "HistoryOutlined",
+    "Info",
+    "Inventory2",
+    "Lan",
+    "LibraryBooks",
+    "LibraryBooksOutlined",
+    "MusicNote",
+    "Palette",
+    "PermMedia",
+    "Security",
+    "Settings",
+    "SettingsOutlined"
+  ],
+  "sha256": {
+    "core": "e433f64a31563fa690015eeb0fb41fc03f93d8cacc4505e7777c76f59660f74c",
+    "extended": "95cf6c24706ea609e1168156357e927e472d09d33520d0e7f7529f6c5e22301d"
+  }
+}

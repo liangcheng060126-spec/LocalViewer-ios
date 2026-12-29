@@ -1,0 +1,3 @@
+PASS bash -n scripts/build-unsigned-ipa.sh
+PASS bash -n scripts/install-xcodegen.sh
+PASS bash -n scripts/test-core.sh

@@ -520,7 +520,7 @@ def audit_milestone_four(project, info, en, zh):
     picker = text('App/Backup/BackupSettings.swift')
     for marker in ['UIDocumentPickerViewController', '.fileExporter', 'SecureField', 'RestorePreview', 'payload = value']:
         require(marker in picker, 'Real Files backup UI ' + marker)
-    require('confirmationDialog' in text('App/Backup/RestorePreview.swift'), 'Explicit restore confirmation')
+    require('lvConfirmationDialog' in text('App/Backup/RestorePreview.swift'), 'Explicit restore confirmation')
     migration = text('Core/MigrationRules.swift')
     for marker in ['preserveOriginals', 'stage1-original-', 'media-migration-v1.done', 'includeHistory', 'MigrationRules']:
         require(marker in migration, 'Legacy migration ' + marker)
@@ -608,15 +608,15 @@ def verify_ui_consistency(project, en, zh):
     require('.toolbar(.hidden, for: .navigationBar)' in design and 'LVCapsuleSearchBar(' in collection_body and 'LVTopAppBar(' in swift_body(local, 'struct LocalSettingsRoot:'), 'UI-08 self drawn root bars hide native navigation')
     require(not any(material in shell_body + swift_body(design, 'struct LVCapsuleSearchBar') + swift_body(design, 'struct LVNavigationBar') for material in ['.regularMaterial', '.thinMaterial']), 'UI-09 opaque themed chrome')
     item = swift_body(design, 'struct LVNavigationItem:')
-    require(re.search(r'Capsule\(\)\.fill\([^\n]+\)\.frame\(width: 56, height: 32\)', item) and 'ZStack {' in item and 'Image(systemName: icon)' in item, 'UI-10 indicator only behind icon')
+    require(re.search(r'Capsule\(\)\.fill\([^\n]+\)\.frame\(width: 56, height: 32\)', item) and 'ZStack {' in item and 'LVMaterialIcon(name:' in item, 'UI-10 indicator only behind icon')
     require('searchHeight: CGFloat = 56' in clean and 'navigationHeight: CGFloat = 80' in clean and 'railWidth: CGFloat = 80' in clean and 'frame(height: 40)' in clean, 'UI-11 exact chrome dimensions')
     require(all('.searchable(' not in stripped_swift(text(name)) for name in ['App/Library/MediaGrid.swift', 'App/History/HistoryView.swift', 'App/Music/MusicLibrary.swift']), 'UI-12 no duplicate system search bars')
-    require('.segmented' not in stripped_swift(library) and 'LVFilterRow(' in library, 'UI-13 library filter chips')
+    require('.segmented' not in stripped_swift(library) and 'Menu {' in library and 'showThemeSelector()' in collection and 'directory_grouping' in library, 'UI-13 original library menu and section headings')
     strips = swift_body(collection, 'private var libraryStrips:')
     require('!recentItems.isEmpty' in strips and '!favoriteItems.isEmpty' in strips and 'LVAddMediaSourceButton(' in collection_body and 'LVPrimaryPillButton(' in swift_body(design, 'struct LVAddMediaSourceButton:'), 'UI-14 conditional shelves and centered primary add')
     empty = swift_body(collection, 'private var emptyState:')
     require('LVEmptyState(' in empty and all('"' + key + '"' in collection for key in ['history_empty', 'directory_empty', 'trash_empty', 'search_no_results']) and 'trash: true' in shell and 'LVList {' in text('App/Library/TrashView.swift'), 'UI-15 independent empty states including actual trash route')
-    require('LVSettingsGroupCard(' in swift_body(local, 'struct LocalSettingsRoot:') and 'LVForm {' in text('App/Settings/SettingsView.swift') and 'listRowBackground(theme.surfaceContainerLow)' in design, 'UI-16 grouped settings and themed form rows')
+    require(swift_body(local, 'struct LocalSettingsRoot:').count('row(') == 7 and 'LVSettingsGroupCard(' not in swift_body(local, 'struct LocalSettingsRoot:') and 'LVForm {' in text('App/Settings/SettingsView.swift') and 'listRowBackground(theme.background)' in design, 'UI-16 grouped settings and themed form rows')
     for name in ['App/Settings/LocalSettings.swift', 'App/Settings/SettingsView.swift', 'App/Settings/PlaybackSettings.swift',
                  'App/Settings/DiagnosticsView.swift', 'App/Theme/ThemeStore.swift', 'App/Sources/SourceManager.swift',
                  'App/Network/RemoteCatalogView.swift', 'App/Transfers/TransferPanel.swift', 'App/Browse/ArchiveBrowser.swift',
@@ -624,15 +624,18 @@ def verify_ui_consistency(project, en, zh):
                  'App/Reader/ContentsView.swift', 'App/Reader/ReaderMetadata.swift', 'App/Reader/ReaderHUD.swift', 'App/Video/VideoPlayerView.swift']:
         require(not re.search(r'\b(?:Form|List)\s*[({]', stripped_swift(text(name))), 'UI-16 no unthemed native form/list in ' + name)
     add = swift_body(design, 'struct LVAddMediaSourceButton:')
-    require(all(token in add for token in ['model.importFolder = false', 'model.importing = true', 'model.authorizing = true', 'NetworkSourceManager(', 'onDismiss:']) and 'LVActionSheet(' in add, 'UI-17 three add routes after sheet dismissal')
-    require('SelectionRules.eligible(' in collection_body and '.confirmationDialog(' in collection_body and 'LVSelectionBar {' in collection_body, 'UI-18 capability-aware confirmed multiselect')
+    source_dialogs = text('App/Sources/SourceAccessDialogs.swift')
+    source_rules = text('Core/SourceUIRules.swift')
+    host = text('App/Theme/LVDialogHost.swift')
+    require('model.showAddMediaSources()' in add and 'LVActionSheet' not in design and 'SourceAccessAction.allCases' in source_dialogs and 'case smb, webDAV, catalog, openList, deviceMedia, deviceMusic, folderMedia, folderFiles, backup, theme' in source_rules and all(token in source_dialogs for token in ['selectingPhotos = true', 'importingAudioOnly = true', 'authorizingLibraryRole = libraryRole', 'selectingBackup = true', 'ThemeSelectorDialog(', 'SourceEditor(']), 'UI-17 ten original source options with real routes')
+    require('SelectionRules.eligible(' in collection_body and '.lvConfirmationDialog(' in collection_body and 'LVSelectionBar {' in collection_body, 'UI-18 capability-aware confirmed multiselect')
     require(all(token in collection_body for token in ['historyAuthorization.permitsSearch()', 'historyPolicy.enabled', 'historyPolicy.recordSearches']), 'UI-19 search history authorization')
     mini = text('App/Music/MusicMiniPlayer.swift')
     require('MiniPlayerRules.readerPlacement(' in mini and 'session: playback.music' in shell_body and shell_body.index('MusicMiniPlayer(') < shell_body.index('LVNavigationBar(') and 'theme.surfaceContainerHigh' in mini, 'UI-20 shared session mini-player above navigation')
     editor = swift_body(text('App/Sources/SourceManager.swift'), 'struct SourceEditor:')
-    require(all(token in editor for token in ['LVForm {', 'SecureField(', 'try await test()', 'workspace.save(', 'workspace.approveAlternate(', '.confirmationDialog(']) and '"network_rebind_confirm"' in text('App/Sources/SourceManager.swift'), 'UI-21 source credential and approval controls')
-    require('.confirmationDialog(' in text('App/Backup/RestorePreview.swift') and '.confirmationDialog(' in history and '.confirmationDialog(' in collection_body, 'UI-22 restore / clear / delete confirmations')
-    keys = {'add_media_source', 'search_no_results', 'category_empty', 'directory_empty', 'history_empty', 'clear_search', 'theme_preview', 'settings_appearance_usage', 'settings_sources_storage', 'settings_security_system'}
+    require(all(token in editor for token in ['ScrollView {', 'editorActions', 'SourceUIRules.title(', 'SourceUIRules.smb(', 'SecureField(', 'try await test()', 'workspace.save(', 'workspace.approveAlternate(', '.lvConfirmationDialog(']) and '"network_rebind_confirm"' in text('App/Sources/SourceManager.swift'), 'UI-21 source credential and approval controls')
+    require('.lvConfirmationDialog(' in text('App/Backup/RestorePreview.swift') and '.lvConfirmationDialog(' in history and '.lvConfirmationDialog(' in collection_body, 'UI-22 restore / clear / delete confirmations')
+    keys = {'add_media_source', 'search_no_results', 'category_empty', 'directory_empty', 'history_empty', 'clear_search', 'theme_preview', 'search_library', 'search_history', 'source_access_folder_media', 'source_access_folder_files', 'network_add_smb', 'catalog_add', 'grid_cards'}
     require(keys <= en.keys() and keys <= zh.keys(), 'UI-23 new copy in both languages')
     require(re.findall(r'Palette\(id: (\d+),', text('Core/PaletteCatalog.swift')) == [str(i) for i in range(1, 70)] and 'if dark && selected == 1 { selected = 2 }' in text('Core/ThemeRules.swift'), 'UI-24 palette IDs and Solarized pairing')
     settings = project['settings']['base']; target = project['targets']['LocalViewerReader']['settings']['base']
@@ -640,7 +643,15 @@ def verify_ui_consistency(project, en, zh):
     require('CFBundleShortVersionString' in design and 'CFBundleVersion' in design and all('LVAppVersion.display' in text(name) and '1.1.0 (5)' not in text(name) for name in ['App/Settings/LocalSettings.swift', 'App/Settings/SettingsView.swift']), 'UI version uses actual bundle metadata')
     for name in ['App/Theme/LVDesignSystem.swift', 'App/Theme/ThemeStore.swift']:
         require(not re.search(r'\.(presentationBackground|presentationCornerRadius)\b', stripped_swift(text(name))), 'UI sheet stays compatible with iOS16.0')
-    print('PASS UI-01..UI-25 shared theme / precise chrome / four stacks / empty library / all secondary surfaces / preserved actions')
+    require('var lightPalette = 0' in text('Core/ThemeRules.swift') and 'var darkPalette = 0' in text('Core/ThemeRules.swift') and 'if id == 0 { return dynamic(config, dark: dark) }' in colors and 'id == 0 && !shifted' not in colors, 'UI-26 independent dynamic default in both modes')
+    migration = text('Core/ThemePersistence.swift')
+    require(all(token in migration for token in ['migrationKey', 'originKey', 'value == legacyDefault && !explicit', 'saveUser(', 'restored(']) and 'ThemePersistence.restored(defaults)' in text('Core/BackupPreferences.swift'), 'UI-27 one-time exact fingerprint / explicit user / restored configuration')
+    require('LVTopCorners()).ignoresSafeArea(edges: .bottom)' in host and 'byRoundingCorners: [.topLeft, .topRight]' in host and 'UIWindow(' not in host and 'content.allowsHitTesting(host.current == nil).accessibilityHidden' in host and '.lvDialogRoot(model.dialogs)' in shell, 'UI-28 root modal host / top-only extending bottom surface / privacy boundary')
+    selector = swift_body(text('App/Theme/ThemeStore.swift'), 'struct ThemeSelectorDialog:')
+    require(all(token in selector for token in ['ThemeMenuRules.light', 'ThemeMenuRules.dark', 'ThemeMenuRules.move(', 'in: 50...200, step: 10']) and 'browser_grid_cards' in text('App/Theme/ThemeStore.swift') and 'kind: .task, transparent: true' in source_dialogs, 'UI-29 live transparent selector and independent grid cards')
+    require('PHPickerViewController' in text('App/Library/PhotoMediaPicker.swift') and 'copyItem(at:' in text('App/Library/PhotoMediaPicker.swift') and 'importPhotoCopies(' in shell and 'libraryRole: role' in text('App/AppModel.swift'), 'UI-30 actual Photos import / Files source role persistence')
+    require('static let displayOrder: [HistoryCategory] = [.standard, .galleries, .videos, .music, .ebooks, .files, .opds, .servers, .all]' in text('Core/BrowserRules.swift') and 'HistoryCategory.displayOrder' in history, 'UI-31 display order preserves persisted enum IDs')
+    print('PASS UI-01..UI-31 strict original-source theme / precise chrome / four stacks / empty library / all secondary surfaces / preserved actions')
 
 
 def main():
@@ -667,7 +678,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.1', 'CURRENT_PROJECT_VERSION': '7', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.2', 'CURRENT_PROJECT_VERSION': '8', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')

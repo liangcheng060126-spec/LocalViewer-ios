@@ -1,4 +1,4 @@
-> 当前源码为 **M4 + UI 统一 / 1.1.1 (7)**。本批实测和页面矩阵见 [UI-UNIFICATION-BUILD7.md](UI-UNIFICATION-BUILD7.md) 与 `ui-build7-*` 日志；本地已执行 WSL Swift 6.1.2 测试及全部实现文件语法解析，未执行本批 Xcode 编译、IPA 或真机验收。下文及 `MILESTONE-4.md` / `m4-*` 保留各阶段历史记录。
+> 当前源码为 **M4 + 原版 UI 修复 / 1.1.2 (8)**。本批实测和页面矩阵见 [STRICT-UI-BUILD8.md](STRICT-UI-BUILD8.md) 与 `ui-build8-*` 日志；本地执行 WSL Swift 6.1.2 测试及全部 Swift 文件语法解析，未执行本批 Xcode 编译、IPA 或真机验收。`UI-UNIFICATION-BUILD7.md`、下文及 `MILESTONE-4.md` / `m4-*` 保留各阶段历史记录。
 
 # 实施验证与首次编译关注点
 

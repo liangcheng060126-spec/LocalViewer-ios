@@ -24,6 +24,7 @@ import AVKit
     @ObservedObject var session: MediaSession
     @ObservedObject var controller: VideoPlayerController
     @State private var importingSubtitle = false
+    @State private var pendingSubtitle = false
     @State private var panel: String?
     var body: some View {
         ZStack {
@@ -44,15 +45,17 @@ import AVKit
             .onDisappear { controller.disappear() }
             .onChange(of: session.engine.map { ObjectIdentifier($0) }) { _ in controller.attachPiP() }
             .sheet(isPresented: $importingSubtitle) { DocumentPicker(folder: false, multiple: false) { urls in importingSubtitle = false; if let url = urls.first { session.importSubtitle(url) } } }
-            .sheet(isPresented: Binding(get: { panel != nil }, set: { if !$0 { panel = nil } })) { panelView }
-            .alert("error_title", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) { Button("ok") { session.notice = nil } } message: { Text(LocalizedStringKey(session.notice ?? "playback_open_failed")) }
+            .lvDialog(isPresented: Binding(get: { panel != nil }, set: { if !$0 { panel = nil } }), kind: .popup, transparent: true, popupAnchor: panel, onDismiss: {
+                if pendingSubtitle { pendingSubtitle = false; importingSubtitle = true }
+            }) { panelView }
+            .lvAlert("error_title", isPresented: Binding(get: { session.notice != nil }, set: { if !$0 { session.notice = nil } })) { Button("ok") { session.notice = nil } } message: { Text(LocalizedStringKey(session.notice ?? "playback_open_failed")) }
     }
     private var controls: some View {
         VStack(spacing: 20) {
             HStack {
                 Button(action: coordinator.closeVideo) { Image(systemName: "xmark") }.accessibilityLabel(Text("playback_close"))
                 Text(session.current?.item.title ?? "").lineLimit(1); Spacer()
-                Button { panel = "queue" } label: { Image(systemName: "list.bullet") }.accessibilityLabel(Text("playback_queue"))
+                Button { panel = "queue" } label: { Image(systemName: "list.bullet") }.accessibilityLabel(Text("playback_queue")).lvPopupAnchor("queue")
                 Button(action: controller.rotate) { Image(systemName: "rotate.right") }.accessibilityLabel(Text("playback_rotate"))
                 Button(action: controller.startPiP) { Image(systemName: "pip.enter") }.accessibilityLabel(Text("playback_pip"))
             }
@@ -67,8 +70,8 @@ import AVKit
             HStack {
                 PlaybackRateMenu(session: session)
                 Menu("playback_scale") { ForEach(VideoScale.allCases, id: \.rawValue) { scale in Button(LocalizedStringKey("playback_scale_" + scale.rawValue)) { session.scale = scale } } }
-                Button("playback_tracks") { panel = "tracks" }
-                Button("playback_chapters") { panel = "chapters" }.disabled(session.engine?.chapters.isEmpty != false)
+                Button("playback_tracks") { panel = "tracks" }.lvPopupAnchor("tracks")
+                Button("playback_chapters") { panel = "chapters" }.lvPopupAnchor("chapters").disabled(session.engine?.chapters.isEmpty != false)
                 PlaybackEngineMenu(session: session)
             }.font(.caption)
         }.padding(20).background(LinearGradient(colors: [.black.opacity(0.8), .clear, .black.opacity(0.85)], startPoint: .top, endPoint: .bottom))
@@ -89,7 +92,7 @@ import AVKit
             Section("playback_subtitle_tracks") {
                 Button("playback_subtitle_off") { session.clearSubtitle() }
                 ForEach(session.engine?.subtitleTracks ?? []) { track in Button(track.title) { session.subtitle = nil; session.engine?.selectSubtitle(track.id) } }
-                Button("playback_subtitle_import") { panel = nil; Task { try? await Task.sleep(nanoseconds: 350_000_000); importingSubtitle = true } }
+                Button("playback_subtitle_import") { pendingSubtitle = true; panel = nil }
                 Picker("charset_auto", selection: $session.subtitleCharset) { ForEach(TextCharset.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) } }.onChange(of: session.subtitleCharset) { _ in session.reparseSubtitle() }
                 Stepper(value: $session.subtitleOffset, in: -3_600_000...3_600_000, step: 100) { Text(String(format: NSLocalizedString("playback_subtitle_offset", comment: ""), Double(session.subtitleOffset) / 1000)) }
             }

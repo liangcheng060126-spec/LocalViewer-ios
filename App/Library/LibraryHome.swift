@@ -20,15 +20,21 @@ import SwiftUI
             return [.image, .gallery, .archive, .pdf, .text, .epub, .ebook].contains(item.kind)
         }
     }
-    private var hasSources: Bool { !model.catalog.sources.filter(\.libraryRole).isEmpty || !network.sources.isEmpty }
+    private var hasSources: Bool { !model.catalog.sources.filter(\.libraryRole).isEmpty }
     private var categoryFilters: some View {
-        HStack(spacing: 0) {
-            LVFilterRow(values: [0, 1, 2, 3], selection: $category) { ["photos", "videos", "books", "music_library"][$0] }
+        HStack {
             Menu {
-                Button("directory_grouping") { router.grouped.toggle() }
+                Button("photos") { category = 0; router.libraryMusic = false; router.libraryVideo = false }
+                Button("videos") { category = 1; router.libraryVideo = true; router.libraryMusic = false }
+                Button("books") { category = 2; router.libraryMusic = false; router.libraryVideo = false }
+                Button("music_library") { category = 3; router.libraryMusic = true }
+                Button("appearance") { model.showThemeSelector() }
                 NavigationLink("comic_series", value: AppRoute.settings("series"))
-            } label: { Image(systemName: "ellipsis").frame(width: 48, height: 48) }.accessibilityLabel(Text("more"))
-        }
+            } label: { HStack { Text(LocalizedStringKey(router.libraryMusic ? "music_library" : router.libraryVideo ? "videos" : category == 2 ? "books" : "photos")).font(.system(size: 22)); Image(systemName: "arrowtriangle.down.fill").font(.system(size: 10)) } }
+                .onLongPressGesture { router.grouped.toggle() }
+            Spacer()
+            Button { router.grouped.toggle() } label: { Image(systemName: "repeat").frame(width: 36, height: 48) }.accessibilityLabel(Text("directory_grouping"))
+        }.padding(.horizontal, 16).padding(.vertical, 8)
     }
     var body: some View {
         LVScreen {
@@ -37,7 +43,7 @@ import SwiftUI
             } else {
                 MediaCollection(model: model, items: values, context: "library:\(router.libraryMusic):\(router.libraryVideo):\(category):\(router.grouped)", librarySections: true,
                     header: candidates.isEmpty && !hasSources ? nil : AnyView(categoryFilters),
-                    emptyLibrary: candidates.isEmpty && !hasSources, externalQuery: $query)
+                    emptyLibrary: !hasSources, externalQuery: $query)
             }
         }
         .onChange(of: category) { value in router.libraryMusic = value == 3; router.libraryVideo = value == 1 }
@@ -46,6 +52,7 @@ import SwiftUI
     }
 }
 @MainActor struct SeriesDetail: View {
+    @Environment(\.themeTokens) private var theme
     @ObservedObject var model: AppModel
     let seriesID: String
     private var series: ComicSeries? { ComicSeries.grouped(model.media).first { $0.id == seriesID } }
@@ -53,7 +60,7 @@ import SwiftUI
         Group {
             if let series = series {
                 VStack {
-                    if let writer = series.writer { Text(writer).foregroundColor(.secondary) }
+                    if let writer = series.writer { Text(writer).foregroundColor(theme.onSurfaceVariant) }
                     if let item = series.resume(history: model.catalog.history) { Button("continue_reading") { model.open(item) }.buttonStyle(.borderedProminent) }
                     MediaCollection(model: model, items: series.chapters, context: "series:" + series.id)
                 }.lvPage().navigationTitle(series.title)

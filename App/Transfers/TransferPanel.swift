@@ -1,6 +1,7 @@
 import SwiftUI
 
 @MainActor struct TransferPanel: View {
+    @Environment(\.themeTokens) private var theme
     @ObservedObject var workspace: NetworkWorkspace
     @ObservedObject var center: TransferCenter
     var body: some View {
@@ -13,7 +14,7 @@ import SwiftUI
                         ProgressView(value: min(Double(job.bytes), Double(job.total)), total: Double(job.total))
                         Text(ByteCountFormatter.string(fromByteCount: job.bytes, countStyle: .file) + " / " + ByteCountFormatter.string(fromByteCount: job.total, countStyle: .file)).font(.caption.monospacedDigit())
                     }
-                    if let error = job.error { Text(LocalizedStringKey(error.key)).font(.caption).foregroundColor(.secondary) }
+                    if let error = job.error { Text(LocalizedStringKey(error.key)).font(.caption).foregroundColor(theme.onSurfaceVariant) }
                     HStack {
                         switch job.state {
                         case .queued, .running: Button("network_pause") { center.event(job.id, .pause) }; Button("cancel", role: .destructive) { center.event(job.id, .cancel) }
@@ -28,8 +29,8 @@ import SwiftUI
                 }.padding(.vertical, 4)
             }
             if center.jobs.isEmpty { Text("network_no_transfers") }
-            if let error = workspace.failure { Text(LocalizedStringKey(error.key)).foregroundColor(.secondary) }
-            Text("network_transfer_help").font(.footnote).foregroundColor(.secondary)
+            if let error = workspace.failure { Text(LocalizedStringKey(error.key)).foregroundColor(theme.onSurfaceVariant) }
+            Text("network_transfer_help").font(.footnote).foregroundColor(theme.onSurfaceVariant)
         }.navigationTitle("network_transfers")
     }
 }

@@ -1,8 +1,9 @@
 import SwiftUI
 
 @MainActor struct ContentsView: View {
+    @Environment(\.themeTokens) private var theme
     @ObservedObject var session: ReaderSession
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.lvDismiss) private var dismiss
     @State private var search = ""
     private var entries: [ContentsEntry] {
         let contents = session.contents.isEmpty ? (0..<session.pageCount).map { ContentsEntry(id: $0, title: "\($0 + 1)", depth: 0, offset: 0, page: $0) } : session.contents.filter { !($0.page == 0 && $0.title == session.book.sourceName) }
@@ -21,7 +22,7 @@ import SwiftUI
                             HStack {
                                 Text(entry.title).padding(.leading, CGFloat(min(6, entry.depth) * 12))
                                 Spacer()
-                                Text("\(entry.page + 1)").font(.caption.monospacedDigit()).foregroundColor(.secondary)
+                                Text("\(entry.page + 1)").font(.caption.monospacedDigit()).foregroundColor(theme.onSurfaceVariant)
                                 if entry.id == currentID { Image(systemName: "checkmark") }
                             }
                         }.id(entry.id)

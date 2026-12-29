@@ -17,7 +17,7 @@ import Foundation
                 }.onChange(of: preferences.integer("pref_press_hold_zoom")) { value in if value > 0 { preferences.set("pref_last_press_hold_zoom", value) } }
                 Button("restore_hold_zoom") { preferences.set("pref_press_hold_zoom", preferences.integer("pref_last_press_hold_zoom")) }
                 Toggle("hold_zoom_toggle", isOn: boolean("pref_press_hold_zoom_toggle"))
-                Text("gesture_help").font(.caption).foregroundColor(.secondary)
+                Text("gesture_help").font(.caption).foregroundColor(theme.onSurfaceVariant)
             }
             Section("pages") {
                 Toggle("dual_landscape", isOn: boolean("pref_dual_page_landscape"))

@@ -75,18 +75,16 @@ import Combine
             .onChange(of: session.showContents) { visible in if visible { stopSlideshow() } }
             .onChange(of: showSettings) { visible in if visible { stopSlideshow() } }
             .onChange(of: driver.active) { active in if active { stopSlideshow() }; display.update(preferences: preferences, autoPlaying: active || slideshow.active) }
-            .sheet(isPresented: $session.showContents) { ContentsView(session: session) }
-            .sheet(isPresented: $showSettings) { NavigationStack { SettingsView(preferences: preferences, diagnostics: nil, store: nil) } }
-            .sheet(isPresented: $showThumbnails) { ReaderPhotoGrid(session: session) }
-            .sheet(isPresented: $showFilters) { NavigationStack { ReaderFilters(preferences: preferences) } }
+            .lvDialog(isPresented: $session.showContents, kind: .bottom, transparent: true) { ContentsView(session: session) }
+            .lvDialog(isPresented: $showSettings, kind: .readerSettings, transparent: true) { NavigationStack { SettingsView(preferences: preferences, diagnostics: nil, store: nil) } }
+            .lvDialog(isPresented: $showThumbnails, kind: .readerPhotos(session.pageCount), transparent: true) { ReaderPhotoGrid(session: session) }
+            .lvDialog(isPresented: $showFilters, kind: .readerSettings, transparent: true) { NavigationStack { ReaderFilters(preferences: preferences) } }
             .sheet(item: $pageExport) { ExportSheet(package: $0) }
-            .sheet(isPresented: $showMetadata) { ReaderMetadataView(values: metadata) }
-            .confirmationDialog("page_menu", isPresented: $session.showImageMenu, titleVisibility: .visible) {
-                Button("contents") { session.openContents() }
-                Button("reset_zoom") { session.zoomAction?(1, nil, true) }
-                Button("cancel", role: .cancel) {}
+            .lvDialog(isPresented: $showMetadata, kind: .bottom) { ReaderMetadataView(values: metadata) }
+            .lvDialog(isPresented: $session.showImageMenu, kind: .bottom) {
+                LVReaderPageMenu(session: session)
             }
-            .alert("error_title", isPresented: Binding(get: { session.ready && session.errorKey != nil }, set: { if !$0 { session.clearError() } })) {
+            .lvAlert("error_title", isPresented: Binding(get: { session.ready && session.errorKey != nil }, set: { if !$0 { session.clearError() } })) {
                 Button("ok", role: .cancel) { session.clearError() }
             } message: { Text("error_save") }
     }
@@ -182,5 +180,18 @@ import Combine
         Picker("charset", selection: Binding(get: { session.requestedCharset }, set: { value in driver.stop(); session.reload(charset: value) })) {
             ForEach(TextCharset.allCases, id: \.rawValue) { value in Text(LocalizedStringKey(value.label)).tag(value) }
         }.pickerStyle(.menu)
+    }
+}
+
+@MainActor private struct LVReaderPageMenu: View {
+    @ObservedObject var session: ReaderSession
+    @Environment(\.lvDismiss) private var close
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("page_menu").font(.system(size: 22))
+            Button("contents") { close(); session.openContents() }.frame(minHeight: 48)
+            Button("reset_zoom") { session.zoomAction?(1, nil, true); close() }.frame(minHeight: 48)
+            Button("cancel", action: close).frame(minHeight: 48)
+        }.padding(24).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 @MainActor struct DiagnosticsView: View {
+    @Environment(\.themeTokens) private var theme
     @ObservedObject var service: DiagnosticsService
     let store: LibraryStore
     @State private var copied = false
@@ -16,13 +17,13 @@ import UIKit
                 }
             }.disabled(service.running)
             if service.running { ProgressView("running") }
-            if copied { Text("copied").foregroundColor(.secondary) }
+            if copied { Text("copied").foregroundColor(theme.onSurfaceVariant) }
             if let report = service.report {
                 ForEach(Probe.allCases, id: \.rawValue) { probe in
-                    HStack { Text(LocalizedStringKey("probe_" + probe.rawValue)); Spacer(); Text(LocalizedStringKey("status_" + (report.probes[probe.rawValue] ?? .untested).rawValue)).foregroundColor(.secondary) }
+                    HStack { Text(LocalizedStringKey("probe_" + probe.rawValue)); Spacer(); Text(LocalizedStringKey("status_" + (report.probes[probe.rawValue] ?? .untested).rawValue)).foregroundColor(theme.onSurfaceVariant) }
                 }
             }
-            Text("gestures_untested").font(.caption).foregroundColor(.secondary)
+            Text("gestures_untested").font(.caption).foregroundColor(theme.onSurfaceVariant)
         }.navigationTitle("diagnostics")
     }
 }

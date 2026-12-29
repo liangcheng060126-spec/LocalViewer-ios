@@ -30,6 +30,13 @@ struct LVThemeTokens {
     var onSurfaceVariant: Color { palette.onSurfaceVariant.color }
     var outline: Color { palette.outline.color }
     var outlineVariant: Color { palette.outlineVariant.color }
+    var inverseSurface: Color { palette.inverseSurface.color }
+    var inversePrimary: Color { palette.inversePrimary.color }
+    var inverseOnSurface: Color { palette.inverseOnSurface.color }
+    var error: Color { palette.error.color }
+    var onError: Color { palette.onError.color }
+    var snackbarContainer: Color { (palette.isDark ? (palette.isDynamic ? RGB(hex: 0x4A4A4A) : palette.surfaceContainerHighest) : palette.inverseSurface).color }
+    var snackbarMessage: Color { (palette.isDark ? palette.onSurface : palette.inverseOnSurface).color }
     var surfaceTint: Color { primary }
     var selectedIcon: Color { palette.selectedIcon.color }
     var foreground: Color { onSurface }
@@ -85,7 +92,7 @@ struct LVForm<Content: View>: View {
     let content: Content
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View {
-        Form { content.listRowBackground(theme.surfaceContainerLow).listRowSeparatorTint(theme.outlineVariant) }
+        Form { content.listRowBackground(theme.background).listRowSeparatorTint(theme.outlineVariant) }
             .scrollContentBackground(.hidden).tint(theme.primary).lvPage()
             .environment(\.defaultMinListRowHeight, 56)
     }
@@ -96,8 +103,8 @@ struct LVList<Content: View>: View {
     let content: Content
     init(root: Bool = false, @ViewBuilder content: () -> Content) { self.root = root; self.content = content() }
     var body: some View {
-        List { content.listRowBackground(theme.surfaceContainerLow).listRowSeparatorTint(theme.outlineVariant) }
-            .listStyle(.insetGrouped).scrollContentBackground(.hidden).lvPage()
+        List { content.listRowBackground(theme.background).listRowSeparatorTint(theme.outlineVariant) }
+            .listStyle(.plain).scrollContentBackground(.hidden).lvPage()
             .environment(\.defaultMinListRowHeight, 56)
             .toolbar(root ? .hidden : .visible, for: .navigationBar)
     }
@@ -108,7 +115,8 @@ private struct LVSearchSpacing: ViewModifier {
     func body(content: Content) -> some View {
         // Two margin layers match SearchBarScreen's capped outer width. On a
         // 360pt phone this yields a 312pt capsule; tablets cap at 680pt visible.
-        let margin: CGFloat = sizeClass == .regular ? 20 : LVLayout.searchMargin / 2
+        let screen = UIScreen.main.bounds
+        let margin: CGFloat = min(screen.width, screen.height) >= 720 && screen.width > screen.height ? 76 : sizeClass == .regular ? 20 : LVLayout.searchMargin / 2
         content.padding(.horizontal, margin).frame(maxWidth: 720)
             .padding(.horizontal, margin).frame(maxWidth: .infinity)
     }
@@ -144,7 +152,7 @@ struct LVCapsuleSearchBar<Leading: View, Trailing: View>: View {
                 Button { focused = false; query = "" } label: { Image(systemName: "xmark") }
                     .frame(width: 40, height: 48).accessibilityLabel(Text("cancel"))
             }
-            trailing.frame(width: 48, height: 48)
+            trailing.frame(minWidth: 48, minHeight: 48)
           }.font(.system(size: 24)).foregroundColor(theme.onSurfaceVariant)
             .padding(.horizontal, 4).frame(height: LVLayout.searchHeight)
           if focused && query.isEmpty && !suggestions.isEmpty {
@@ -179,8 +187,9 @@ struct LVTopPillBar<Actions: View>: View {
 }
 struct LVTopAppBar: View {
     let title: String
+    var back: (() -> Void)?
     @Environment(\.themeTokens) private var theme
-    var body: some View { HStack { Text(LocalizedStringKey(title)).font(LVTypography.title); Spacer() }.padding(.horizontal, 16).frame(height: 64).background(theme.surface) }
+    var body: some View { HStack { if let back = back { Button(action: back) { Image(systemName: "arrow.left").frame(width: 48, height: 48) }.accessibilityLabel(Text("back")) }; Text(LocalizedStringKey(title)).font(LVTypography.title); Spacer() }.padding(.horizontal, back == nil ? 16 : 4).frame(height: 64).background(theme.surface) }
 }
 
 @MainActor private struct LVNavigationItem: View {
@@ -197,7 +206,7 @@ struct LVTopAppBar: View {
         VStack(spacing: 4) {
             ZStack {
                 Capsule().fill(selected ? theme.secondaryContainer : .clear).frame(width: 56, height: 32)
-                Image(systemName: icon).font(.system(size: 22, weight: .medium)).frame(width: 24, height: 24)
+                LVMaterialIcon(name: tab == .library ? "LibraryBooks" : tab == .browse ? "Explore" : tab == .history ? "History" : "Settings", outlined: !selected)
                     .foregroundColor(selected ? theme.selectedIcon : theme.onSurfaceVariant)
             }.frame(width: 56, height: 32)
             Text(LocalizedStringKey(tab.rawValue)).font(LVTypography.label).foregroundColor(selected ? theme.primary : theme.onSurfaceVariant)
@@ -261,7 +270,10 @@ struct LVEmptyState: View {
     var prominent = false
     @Environment(\.themeTokens) private var theme
     var body: some View {
-        VStack(spacing: 16) { Image(systemName: icon).resizable().scaledToFit().frame(width: prominent ? 120 : 64, height: prominent ? 120 : 64).foregroundColor(theme.primary); Text(LocalizedStringKey(title)).font(LVTypography.body).foregroundColor(theme.onSurfaceVariant).multilineTextAlignment(.center) }
+        VStack(spacing: 16) {
+            if icon == "clock.arrow.circlepath" { LVMaterialIcon(name: "History", dimension: prominent ? 120 : 64).foregroundColor(theme.primary) }
+            else { Image(systemName: icon).resizable().scaledToFit().frame(width: prominent ? 120 : 64, height: prominent ? 120 : 64).foregroundColor(theme.primary) }
+            Text(LocalizedStringKey(title)).font(LVTypography.body).foregroundColor(theme.onSurfaceVariant).multilineTextAlignment(.center) }
             .padding(16).frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
@@ -292,7 +304,7 @@ struct LVMediaCard<Cover: View, Detail: View>: View {
     var body: some View {
         Group {
             if grid { VStack(alignment: .leading, spacing: 6) { cover; detail.padding(.horizontal, 6) } }
-            else { HStack(spacing: 16) { cover.frame(width: tablet ? 80 : 56, height: tablet ? 80 : 56).clipShape(RoundedRectangle(cornerRadius: 12)); detail; Spacer(minLength: 0) }.padding(.horizontal, 16).padding(.vertical, 8) }
+            else { HStack(spacing: 16) { cover.frame(width: tablet ? 80 : 56).clipShape(RoundedRectangle(cornerRadius: 12)); detail; Spacer(minLength: 0) }.padding(.horizontal, 16).padding(.vertical, 8) }
         }
     }
 }
@@ -304,9 +316,9 @@ struct LVFilterRow<Value: Hashable>: View {
     @Environment(\.themeTokens) private var theme
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) { ForEach(values, id: \.self) { value in
+            HStack(spacing: history ? 6 : 8) { ForEach(values, id: \.self) { value in
                 Button { selection = value } label: { Text(LocalizedStringKey(label(value))).font(LVTypography.section).padding(.horizontal, history ? 12 : 16).frame(minHeight: history ? 40 : 36).foregroundColor(selection == value ? theme.onSecondaryContainer : theme.onSurfaceVariant).background(selection == value ? theme.secondaryContainer : history ? theme.surfaceContainer : theme.surfaceContainerLow, in: RoundedRectangle(cornerRadius: history ? 12 : 20)) }.buttonStyle(.plain)
-            } }.padding(.horizontal, 12).padding(.vertical, 4)
+            } }.padding(.horizontal, history ? 20 : 12).padding(.vertical, 4)
         }
     }
 }
@@ -316,49 +328,17 @@ struct LVSelectionBar<Content: View>: View {
     init(@ViewBuilder content: () -> Content) { self.content = content() }
     var body: some View { ScrollView(.horizontal, showsIndicators: false) { content.padding(12).frame(minHeight: 48) }.background(theme.surfaceContainerHigh) }
 }
-struct LVSheetSurface<Content: View>: View {
-    let content: Content
-    @Environment(\.themeTokens) private var theme
-    init(@ViewBuilder content: () -> Content) { self.content = content() }
-    var body: some View { VStack(alignment: .leading, spacing: 12) { content }.padding(20).padding(.bottom, 12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).background(theme.surfaceContainerLow.ignoresSafeArea()).clipShape(RoundedRectangle(cornerRadius: 28)) }
-}
-struct LVActionSheet<Content: View>: View {
-    let title: String
-    let cancel: () -> Void
-    let content: Content
-    init(_ title: String, cancel: @escaping () -> Void, @ViewBuilder content: () -> Content) { self.title = title; self.cancel = cancel; self.content = content() }
-    var body: some View { LVSheetSurface { Text(LocalizedStringKey(title)).font(.system(size: 20, weight: .medium)); content; Button("cancel", action: cancel).frame(maxWidth: .infinity, minHeight: 48) }.presentationDetents([.height(320)]) }
-}
 @MainActor struct LVAddMediaSourceButton: View {
     @ObservedObject var model: AppModel
     var primary = true
-    @State private var showing = false
-    @State private var pending: Int?
-    @State private var network = false
-    @Environment(\.themeTokens) private var theme
     var body: some View {
         Group {
-            if primary { LVPrimaryPillButton(title: "add_media_source") { showing = true } }
-            else { Button { showing = true } label: { Image(systemName: "plus").font(.system(size: 24)).frame(width: 48, height: 48) }.accessibilityLabel(Text("add_media_source")) }
+            if primary { LVPrimaryPillButton(title: "add_media_source") { model.showAddMediaSources() } }
+            else { Button { model.showAddMediaSources() } label: { Image(systemName: "plus").font(.system(size: 24)).frame(width: 48, height: 48) }.accessibilityLabel(Text("add_media_source")) }
         }.disabled(model.busy || model.store == nil)
-            .sheet(isPresented: $showing, onDismiss: {
-                let action = pending; pending = nil
-                if action == 0 { model.importFolder = false; model.importing = true }
-                if action == 1 { model.authorizing = true }
-                if action == 2 { network = true }
-            }) {
-                LVActionSheet("add_media_source", cancel: { showing = false }) {
-                    sourceAction("import_files", icon: "doc.badge.plus", action: 0)
-                    sourceAction("authorize_folder", icon: "folder.badge.plus", action: 1)
-                    sourceAction("network_add_source", icon: "network", action: 2)
-                }
-            }
-            .sheet(isPresented: $network) { NavigationStack { NetworkSourceManager(workspace: model.network).toolbar { ToolbarItem(placement: .cancellationAction) { Button("done") { network = false } } } } }
-    }
-    private func sourceAction(_ key: String, icon: String, action: Int) -> some View {
-        Button { pending = action; showing = false } label: { HStack(spacing: 16) { Image(systemName: icon).font(.system(size: 24)).foregroundColor(theme.primary).frame(width: 24); Text(LocalizedStringKey(key)).font(LVTypography.body); Spacer() }.frame(minHeight: 56).foregroundColor(theme.onSurface) }.buttonStyle(.plain)
     }
 }
+
 enum LVAppVersion {
     static var display: String {
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"

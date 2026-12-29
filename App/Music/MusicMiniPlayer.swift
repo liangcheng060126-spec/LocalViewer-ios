@@ -13,9 +13,9 @@ import SwiftUI
                     if let image = session.artwork { Image(uiImage: image).resizable().scaledToFill().frame(width: 40, height: 40).clipped().cornerRadius(6) }
                     else { Image(systemName: "music.note").frame(width: 40, height: 40) }
                     if placement != .docked { Text(session.tags.title.isEmpty ? session.current?.item.title ?? "" : session.tags.title).font(.subheadline).lineLimit(1); Spacer() }
-                    Button { session.toggle() } label: { Image(systemName: session.playIntent ? "pause.fill" : "play.fill") }.accessibilityLabel(Text(session.playIntent ? "playback_pause" : "playback_play"))
+                    Button { session.toggle() } label: { Image(systemName: session.playIntent ? "pause.fill" : "play.fill") }.frame(width: 48, height: 48).accessibilityLabel(Text(session.playIntent ? "playback_pause" : "playback_play"))
                     if placement != .docked { Button { session.advance(1) } label: { Image(systemName: "forward.end.fill") }.accessibilityLabel(Text("playback_next")); Button { coordinator.closeMusic() } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("playback_close")) }
-                }.padding(10).frame(height: 60).background(theme.surfaceContainerHigh).clipShape(RoundedRectangle(cornerRadius: 16))
+                }.padding(.horizontal, 10).padding(.vertical, 4).frame(height: 60).background(theme.surfaceContainerHigh).clipShape(RoundedRectangle(cornerRadius: 16)).shadow(radius: reader ? 0 : 3)
                     .frame(maxWidth: placement == .docked ? 120 : .infinity, alignment: .trailing)
                     .frame(maxWidth: .infinity, alignment: .trailing)
                     .contentShape(Rectangle())

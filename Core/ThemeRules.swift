@@ -55,8 +55,8 @@ struct Palette: Equatable {
 }
 struct ThemeConfiguration: Codable, Equatable {
     var mode: ThemeMode = .system
-    var lightPalette = 22
-    var darkPalette = 21
+    var lightPalette = 0
+    var darkPalette = 0
     var colorfulDark = true
     var amoled = false
     var defaultBackground = false
@@ -78,6 +78,7 @@ enum ThemeRules {
     static func colors(_ config: ThemeConfiguration, systemDark: Bool) -> ThemeColors {
         let dark = config.mode == .dark || (config.mode == .system && systemDark)
         let id = selection(config, dark: dark)
+        if id == 0 { return LVThemePalette.dynamic(config, dark: dark).readerColors }
         let palette = Palette.catalog.first { $0.id == id } ?? (dark ? .glacierMist : .charcoalMint)
         let s = palette.shades
         let shifted = dark && config.colorfulDark

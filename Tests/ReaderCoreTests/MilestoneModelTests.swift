@@ -106,25 +106,25 @@ final class ThemeRulesTests: XCTestCase {
         XCTAssertEqual(Palette.glacierMist.shades.map(\.hex), [0x1B232A, 0x2D4A53, 0x86B3C4, 0xD0E4EE, 0xF7FBFF])
     }
     func testDefaultLightRoles() {
-        let c = ThemeRules.colors(ThemeConfiguration(), systemDark: false)
+        let c = ThemeRules.colors(ThemePersistence.legacyDefault, systemDark: false)
         XCTAssertEqual(c.background.hex, 0xCAD2C5); XCTAssertEqual(c.foreground.hex, 0x2F3E46); XCTAssertEqual(c.accent.hex, 0x354F52); XCTAssertEqual(c.container.hex, 0x84A98C)
     }
     func testColorfulDarkShiftAndOverridePrecedence() {
-        var configuration = ThemeConfiguration(); configuration.amoled = true; configuration.defaultBackground = true
+        var configuration = ThemePersistence.legacyDefault; configuration.amoled = true; configuration.defaultBackground = true
         let c = ThemeRules.colors(configuration, systemDark: true)
         XCTAssertEqual(c.background.hex, 0x2D4A53); XCTAssertEqual(c.foreground.hex, 0xFFFFFF); XCTAssertEqual(c.accent.hex, 0xF7FBFF); XCTAssertEqual(c.secondary.hex, 0xD0E4EE)
     }
     func testAMOLEDPureBlack() {
-        var configuration = ThemeConfiguration(); configuration.colorfulDark = false; configuration.amoled = true
+        var configuration = ThemePersistence.legacyDefault; configuration.colorfulDark = false; configuration.amoled = true
         XCTAssertEqual(ThemeRules.colors(configuration, systemDark: true).background.hex, 0)
     }
     func testSystemAndExplicitModes() {
-        var configuration = ThemeConfiguration(); configuration.mode = .light
+        var configuration = ThemePersistence.legacyDefault; configuration.mode = .light
         XCTAssertEqual(ThemeRules.colors(configuration, systemDark: true), ThemeRules.colors(configuration, systemDark: false))
         configuration.mode = .dark; XCTAssertEqual(ThemeRules.colors(configuration, systemDark: false).background.hex, 0x2D4A53)
     }
     func testFollowLightAndContainerInterpolation() {
-        var configuration = ThemeConfiguration(); configuration.darkPalette = -1
+        var configuration = ThemePersistence.legacyDefault; configuration.darkPalette = -1
         let colors = ThemeRules.colors(configuration, systemDark: true)
         XCTAssertEqual(colors.background.hex, 0x354F52); XCTAssertEqual(colors.surfaces.count, 4)
         XCTAssertEqual(colors.surfaces[0], colors.background.mixed(with: Palette.charcoalMint.shades[2], amount: 0.12))
@@ -139,20 +139,20 @@ final class ThemeRulesTests: XCTestCase {
         for palette in Palette.catalog { XCTAssertEqual(palette.shades.count, 5); XCTAssertEqual(palette.shades.map(\.luminance), palette.shades.map(\.luminance).sorted()) }
     }
     func testSolarizedPairAndForeground() {
-        var configuration = ThemeConfiguration(); configuration.lightPalette = 1; configuration.darkPalette = -1
+        var configuration = ThemePersistence.legacyDefault; configuration.lightPalette = 1; configuration.darkPalette = -1
         XCTAssertEqual(ThemeRules.selection(configuration, dark: true), 2)
         XCTAssertEqual(ThemeRules.colors(configuration, systemDark: false).foreground.hex, 0x586E75)
         XCTAssertEqual(ThemeRules.colors(configuration, systemDark: true).foreground.hex, 0x93A1A1)
     }
     func testNonColorfulDarkAndBackgroundOverrides() {
-        var configuration = ThemeConfiguration(); configuration.colorfulDark = false
+        var configuration = ThemePersistence.legacyDefault; configuration.colorfulDark = false
         let base = ThemeRules.colors(configuration, systemDark: true)
         XCTAssertEqual(base.background.hex, 0x1B232A); XCTAssertEqual(base.accent.hex, 0xD0E4EE); XCTAssertEqual(base.secondary.hex, 0x86B3C4)
         configuration.defaultBackground = true
         XCTAssertEqual(ThemeRules.colors(configuration, systemDark: true).background.hex, 0x2A2A2A)
         XCTAssertEqual(ThemeRules.colors(configuration, systemDark: false).background.hex, 0xFFFFFF)
     }
-    func testDynamicAndUnknownSelection() { var configuration = ThemeConfiguration(); configuration.lightPalette = 0; XCTAssertEqual(ThemeRules.selection(configuration, dark: false), 0); configuration.lightPalette = 999; XCTAssertEqual(ThemeRules.selection(configuration, dark: false), 0) }
+    func testDynamicAndUnknownSelection() { var configuration = ThemePersistence.legacyDefault; configuration.lightPalette = 0; XCTAssertEqual(ThemeRules.selection(configuration, dark: false), 0); configuration.lightPalette = 999; XCTAssertEqual(ThemeRules.selection(configuration, dark: false), 0) }
 }
 final class ComicSeriesTests: XCTestCase {
     private func chapter(_ number: String, series: String = "Series") -> MediaItem { var item = MediaFixture.item("Chapter " + number); var book = MediaFixture.book(); book.comic = ComicMetadata(series: series, number: number, title: number, writer: "Writer"); item.book = book; return item }

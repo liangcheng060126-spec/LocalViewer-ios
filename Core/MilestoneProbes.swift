@@ -14,7 +14,7 @@ enum MilestoneProbes {
         case .themeFolders:
             let theme = ThemeConfiguration()
             let key = try FolderPreferences.key(source: ResourceID.importedSource, directory: "probe")
-            return ThemeRules.selection(theme, dark: true) == 21 && ThemeRules.selection(theme, dark: false) == 22 && key.hasSuffix(":probe")
+            return ThemeRules.selection(theme, dark: true) == 0 && ThemeRules.selection(theme, dark: false) == 0 && key.hasSuffix(":probe")
         case .webDAVParser:
             let xml = "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/probe.txt</d:href><d:propstat><d:prop><d:getcontentlength>5</d:getcontentlength></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"
             return try WebDAVParser.parse(Data(xml.utf8), base: URL(string: "https://probe.invalid/")!).first?.size == 5

@@ -25,10 +25,10 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
                 theme.surfaceContainerHigh
                 if PrivacyAuthorization.shared.policy.coverCache, let image = image { Image(uiImage: image).resizable().scaledToFit() }
                 else { Image(systemName: item.kind == .directory ? "folder" : item.kind == .audio ? "music.note" : item.kind == .video ? "film" : "book.closed").font(.largeTitle).foregroundColor(theme.accent) }
-            }.aspectRatio(aspect, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: 20))
+            }.aspectRatio(aspect, contentMode: .fit).clipShape(RoundedRectangle(cornerRadius: aspect == 1 ? 20 : 12))
             if favorite { Image(systemName: "star.fill").foregroundColor(theme.onSecondaryContainer).padding(6).background(theme.secondaryContainer).clipShape(Circle()).padding(4).accessibilityLabel(Text("favorite")) }
             if let book = item.book, book.pageCount > 0 {
-                VStack { Spacer(); HStack { Spacer(); Text("\(min(book.pageCount, book.progress.realPage + 1))/\(book.pageCount)").font(.system(size: 11)).padding(4).frame(minWidth: 28, minHeight: 20).foregroundColor(theme.onSecondaryContainer).background(theme.secondaryContainer, in: Capsule()).padding(4) } }
+                Text("\(book.pageCount)").font(.system(size: 11)).padding(.horizontal, 4).frame(minWidth: 28, minHeight: 20).foregroundColor(theme.onError).background(theme.error, in: Capsule()).padding(4)
             }
         }.task(id: CoverRequest(id: item.id, modified: item.modified, size: item.size)) {
             image = nil
@@ -61,6 +61,9 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
     var emptyLibrary = false
     var externalQuery: Binding<String>?
     var clearHistory: (() -> Void)?
+    var folderTitle: String?
+    @State private var searchingFolder = false
+    @Environment(\.dismiss) private var dismiss
     @State private var localQuery = ""
     private var query: String { externalQuery?.wrappedValue ?? localQuery }
     private var queryBinding: Binding<String> { externalQuery ?? $localQuery }
@@ -83,11 +86,14 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
     private var title: String { selecting ? String(format: NSLocalizedString("selected_count", comment: ""), selection.count) : trash ? "trash" : context.hasPrefix("history:") ? "history" : librarySections ? "library" : "browse" }
     var body: some View {
         VStack(spacing: 0) {
-            LVCapsuleSearchBar(title, query: queryBinding, suggestions: searchSuggestions, submit: { model.rememberSearch(query) }) {
+            if let folderTitle = folderTitle { folderBar(folderTitle) } else {
+            LVCapsuleSearchBar(title, query: queryBinding, prompt: context.hasPrefix("history:") ? "search_history" : "search_library", suggestions: searchSuggestions, submit: { model.rememberSearch(query) }) {
                 if selecting {
                     Button { selecting = false; selection = [] } label: { Image(systemName: "xmark") }.accessibilityLabel(Text("cancel"))
                 } else {
-                    displayMenu.onLongPressGesture { preferences.grid.toggle(); persist() }
+                    if clearHistory != nil {
+                        Button { changeLayout() } label: { Image(systemName: preferences.grid ? "square.grid.2x2" : "list.bullet") }.accessibilityLabel(Text("display_options"))
+                    } else { displayMenu.onLongPressGesture { changeLayout() } }
                 }
             } trailing: {
                 if let clearHistory = clearHistory {
@@ -96,21 +102,44 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
                     Button { Task { await model.scanSources() } } label: { Image(systemName: "arrow.clockwise") }.disabled(model.busy).accessibilityLabel(Text("refresh"))
                 }
             }
+            }
             if let header = header { header }
             if visible.isEmpty { emptyState }
             else {
                 mediaContent
             }
         }.background(theme.background.ignoresSafeArea())
+        .onChange(of: model.preferences.revision) { _ in
+            if librarySections || context.hasPrefix("history:") {
+                preferences.grid = model.preferences.bool("browser_grid")
+                preferences.cellWidth = model.preferences.integer("browser_cell_width")
+            }
+        }
         .onChange(of: context) { _ in selecting = false; selection = [] }
         .safeAreaInset(edge: .bottom) { if selecting { selectionBar } }
         .sheet(item: $package) { ExportSheet(package: $0) }
-        .confirmationDialog("batch_confirm", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible) {
+        .lvConfirmationDialog("batch_confirm", isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }), titleVisibility: .visible) {
             if let action = confirmation {
                 Button(LocalizedStringKey(action == .delete ? "delete_permanently" : "move_trash"), role: .destructive) { model.batch(action, ids: selection); selection = []; confirmation = nil }
             }
             Button("cancel", role: .cancel) { confirmation = nil }
         }
+    }
+    private func changeLayout() {
+        preferences.grid.toggle()
+        if librarySections || context.hasPrefix("history:") { model.preferences.set("browser_grid", preferences.grid) }
+        else { persist() }
+    }
+    private func folderBar(_ title: String) -> some View {
+        HStack(spacing: 0) {
+            Button { if selecting { selecting = false; selection = [] } else { dismiss() } } label: { Image(systemName: selecting ? "xmark" : "arrow.left").frame(width: 48, height: 48) }.accessibilityLabel(Text("back"))
+            if searchingFolder {
+                TextField("search", text: queryBinding).submitLabel(.search).onSubmit { model.rememberSearch(query) }
+            } else { Text(title).font(.system(size: 22)).lineLimit(1); Spacer(minLength: 0) }
+            Button { searchingFolder.toggle(); if !searchingFolder { queryBinding.wrappedValue = "" } } label: { Image(systemName: searchingFolder ? "xmark" : "magnifyingglass").frame(width: 48, height: 48) }.accessibilityLabel(Text("search"))
+            displayMenu.frame(width: 48, height: 48)
+            Button { Task { await model.scanSources() } } label: { Image(systemName: "arrow.clockwise").frame(width: 48, height: 48) }.disabled(model.busy).accessibilityLabel(Text("refresh"))
+        }.frame(height: 64).foregroundColor(theme.onSurfaceVariant).background(theme.surface)
     }
     private var mediaContent: some View {
         ScrollViewReader { proxy in
@@ -122,7 +151,7 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
                             ForEach(visible) { item in cell(item, grid: true).id(item.id) }
                         }
                     } else {
-                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: sizeClass == .regular ? 2 : 1), alignment: .leading, spacing: 12) {
+                        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: UIDevice.current.userInterfaceIdiom == .pad ? (UIScreen.main.bounds.width > UIScreen.main.bounds.height ? 3 : 2) : (UIScreen.main.bounds.width > UIScreen.main.bounds.height ? 2 : 1)), alignment: .leading, spacing: 12) {
                             ForEach(visible) { item in cell(item, grid: false).id(item.id) }
                         }
                     }
@@ -133,11 +162,11 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
                     if let nearest = values.filter({ $0.value >= -10 }).min(by: { a, b in a.value == b.value ? a.key.objectID < b.key.objectID : a.value < b.value }) { model.router.setAnchor(nearest.key, key: context) }
                 }
                 .onAppear {
-                    preferences = model.catalog.folders[context] ?? defaultPreferences
+                    preferences = (librarySections || context.hasPrefix("history:")) ? defaultPreferences : model.catalog.folders[context] ?? defaultPreferences
                     restore(proxy)
                 }
                 .onChange(of: context) { _ in
-                    preferences = model.catalog.folders[context] ?? defaultPreferences
+                    preferences = (librarySections || context.hasPrefix("history:")) ? defaultPreferences : model.catalog.folders[context] ?? defaultPreferences
                     restoredAnchor = false
                     restore(proxy)
                 }
@@ -163,26 +192,42 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         Menu {
             Button(selecting ? "cancel" : "select") { selecting.toggle(); selection = [] }
             if !trash { ImportMenu(model: model) }
-            Button(preferences.grid ? "display_list" : "display_grid") { preferences.grid.toggle(); persist() }
+            if librarySections {
+                Button("appearance") { model.showThemeSelector() }
+                Button("add_media_source") { model.showAddMediaSources() }
+                Button("directory_grouping") { model.router.grouped.toggle() }
+            }
+            Button(preferences.grid ? "display_list" : "display_grid") { changeLayout() }
             Picker("cover_ratio", selection: $preferences.ratio) { ForEach(CoverRatio.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) } }.onChange(of: preferences.ratio) { _ in persist() }
             Picker("subtitle", selection: $preferences.subtitle) { ForEach(SubtitleMode.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) } }.onChange(of: preferences.subtitle) { _ in persist() }
             ForEach(SortField.allCases, id: \.rawValue) { field in Button(LocalizedStringKey(field.label)) { preferences.field = field; persist() } }
             Button(preferences.reversed ? "sort_ascending" : "sort_descending") { preferences.descending[preferences.field.rawValue] = !preferences.reversed; persist() }
             Toggle("favorites_first", isOn: $preferences.favoritesFirst).onChange(of: preferences.favoritesFirst) { _ in persist() }
-            Picker("content_mode", selection: $preferences.mode) { ForEach(BrowseMode.allCases, id: \.rawValue) { Text(LocalizedStringKey("browse_mode_\($0.rawValue)")).tag($0) } }.onChange(of: preferences.mode) { _ in persist() }
+            Picker("content_mode", selection: $preferences.mode) { ForEach(BrowseMode.displayOrder, id: \.rawValue) { Text(LocalizedStringKey("browse_mode_\($0.rawValue)")).tag($0) } }.onChange(of: preferences.mode) { _ in persist() }
             Button("refresh") { Task { await model.scanSources() } }
         } label: { Image(systemName: preferences.grid ? "square.grid.2x2" : "list.bullet") }.accessibilityLabel(Text("display_options"))
     }
     @ViewBuilder private var libraryStrips: some View {
         if !recentItems.isEmpty { DisclosureGroup("recent_opened", isExpanded: $recentExpanded) { strip(recentItems) }.foregroundColor(theme.primary) }
-        let favoriteItems = shelfItems.filter { model.favorites.contains($0.id) }
+        let favoriteItems = shelfItems.filter { model.favorites.contains($0.id) } + favoriteSourceItems
         if !favoriteItems.isEmpty { DisclosureGroup("favorites", isExpanded: $favoritesExpanded) { strip(favoriteItems) }.foregroundColor(theme.primary) }
-        let continuing = recentItems.filter { ($0.book?.progress.realPage ?? 0) > 0 }
-        if !continuing.isEmpty { DisclosureGroup("continue_reading") { strip(continuing) } }
+        if emptyLibrary { LVAddMediaSourceButton(model: model).frame(maxWidth: .infinity).padding(.vertical, 16) }
+        if librarySections { Text(LocalizedStringKey(model.router.libraryVideo ? "videos" : "photos")).font(.system(size: 22)).foregroundColor(theme.onSurface) }
     }
     private var recentItems: [MediaItem] {
         let lookup = Dictionary(uniqueKeysWithValues: shelfItems.map { ($0.id, $0) })
         return Array(model.catalog.history.filter { !$0.directory }.sorted { $0.date > $1.date }.compactMap { lookup[$0.id] }.prefix(50))
+    }
+    private var favoriteSourceItems: [MediaItem] {
+        let local = model.catalog.sources.map { source in
+            MediaItem(location: ResourceLocation(resource: ResourceID(sourceID: source.id, objectID: ""), relativePath: ""), title: source.name,
+                      kind: .directory, sourceKind: .files, size: 0, modified: .distantPast, capabilities: .localReadOnly)
+        }
+        let remote = model.network.sources.map { source in
+            MediaItem(location: ResourceLocation(resource: ResourceID(sourceID: source.id, objectID: ""), relativePath: ""), title: source.name,
+                      kind: .directory, sourceKind: source.kind, size: 0, modified: .distantPast, capabilities: .localReadOnly)
+        }
+        return (local + remote).filter { model.favorites.contains($0.id) }
     }
     private var shelfItems: [MediaItem] {
         let books = Set(items.compactMap { $0.book?.id }), ids = Set(items.map(\.id))
@@ -191,7 +236,9 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         }
     }
     private func strip(_ values: [MediaItem]) -> some View {
-        ScrollView(.horizontal) { HStack(alignment: .top, spacing: 12) { ForEach(values) { item in Button { open(item) } label: { VStack { MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: .square, model: model); Text(item.title).font(.caption).lineLimit(2) }.frame(width: 100) }.buttonStyle(.plain) } } }
+        LazyVGrid(columns: preferences.grid ? [GridItem(.adaptive(minimum: CGFloat(preferences.cellWidth)), spacing: 12)] : [GridItem(.flexible())], spacing: 12) {
+            ForEach(values) { item in cell(item, grid: preferences.grid) }
+        }
     }
     private func subtitle(_ item: MediaItem) -> String {
         switch preferences.subtitle {
@@ -208,13 +255,13 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
             else { open(item) }
         } label: {
             LVMediaCard(grid: grid, tablet: sizeClass == .regular) {
-                MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: grid ? preferences.ratio : .square, model: model)
+                MediaCover(item: item, favorite: model.favorites.contains(item.id), ratio: preferences.ratio, model: model)
             } detail: {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(item.title).font(grid ? LVTypography.label : LVTypography.body).lineLimit(item.book?.comic == nil ? 2 : 3)
                     Text(subtitle(item)).font(.system(size: grid ? 11 : 14)).foregroundColor(theme.onSurfaceVariant).lineLimit(1)
                 }
-            }.background(grid ? Color.clear : theme.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 16))
+            }.background(grid && model.preferences.bool("browser_grid_cards") ? theme.surfaceContainerHigh : Color.clear, in: RoundedRectangle(cornerRadius: 12))
                 .overlay(alignment: .topLeading) { if selecting { Image(systemName: selection.contains(item.id) ? "checkmark.circle.fill" : "circle").font(.system(size: 24)).foregroundColor(theme.onPrimary).padding(4).background(theme.primary, in: Circle()) } }
         }.buttonStyle(.plain)
             .onLongPressGesture { selecting = true; selection.insert(item.id) }
@@ -268,6 +315,8 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
     @ViewBuilder private var emptyState: some View {
         if emptyLibrary && query.isEmpty {
             LVAddMediaSourceButton(model: model).frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if !query.isEmpty && librarySections {
+            Text(LocalizedStringKey(model.router.libraryVideo ? "video_not_found" : "media_not_found")).font(.system(size: 24)).foregroundColor(theme.onSurfaceVariant).frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             LVEmptyState(title: !query.isEmpty ? "search_no_results" : trash ? "trash_empty" : context.hasPrefix("history:") ? "history_empty" : librarySections ? "category_empty" : "directory_empty",
                 icon: !query.isEmpty ? "magnifyingglass" : trash ? "trash" : context.hasPrefix("history:") ? "clock.arrow.circlepath" : "folder", prominent: context.hasPrefix("history:"))
@@ -281,8 +330,8 @@ private struct CoverRequest: Hashable { let id: ResourceID; let modified: Date; 
         Menu {
             Button("import_files") { model.importFolder = false; model.importing = true }
             Button("import_folder") { model.importFolder = true; model.importing = true }
-            Button("authorize_folder") { model.authorizing = true }
-            NavigationLink("network_add_source") { NetworkSourceManager(workspace: model.network) }
+            Button("authorize_folder") { model.showLocalSources(library: true) }
+            Button("network_add_source") { model.showNetworkChooser(includeSMB: true) }
         } label: { Image(systemName: "plus") }.disabled(model.busy || model.store == nil).accessibilityLabel(Text("import_files"))
     }
 }

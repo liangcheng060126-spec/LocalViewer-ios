@@ -3,55 +3,86 @@ import SwiftUI
 @MainActor struct BrowseHome: View {
     @ObservedObject var model: AppModel
     @ObservedObject private var network: NetworkWorkspace
+    @ObservedObject private var preferences: ReaderPreferences
     @Environment(\.themeTokens) private var theme
-    init(model: AppModel) { self.model = model; network = model.network }
+    init(model: AppModel) { self.model = model; network = model.network; preferences = model.preferences }
     var body: some View {
         LVScreen {
             VStack(spacing: 0) {
-                LVTopPillBar("browse", icon: "safari") {
-                    LVAddMediaSourceButton(model: model, primary: false)
-                    Button { model.router.panel = true } label: { Image(systemName: "sidebar.right").font(.system(size: 22)).frame(width: 48, height: 48) }.accessibilityLabel(Text("explorer_windows"))
-                    Menu {
-                        NavigationLink("manage_sources", value: AppRoute.settings("sources"))
-                        ImportMenu(model: model)
-                        Button("refresh") { Task { await model.scanSources() } }
-                    } label: { Image(systemName: "ellipsis").frame(width: 40, height: 48) }.accessibilityLabel(Text("more"))
-                }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 0) { Text("browse").font(.system(size: 22)).padding(.leading, 16); Spacer(minLength: 0); sourceActions }
+                    VStack(alignment: .leading, spacing: 0) { Text("browse").font(.system(size: 22)).padding(.horizontal, 16); HStack(spacing: 0) { Spacer(minLength: 0); sourceActions } }
+                }.frame(minHeight: 64).background(theme.surface)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         sourceGroup("storage") {
-                            NavigationLink(value: AppRoute.folder(ResourceID.importedSource, "")) { sourceCard("app_library", icon: "rectangle.stack") }
-                            NavigationLink(value: AppRoute.trash) { sourceCard("trash", icon: "trash") }
+                            NavigationLink(value: AppRoute.folder(ResourceID.importedSource, "")) { sourceCard("app_library", icon: "Inventory2") }
                         }
-                        sourceGroup("network_sources") {
-                            ForEach(network.sources) { source in
-                                NavigationLink { RemoteCatalogView(workspace: network, sourceID: source.id) } label: { sourceCard(source.name, icon: "network", localized: false) }
+                        if !network.sources.isEmpty {
+                            sourceGroup("network") {
+                                ForEach(network.sources) { source in
+                                    NavigationLink { RemoteCatalogView(workspace: network, sourceID: source.id) } label: {
+                                        sourceCard(source.name, icon: source.kind == .smb ? "Lan" : source.kind == .webDAV ? "Cloud" : source.kind == .opds ? "OPDS" : source.kind.rawValue.capitalized, localized: false)
+                                    }.onLongPressGesture { favorite(source.id) }
+                                }
                             }
-                            NavigationLink { NetworkSourceManager(workspace: network) } label: { sourceCard("network_sources", icon: "network") }
-                            NavigationLink { TransferPanel(workspace: network, center: network.transfers) } label: { sourceCard("network_transfers", icon: "arrow.up.arrow.down") }
                         }
-                        sourceGroup("folders") {
-                            ForEach(model.catalog.sources) { source in
-                                NavigationLink(value: AppRoute.folder(source.id, "")) { sourceCard(source.name, icon: "folder", localized: false, detail: "source_" + source.availability.rawValue) }
+                        if !model.catalog.sources.isEmpty {
+                            sourceGroup("folders") {
+                                ForEach(model.catalog.sources) { source in
+                                    NavigationLink(value: AppRoute.folder(source.id, "")) { sourceCard(source.name, icon: "Folder", localized: false, detail: "source_" + source.availability.rawValue) }
+                                        .onLongPressGesture { favorite(source.id) }
+                                }
                             }
-                            Button { model.authorizing = true } label: { sourceCard("authorize_folder", icon: "folder.badge.plus") }
-                            NavigationLink(value: AppRoute.settings("sources")) { sourceCard("manage_sources", icon: "slider.horizontal.3") }
                         }
-                    }.padding(12).buttonStyle(.plain)
+                    }.padding(.vertical, 12).buttonStyle(.plain)
                 }.refreshable { await model.scanSources() }
             }
         }
     }
+    private var sourceActions: some View {
+        HStack(spacing: 0) {
+            iconButton("LibraryBooks", label: "add_library_source") { model.showLocalSources(library: true) }
+            iconButton("CreateNewFolder", label: "add_folder_source") { model.showLocalSources(library: false) }
+            iconButton("Lan", label: "network_add_source") { model.showNetworkChooser(includeSMB: true) }
+            iconButton("Cloud", label: "webdav_add") { model.editNetwork(.webDAV) }
+            NavigationLink(value: AppRoute.settings("sources")) { LVMaterialIcon(name: "Settings").frame(width: 48, height: 48) }.accessibilityLabel(Text("manage_sources"))
+        }.foregroundColor(theme.onSurfaceVariant)
+    }
+    private func iconButton(_ icon: String, label: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) { LVMaterialIcon(name: icon).frame(width: 48, height: 48) }.accessibilityLabel(Text(LocalizedStringKey(label)))
+    }
+    private func favorite(_ id: UUID) {
+        guard let index = model.index else { return }
+        let resource = ResourceID(sourceID: id, objectID: "")
+        let selected = model.favorites.contains(resource)
+        model.execute { try await index.favorite([resource], value: !selected) }
+    }
     private func sourceGroup<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 8) { Text(LocalizedStringKey(title)).font(LVTypography.section).foregroundColor(theme.primary); LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) { content() } }
+        VStack(alignment: .leading, spacing: 8) {
+            Text(LocalizedStringKey(title)).font(.system(size: 14, weight: .medium)).foregroundColor(theme.primary).padding(.horizontal, 16)
+            if preferences.bool("browser_grid") {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) { content() }.padding(.horizontal, 12)
+            } else { VStack(spacing: 0) { content() } }
+        }
     }
     private func sourceCard(_ title: String, icon: String, localized: Bool = true, detail: String? = nil) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Image(systemName: icon).font(.system(size: 28)).foregroundColor(theme.primary)
-            Text(localized ? NSLocalizedString(title, comment: "") : title).font(LVTypography.body).lineLimit(2)
-            if let detail = detail { Text(LocalizedStringKey(detail)).font(.system(size: 12)).foregroundColor(theme.onSurfaceVariant).lineLimit(2) }
-            Spacer(minLength: 0)
-        }.padding(16).frame(maxWidth: .infinity, minHeight: 120, maxHeight: 120, alignment: .topLeading).foregroundColor(theme.onSurface).background(theme.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 12))
+        Group {
+            if preferences.bool("browser_grid") {
+                VStack(alignment: .leading, spacing: 8) { LVMaterialIcon(name: icon).foregroundColor(theme.primary); sourceText(title, localized: localized, detail: detail); Spacer(minLength: 0) }
+                    .padding(16).frame(maxWidth: .infinity, minHeight: 120, maxHeight: 120, alignment: .topLeading)
+                    .background(theme.surfaceContainerLow, in: RoundedRectangle(cornerRadius: 12))
+            } else {
+                HStack(spacing: 16) { LVMaterialIcon(name: icon).foregroundColor(theme.primary); sourceText(title, localized: localized, detail: detail); Spacer(minLength: 0) }
+                    .padding(.horizontal, 16).padding(.vertical, 12).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }.foregroundColor(theme.onSurface).contentShape(Rectangle())
+    }
+    private func sourceText(_ title: String, localized: Bool, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(localized ? NSLocalizedString(title, comment: "") : title).font(.system(size: 16))
+            if let detail = detail { Text(LocalizedStringKey(detail)).font(.system(size: 14)).foregroundColor(theme.onSurfaceVariant) }
+        }
     }
 }
 @MainActor struct FolderBrowser: View {
@@ -59,13 +90,14 @@ import SwiftUI
     let source: UUID
     let directory: String
     private var items: [MediaItem] { model.media.filter { $0.id.sourceID == source && !$0.trashed && (source == ResourceID.importedSource || $0.parent == directory) } }
+    private var title: String { directory.isEmpty ? source == ResourceID.importedSource ? NSLocalizedString("app_library", comment: "") : model.catalog.sources.first(where: { $0.id == source })?.name ?? NSLocalizedString("folders", comment: "") : (directory as NSString).lastPathComponent }
     var body: some View {
         VStack(spacing: 0) {
             if let status = model.catalog.sources.first(where: { $0.id == source }), status.availability != .available {
                 HStack { Text(LocalizedStringKey("source_" + status.availability.rawValue)); Button("reauthorize") { model.replacingSource = source; model.authorizing = true } }.padding()
             }
-            MediaCollection(model: model, items: items, context: (try? FolderPreferences.key(source: source, directory: directory)) ?? source.uuidString)
-        }.lvPage().navigationTitle(directory.isEmpty ? source == ResourceID.importedSource ? NSLocalizedString("app_library", comment: "") : model.catalog.sources.first(where: { $0.id == source })?.name ?? NSLocalizedString("folders", comment: "") : (directory as NSString).lastPathComponent)
+            MediaCollection(model: model, items: items, context: (try? FolderPreferences.key(source: source, directory: directory)) ?? source.uuidString, folderTitle: title)
+        }.background(Color.clear).toolbar(.hidden, for: .navigationBar)
             .onAppear { model.router.visit(source: source, directory: directory); recordDirectory() }
     }
     private func recordDirectory() {
@@ -78,9 +110,15 @@ import SwiftUI
     @ObservedObject var model: AppModel
     @ObservedObject var router: AppRouter
     @Environment(\.themeTokens) private var theme
+    private var panelTokens: LVThemeTokens {
+        var palette = theme.palette; palette.background = palette.surfaceContainerHigh; palette.surface = palette.surfaceContainerHigh
+        return LVThemeTokens(palette: palette)
+    }
     var body: some View {
         NavigationStack {
             LVList {
+                Button("appearance") { model.showThemeSelector() }
+                Button("network_transfers") { model.showTransfers() }
                 Section("explorer_windows") {
                     ForEach(router.windows) { window in
                         HStack {
@@ -95,6 +133,6 @@ import SwiftUI
                     ForEach(model.media.filter { $0.kind == .directory && model.favorites.contains($0.id) }) { item in Button(item.title) { router.activate(ExplorerWindow(source: item.id.sourceID, directory: item.location.relativePath)) } }
                 }
             }.navigationTitle("browse").toolbar { ToolbarItem(placement: .confirmationAction) { Button("done") { router.panel = false } } }
-        }
+        }.environment(\.themeTokens, panelTokens)
     }
 }

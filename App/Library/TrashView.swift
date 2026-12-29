@@ -20,7 +20,7 @@ import SwiftUI
                 }
               } }
             }.lvPage().navigationTitle("trash")
-        }.confirmationDialog("delete_confirm", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+        }.lvConfirmationDialog("delete_confirm", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
             Button("delete_permanently", role: .destructive) { if let book = deleting { model.delete(book) }; deleting = nil }
             Button("cancel", role: .cancel) { deleting = nil }
         }

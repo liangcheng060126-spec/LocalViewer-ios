@@ -67,8 +67,8 @@ echo "$platform"
 echo "$platform" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { exit !(ok && !bad) }'
 version="$(read_plist CFBundleShortVersionString)"
 build="$(read_plist CFBundleVersion)"
-test "$version" = 1.1.1
-test "$build" = 7
+test "$version" = 1.1.2
+test "$build" = 8
 test -n "$(read_plist NSFaceIDUsageDescription)"
 for language in en zh-Hans; do
   test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSFaceIDUsageDescription' "$app/$language.lproj/InfoPlist.strings")"

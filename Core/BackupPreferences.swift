@@ -27,7 +27,7 @@ enum BackupPreferences {
         "pref_dual_page_gap", "pref_webtoon_rtl", "browser_grid", "library_reselect_music", "navigation_persistent",
         "reader_keep_awake", "reader_grayscale", "reader_clock", "reader_metadata", "slideshow_random", "slideshow_loop",
         "video_resume", "video_background", "video_pip", "music_resume", "music_background", "music_pause_video",
-        "music_show_reader", "music_server_artwork"
+        "music_show_reader", "music_server_artwork", "browser_grid_cards"
     ])
     static func accepts(_ key: String) -> Bool {
         integers[key] != nil || booleans.contains(key) || ["video_engine", "music_engine", "video_episode_swipe", "theme.configuration.v1"].contains(key) || dynamic(key) != nil
@@ -81,5 +81,6 @@ enum BackupPreferences {
         try validate(values)
         if replace { for key in defaults.dictionaryRepresentation().keys where accepts(key) { defaults.removeObject(forKey: key) } }
         for (key, value) in values { defaults.set(value.value, forKey: key) }
+        if values[ThemePersistence.key] != nil { ThemePersistence.restored(defaults) }
     }
 }

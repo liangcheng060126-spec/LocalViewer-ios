@@ -15,6 +15,13 @@ retained. This is source code/data included under this project's GPL-3.0,
 not a third-party runtime package. Apple system frameworks supply all M1
 runtime functionality.
 
+AndroidX Compose Material Icons 1.7.8 vector paths are included in
+App/Theme/LVMaterialIcon.swift under Apache-2.0, Copyright The Android Open
+Source Project. Filled and Outlined paths are normalized from the cached
+original dependency; attribution and full Apache-2.0 license are bundled in
+Resources/THIRD-PARTY-UI.txt. Provenance hashes are recorded in
+docs/material-icons-build8.json. No Android runtime package is added to iOS.
+
 TXT heading detection vocabulary adapted from txtautotoc:
 https://github.com/cchenhen/txtautotoc
 

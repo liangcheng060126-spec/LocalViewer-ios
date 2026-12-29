@@ -8,23 +8,23 @@ final class LVThemeTokensTests: XCTestCase {
          value.onSurface, value.outlineVariant].map(\.hex)
     }
     func testLight22ExactAndroidRoles() {
-        let value = LVThemePalette.resolve(ThemeConfiguration(), systemDark: false)
+        let value = LVThemePalette.resolve(ThemePersistence.legacyDefault, systemDark: false)
         XCTAssertEqual(roles(value), [0xCAD2C5, 0xC3CCC0, 0xBBC7BA, 0xABBBAF, 0x97ACA0, 0x354F52, 0x84A98C, 0x7A9F86, 0x2F3E46, 0x5E8277])
         XCTAssertEqual(value.onPrimary.hex, 0xFFFFFF)
     }
     func testOrdinaryDark21ExactAndroidRoles() {
-        var config = ThemeConfiguration(); config.mode = .dark; config.colorfulDark = false
+        var config = ThemePersistence.legacyDefault; config.mode = .dark; config.colorfulDark = false
         let value = LVThemePalette.resolve(config, systemDark: false)
         XCTAssertEqual(roles(value), [0x1B232A, 0x1D272F, 0x202C34, 0x23333B, 0x263B43, 0xD0E4EE, 0x2D4A53, 0x42636E, 0xF7FBFF, 0x2B464F])
         XCTAssertEqual(value.onSecondaryContainer.hex, 0xFFFFFF)
     }
     func testColorfulDark21ExactAndroidRoles() {
-        let value = LVThemePalette.resolve(ThemeConfiguration(), systemDark: true)
+        let value = LVThemePalette.resolve(ThemePersistence.legacyDefault, systemDark: true)
         XCTAssertEqual(roles(value), [0x2D4A53, 0x375660, 0x42636E, 0x517480, 0x638997, 0xF7FBFF, 0x86B3C4, 0x98BFCE, 0xFFFFFF, 0x7CA8B8])
         XCTAssertEqual(value.onPrimary.hex, 0x0A0A0A)
     }
     func testAMOLEDOverridesOnlyBackgroundAndForeground() {
-        var config = ThemeConfiguration(); config.mode = .dark; config.colorfulDark = false
+        var config = ThemePersistence.legacyDefault; config.mode = .dark; config.colorfulDark = false
         let original = LVThemePalette.resolve(config, systemDark: false)
         config.amoled = true
         let black = LVThemePalette.resolve(config, systemDark: false)
@@ -36,13 +36,13 @@ final class LVThemeTokensTests: XCTestCase {
         XCTAssertEqual(black.secondaryContainer, original.secondaryContainer)
     }
     func testColorfulDarkIgnoresBothBackgroundOverrides() {
-        var config = ThemeConfiguration(); config.mode = .dark
+        var config = ThemePersistence.legacyDefault; config.mode = .dark
         let original = LVThemePalette.resolve(config, systemDark: false)
         config.amoled = true; config.defaultBackground = true
         XCTAssertEqual(LVThemePalette.resolve(config, systemDark: false), original)
     }
     func testScreenshotBaselineExactColors() {
-        var config = ThemeConfiguration(); config.mode = .light; config.lightPalette = 0
+        var config = ThemePersistence.legacyDefault; config.mode = .light; config.lightPalette = 0
         let value = LVThemePalette.resolve(config, systemDark: true)
         XCTAssertEqual(value.background.hex, 0xF9F8FE); XCTAssertEqual(value.surface.hex, 0xF9F8FE)
         XCTAssertEqual(value.surfaceContainer.hex, 0xEEEDF3); XCTAssertEqual(value.secondaryContainer.hex, 0xDFE1FA)
@@ -52,7 +52,7 @@ final class LVThemeTokensTests: XCTestCase {
         XCTAssertEqual(value.surfaceContainerLowest.hex, 0xFFFFFF)
     }
     func testZeroOrdinaryDarkGrays() {
-        var config = ThemeConfiguration(); config.mode = .dark; config.darkPalette = 0; config.colorfulDark = false
+        var config = ThemePersistence.legacyDefault; config.mode = .dark; config.darkPalette = 0; config.colorfulDark = false
         let value = LVThemePalette.resolve(config, systemDark: false)
         XCTAssertEqual([value.background, value.surfaceContainerLowest, value.surfaceContainerLow, value.surfaceContainer, value.surfaceContainerHigh, value.surfaceContainerHighest].map(\.hex), [0x2A2A2A, 0x1E1E1E, 0x262626, 0x303030, 0x383838, 0x424242])
         config.amoled = true
@@ -60,7 +60,7 @@ final class LVThemeTokensTests: XCTestCase {
         XCTAssertEqual(black.background.hex, 0); XCTAssertEqual(black.surfaceContainer.hex, 0x303030)
     }
     func testDefaultBackgroundAndOverridePriority() {
-        var config = ThemeConfiguration(); config.colorfulDark = false; config.defaultBackground = true
+        var config = ThemePersistence.legacyDefault; config.colorfulDark = false; config.defaultBackground = true
         XCTAssertEqual(LVThemePalette.resolve(config, systemDark: false).background.hex, 0xFFFFFF)
         XCTAssertEqual(LVThemePalette.resolve(config, systemDark: true).background.hex, 0x2A2A2A)
         config.amoled = true
@@ -68,7 +68,7 @@ final class LVThemeTokensTests: XCTestCase {
         XCTAssertEqual(LVThemePalette.resolve(config, systemDark: false).background.hex, 0xFFFFFF)
     }
     func testSolarizedPairAndForegroundExceptions() {
-        var config = ThemeConfiguration(); config.lightPalette = 1; config.darkPalette = -1
+        var config = ThemePersistence.legacyDefault; config.lightPalette = 1; config.darkPalette = -1
         XCTAssertEqual(LVThemePalette.resolve(config, systemDark: false).onSurface.hex, 0x586E75)
         XCTAssertEqual(ThemeRules.selection(config, dark: true), 2)
         for colorful in [true, false] {
@@ -78,31 +78,31 @@ final class LVThemeTokensTests: XCTestCase {
         }
     }
     func testSystemAndExplicitModesResolveIdentically() {
-        var config = ThemeConfiguration()
+        var config = ThemePersistence.legacyDefault
         let dark = LVThemePalette.resolve(config, systemDark: true), light = LVThemePalette.resolve(config, systemDark: false)
         config.mode = .dark; XCTAssertEqual(LVThemePalette.resolve(config, systemDark: false), dark)
         config.mode = .light; XCTAssertEqual(LVThemePalette.resolve(config, systemDark: true), light)
     }
-    func testLowContrastSelectedIconUsesReadableForeground() {
-        let value = LVThemePalette.resolve(ThemeConfiguration(), systemDark: true)
+    func testLowContrastSelectedIconRetainsOriginalPrimary() {
+        let value = LVThemePalette.resolve(ThemePersistence.legacyDefault, systemDark: true)
         XCTAssertLessThan(LVThemePalette.contrast(value.primary, value.secondaryContainer), 3)
-        XCTAssertEqual(value.selectedIcon, value.onSecondaryContainer)
-        XCTAssertGreaterThanOrEqual(LVThemePalette.contrast(value.selectedIcon, value.secondaryContainer), 3)
+        XCTAssertEqual(value.selectedIcon, value.primary)
+        XCTAssertEqual(value.selectedIcon, value.primary)
     }
     func testAll69PalettesKeepReadableActionsAndSelectedIcons() {
         for id in 1...69 {
             for dark in [true, false] {
                 for colorful in [true, false] {
-                    var config = ThemeConfiguration(); config.lightPalette = id; config.darkPalette = -1; config.colorfulDark = colorful
+                    var config = ThemePersistence.legacyDefault; config.lightPalette = id; config.darkPalette = -1; config.colorfulDark = colorful
                     let value = LVThemePalette.resolve(config, systemDark: dark)
                     XCTAssertGreaterThanOrEqual(LVThemePalette.contrast(value.primary, value.onPrimary), 4.5, "primary \(id) \(dark) \(colorful)")
-                    XCTAssertGreaterThanOrEqual(LVThemePalette.contrast(value.selectedIcon, value.secondaryContainer), 3, "indicator \(id) \(dark) \(colorful)")
+                    XCTAssertEqual(value.selectedIcon, value.primary, "indicator \(id) \(dark) \(colorful)")
                 }
             }
         }
     }
     func testResolutionDoesNotMigrateSavedConfiguration() throws {
-        let config = ThemeConfiguration()
+        let config = ThemePersistence.legacyDefault
         let data = try JSONEncoder().encode(config)
         _ = LVThemePalette.resolve(config, systemDark: false); _ = LVThemePalette.resolve(config, systemDark: true)
         let restored = try JSONDecoder().decode(ThemeConfiguration.self, from: data)
@@ -110,7 +110,7 @@ final class LVThemeTokensTests: XCTestCase {
         XCTAssertTrue(restored.colorfulDark); XCTAssertEqual(Palette.catalog.count, 69)
     }
     func testReaderColorContractUsesIdenticalVisibleSurfaces() {
-        let value = LVThemePalette.resolve(ThemeConfiguration(), systemDark: true), reader = LVThemePalette.resolve(ThemeConfiguration(), systemDark: true).readerColors
+        let value = LVThemePalette.resolve(ThemePersistence.legacyDefault, systemDark: true), reader = LVThemePalette.resolve(ThemePersistence.legacyDefault, systemDark: true).readerColors
         XCTAssertEqual(reader.background, value.background); XCTAssertEqual(reader.foreground, value.onSurface)
         XCTAssertEqual(reader.accent, value.primary)
         XCTAssertEqual(reader.surfaces, [value.surfaceContainerLow, value.surfaceContainer, value.surfaceContainerHigh, value.surfaceContainerHighest])
@@ -125,9 +125,9 @@ final class UIPrivacyVersionTests: XCTestCase {
         policy.recordSearches = true; policy.enabled = false; authorization.set(policy); XCTAssertFalse(authorization.permitsSearch())
         policy.enabled = true; authorization.set(policy); XCTAssertTrue(authorization.permitsSearch())
     }
-    func testBuild7ReportRetainsExactNineFieldWhitelist() throws {
+    func testBuild8ReportRetainsExactNineFieldWhitelist() throws {
         let report = DiagnosticReport(channel: .local, device: .iphone, systemMajor: 18, systemMinor: 0, physical: true, statuses: [:])
-        XCTAssertEqual(report.appVersion, "1.1.1"); XCTAssertEqual(report.build, 7)
+        XCTAssertEqual(report.appVersion, "1.1.2"); XCTAssertEqual(report.build, 8)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(try report.json().utf8)) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["schema_version", "app_version", "build", "rules_version", "build_channel", "device_class", "system_version", "is_physical_device", "probes"])
         XCTAssertEqual(object.count, 9)

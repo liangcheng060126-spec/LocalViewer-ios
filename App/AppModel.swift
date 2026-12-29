@@ -19,6 +19,12 @@ struct ReaderPresentation: Identifiable {
     @Published var importing = false
     @Published var importFolder = false
     @Published var authorizing = false
+    @Published var selectingPhotos = false
+    @Published var selectingBackup = false
+    @Published var backupSettings = false
+    var authorizingLibraryRole = true
+    var importingAudioOnly = false
+    let dialogs = LVDialogHost()
     var replacingSource: UUID?
     let preferences: ReaderPreferences
     let diagnostics: DiagnosticsService
@@ -31,6 +37,7 @@ struct ReaderPresentation: Identifiable {
     @Published var incomingBackup: URL?
     private(set) var store: LibraryStore?
     private(set) var index: MediaIndex?
+    private var preferenceObservation: AnyCancellable?
     init() {
         let authorization = HistoryAuthorization(); historyAuthorization = authorization
         let recovered = RestoreService.recoverAtLaunch()
@@ -46,6 +53,7 @@ struct ReaderPresentation: Identifiable {
         guard recovered else { errorKey = "backup_recovery_required"; busy = true; return }
         network.model = self
         playback.connect(self)
+        preferenceObservation = preferences.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
         do {
             let library = try LibraryStore(authorization: historyAuthorization); store = library
             index = try MediaIndex(root: library.root, authorization: historyAuthorization)
@@ -92,12 +100,21 @@ struct ReaderPresentation: Identifiable {
         let charset = TextCharset(rawValue: preferences.integer("pref_ebook_charset")) ?? .automatic
         execute { for url in urls { _ = try await store.importDocument(url, charset: charset) } }
     }
+    func importPhotoCopies(_ urls: [URL]) {
+        guard let store = store, !busy else { urls.forEach { try? FileManager.default.removeItem(at: $0) }; return }
+        let charset = TextCharset(rawValue: preferences.integer("pref_ebook_charset")) ?? .automatic
+        execute {
+            defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            for url in urls { _ = try await store.importDocument(url, charset: charset) }
+        }
+    }
     func authorize(_ urls: [URL]) {
         let replacement = replacingSource; replacingSource = nil
+        let role = replacement.flatMap { id in catalog.sources.first { $0.id == id }?.libraryRole } ?? authorizingLibraryRole
         guard let index = index else { return }
         execute {
             for url in urls {
-                let source = try await self.filesAccess.authorize(url, replacing: replacement)
+                let source = try await self.filesAccess.authorize(url, replacing: replacement, libraryRole: role)
                 try await index.setSource(source, items: nil)
                 let (updated, items) = try await self.filesAccess.scan(source)
                 try await index.setSource(updated, items: items)

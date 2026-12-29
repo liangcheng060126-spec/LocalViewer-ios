@@ -6,6 +6,9 @@ import UIKit
     let sourceID: UUID
     var path = ""
     @Environment(\.themeTokens) private var theme
+    @Environment(\.dismiss) private var dismiss
+    @State private var searching = false
+    @State private var preferences = FolderPreferences()
     @State private var page = RemotePage(entries: [])
     @State private var query = ""
     @State private var sort = ServerSort.name
@@ -24,10 +27,12 @@ import UIKit
     var body: some View {
         LVList {
             if let status = status { Section { Text(LocalizedStringKey(status.key)); Button("retry") { load() }; if source?.alternate != nil { Button("network_use_alternate") { alternate = true; load() } } } }
-            ForEach(page.entries) { entry in
-                if entry.isDirectory {
-                    NavigationLink { RemoteCatalogView(workspace: workspace, sourceID: sourceID, path: entry.path) } label: { row(entry) }.contextMenu { actions(entry) }
-                } else { Button { open(entry) } label: { row(entry) }.buttonStyle(.plain).contextMenu { actions(entry) } }
+            if preferences.grid {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: CGFloat(preferences.cellWidth)), spacing: 12)], spacing: 12) {
+                    ForEach(visibleEntries) { entry in entryLink(entry, grid: true) }
+                }.padding(.vertical, 12)
+            } else {
+                ForEach(visibleEntries) { entry in entryLink(entry, grid: false) }
             }
             if page.next != nil { Button("network_next_page") { loadNext() }.disabled(loading) }
             if loading { ProgressView("loading") }
@@ -44,34 +49,23 @@ import UIKit
                     }
                 }
             }
-        }.navigationTitle(source?.name ?? NSLocalizedString("network_sources", comment: ""))
-            .safeAreaInset(edge: .top, spacing: 0) {
-                LVCapsuleSearchBar("search", query: $query, prompt: "search", submit: { workspace.model?.rememberSearch(query); load() }) {
-                    Image(systemName: "magnifyingglass")
-                } trailing: {
-                    Button { load() } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel(Text("refresh"))
+        }.toolbar(.hidden, for: .navigationBar)
+            .safeAreaInset(edge: .top, spacing: 0) { folderBar }
+            .task {
+                if let model = workspace.model {
+                    let key = (try? FolderPreferences.key(source: sourceID, directory: path)) ?? sourceID.uuidString
+                    preferences = model.catalog.folders[key] ?? FolderPreferences()
+                    if model.catalog.folders[key] == nil { preferences.grid = model.preferences.bool("browser_grid") }
                 }
-            }
-            .toolbar {
-                ToolbarItemGroup(placement: .navigationBarTrailing) {
-                    Menu {
-                        Picker("sort", selection: $sort) { ForEach(ServerSort.allCases, id: \.rawValue) { Text(LocalizedStringKey("network_sort_" + $0.rawValue)).tag($0) } }
-                        Button("refresh") { load() }
-                        if source?.allowWrites == true, source?.catalogReadOnly == false {
-                            Button("network_create_folder") { creating = true }; Button("network_upload") { uploading = true }
-                        }
-                    } label: { Image(systemName: "ellipsis.circle") }
-                    NavigationLink { TransferPanel(workspace: workspace, center: workspace.transfers) } label: { Image(systemName: "arrow.up.arrow.down.circle") }.accessibilityLabel(Text("network_transfers"))
-                }
-            }
-            .task { await loadContent() }.onChange(of: sort) { _ in load() }
+                await loadContent()
+            }.onChange(of: sort) { _ in load() }
             .refreshable { await loadContent() }
             .sheet(isPresented: $uploading) { DocumentPicker(folder: false) { urls in
                 uploading = false
                 guard let source = source else { return }
                 do { for url in urls { try workspace.transfers.upload(url, source: source, directory: path) } } catch { status = HTTPTransport.failure(error) }
             } }
-            .alert("network_create_folder", isPresented: $creating) {
+            .lvAlert("network_create_folder", isPresented: $creating) {
                 TextField("network_folder_name", text: $newFolder)
                 Button("save") { operation {
                     let target = try ResourceLocation.normalized([path, newFolder].filter { !$0.isEmpty }.joined(separator: "/"))
@@ -79,23 +73,64 @@ import UIKit
                     let provider = try workspace.provider(sourceID); try await provider.mkdir(target); newFolder = ""; await loadContent()
                 } }; Button("cancel", role: .cancel) {}
             }
-            .confirmationDialog("network_download_confirm", isPresented: Binding(get: { pendingDownload != nil }, set: { if !$0 { pendingDownload = nil } }), titleVisibility: .visible) {
+            .lvConfirmationDialog("network_download_confirm", isPresented: Binding(get: { pendingDownload != nil }, set: { if !$0 { pendingDownload = nil } }), titleVisibility: .visible) {
                 Button("network_download") { if let entry = pendingDownload { enqueue(entry, open: openAfterDownload) }; pendingDownload = nil }; Button("cancel", role: .cancel) {}
             }
-            .confirmationDialog("delete_confirm", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
+            .lvConfirmationDialog("delete_confirm", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
                 Button("delete", role: .destructive) { if let entry = deleting { operation { let provider = try workspace.provider(sourceID); try await provider.delete(entry); await loadContent() } }; deleting = nil }; Button("cancel", role: .cancel) {}
             }
-            .confirmationDialog("delete_confirm", isPresented: Binding(get: { deletingTrash != nil }, set: { if !$0 { deletingTrash = nil } }), titleVisibility: .visible) {
+            .lvConfirmationDialog("delete_confirm", isPresented: Binding(get: { deletingTrash != nil }, set: { if !$0 { deletingTrash = nil } }), titleVisibility: .visible) {
                 Button("delete", role: .destructive) { if let record = deletingTrash { operation { try await RemoteTrash.delete(record, workspace: workspace); await loadContent() } }; deletingTrash = nil }; Button("cancel", role: .cancel) {}
             }
+    }
+    private var visibleEntries: [RemoteEntry] { page.entries.filter { BrowserRules.accepts($0.kind, mode: preferences.mode) } }
+    private var folderBar: some View {
+        HStack(spacing: 0) {
+            Button { dismiss() } label: { Image(systemName: "arrow.left").frame(width: 48, height: 48) }.accessibilityLabel(Text("back"))
+            if searching {
+                TextField("search", text: $query).submitLabel(.search).onSubmit { workspace.model?.rememberSearch(query); load() }
+            } else {
+                Text(path.isEmpty ? source?.name ?? NSLocalizedString("network", comment: "") : (path as NSString).lastPathComponent).font(.system(size: 22)).lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            Button { searching.toggle(); if !searching { query = ""; load() } } label: { Image(systemName: searching ? "xmark" : "magnifyingglass").frame(width: 48, height: 48) }.accessibilityLabel(Text("search"))
+            Menu {
+                Picker("content_mode", selection: $preferences.mode) { ForEach(BrowseMode.displayOrder, id: \.rawValue) { Text(LocalizedStringKey("browse_mode_\($0.rawValue)")).tag($0) } }
+                Button(preferences.grid ? "display_list" : "display_grid") { preferences.grid.toggle(); savePreferences() }
+                Picker("sort", selection: $sort) { ForEach(ServerSort.allCases, id: \.rawValue) { Text(LocalizedStringKey("network_sort_" + $0.rawValue)).tag($0) } }
+                if source?.allowWrites == true, source?.catalogReadOnly == false {
+                    Button("network_create_folder") { creating = true }; Button("network_upload") { uploading = true }
+                }
+                Button("network_transfers") { workspace.model?.showTransfers() }
+            } label: { Image(systemName: preferences.grid ? "square.grid.2x2" : "list.bullet").frame(width: 48, height: 48) }.accessibilityLabel(Text("display_options"))
+            Button { load() } label: { Image(systemName: "arrow.clockwise").frame(width: 48, height: 48) }.disabled(loading).accessibilityLabel(Text("refresh"))
+        }.frame(height: 64).foregroundColor(theme.onSurfaceVariant).background(theme.surface)
+            .onChange(of: preferences.mode) { _ in savePreferences() }
+    }
+    private func savePreferences() {
+        guard let model = workspace.model, let key = try? FolderPreferences.key(source: sourceID, directory: path) else { return }
+        model.saveFolder(key, preferences: preferences)
+    }
+    @ViewBuilder private func entryLink(_ entry: RemoteEntry, grid: Bool) -> some View {
+        if entry.isDirectory {
+            NavigationLink { RemoteCatalogView(workspace: workspace, sourceID: sourceID, path: entry.path) } label: { entryContent(entry, grid: grid) }.contextMenu { actions(entry) }
+        } else { Button { open(entry) } label: { entryContent(entry, grid: grid) }.buttonStyle(.plain).contextMenu { actions(entry) } }
+    }
+    @ViewBuilder private func entryContent(_ entry: RemoteEntry, grid: Bool) -> some View {
+        if grid {
+            VStack(alignment: .leading, spacing: 6) {
+                RemoteCover(workspace: workspace, sourceID: sourceID, url: entry.cover, directory: entry.isDirectory, grid: true)
+                Text(entry.title).font(.system(size: 12, weight: .medium)).lineLimit(2).padding(.horizontal, 6)
+            }.foregroundColor(theme.onSurface)
+        } else { row(entry).padding(.vertical, 8) }
     }
     private func row(_ entry: RemoteEntry) -> some View {
         HStack(spacing: 12) {
             RemoteCover(workspace: workspace, sourceID: sourceID, url: entry.cover, directory: entry.isDirectory)
             VStack(alignment: .leading, spacing: 4) {
                 Text(entry.title).font(LVTypography.body).foregroundColor(theme.onSurface)
-                if let author = entry.author, !author.isEmpty { Text(author).font(.caption).foregroundColor(.secondary) }
-                if entry.size > 0 { Text(ByteCountFormatter.string(fromByteCount: entry.size, countStyle: .file)).font(.caption).foregroundColor(.secondary) }
+                if let author = entry.author, !author.isEmpty { Text(author).font(.caption).foregroundColor(theme.onSurfaceVariant) }
+                if entry.size > 0 { Text(ByteCountFormatter.string(fromByteCount: entry.size, countStyle: .file)).font(.caption).foregroundColor(theme.onSurfaceVariant) }
             }
         }
     }
@@ -168,13 +203,14 @@ import UIKit
     let sourceID: UUID
     let url: URL?
     let directory: Bool
+    var grid = false
     @Environment(\.themeTokens) private var theme
     @State private var image: UIImage?
     var body: some View {
         Group {
             if PrivacyAuthorization.shared.policy.serverArtwork, let image = image { Image(uiImage: image).resizable().scaledToFit() }
-            else { Image(systemName: directory ? "folder" : "doc").font(.title2).foregroundColor(.secondary) }
-        }.frame(width: 56, height: 56).background(theme.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: 12)).task(id: url) {
+            else { Image(systemName: directory ? "folder" : "doc").font(.title2).foregroundColor(theme.onSurfaceVariant) }
+        }.frame(width: grid ? nil : 56, height: grid ? nil : 56).aspectRatio(1, contentMode: .fit).frame(maxWidth: grid ? .infinity : nil).background(theme.surfaceContainerHigh, in: RoundedRectangle(cornerRadius: grid ? 20 : 12)).task(id: url) {
             image = nil
             guard PrivacyAuthorization.shared.policy.serverArtwork else { return }
             guard let url = url, let source = workspace.sources.first(where: { $0.id == sourceID }) else { return }

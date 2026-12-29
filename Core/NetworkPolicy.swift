@@ -34,6 +34,7 @@ struct NetworkSource: Codable, Identifiable, Equatable {
             guard let url = URL(string: address) else { throw NetworkFailure.invalidAddress }
             try NetworkPolicy.validate(url, allowHTTP: allowHTTP, smb: kind == .smb)
             guard url.query == nil, url.fragment == nil else { throw NetworkFailure.invalidAddress }
+            if kind == .webDAV, !subpath.isEmpty { return try NetworkPolicy.child(ResourceLocation.normalized(subpath), base: url) }
             return url
         }
     }

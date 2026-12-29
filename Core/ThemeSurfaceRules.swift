@@ -23,14 +23,22 @@ struct LVThemePalette: Equatable {
     var onSurfaceVariant: RGB
     var outline: RGB
     var outlineVariant: RGB
+    var inverseSurface: RGB
+    var inverseOnSurface: RGB
+    var inversePrimary: RGB
+    var isDark: Bool
+    var isDynamic = false
     var onPrimary: RGB { primary.contrastingText }
     var onPrimaryContainer: RGB { primaryContainer.contrastingText }
     var onSecondary: RGB { secondary.contrastingText }
-    var onSecondaryContainer: RGB { secondaryContainer.hex == 0xDFE1FA ? RGB(hex: 0x191C32) : secondaryContainer.contrastingText }
+    var secondaryContainerForeground: RGB?
+    var onSecondaryContainer: RGB { secondaryContainerForeground ?? secondaryContainer.contrastingText }
     var onTertiary: RGB { tertiary.contrastingText }
     var onTertiaryContainer: RGB { tertiaryContainer.contrastingText }
     var surfaceTint: RGB { primary }
-    var selectedIcon: RGB { Self.contrast(primary, secondaryContainer) >= 3 ? primary : onSecondaryContainer }
+    var error: RGB { RGB(hex: isDark ? 0xFFB4AB : 0xBA1A1A) }
+    var onError: RGB { RGB(hex: isDark ? 0x690005 : 0xFFFFFF) }
+    var selectedIcon: RGB { primary }
     var readerColors: ThemeColors {
         ThemeColors(background: background, foreground: onSurface, accent: primary, secondary: secondary,
                     container: primaryContainer, surfaces: [surfaceContainerLow, surfaceContainer, surfaceContainerHigh, surfaceContainerHighest])
@@ -41,6 +49,7 @@ struct LVThemePalette: Equatable {
     static func resolve(_ config: ThemeConfiguration, systemDark: Bool) -> LVThemePalette {
         let dark = config.mode == .dark || (config.mode == .system && systemDark)
         let id = ThemeRules.selection(config, dark: dark)
+        if id == 0 { return dynamic(config, dark: dark) }
         let legacy = ThemeRules.colors(config, systemDark: systemDark)
         let palette = Palette.catalog.first { $0.id == id } ?? (dark ? .glacierMist : .charcoalMint)
         let s = palette.shades
@@ -56,31 +65,8 @@ struct LVThemePalette: Equatable {
             secondaryContainer: dark ? e.mixed(with: m, amount: 0.25) : p.mixed(with: m, amount: 0.20),
             tertiary: dark ? l : d, tertiaryContainer: dark ? e.mixed(with: m, amount: 0.50) : p.mixed(with: m, amount: 0.35),
             onSurface: legacy.foreground, onSurfaceVariant: dark ? (shifted ? d.contrastingText : l) : d,
-            outline: dark ? m : e, outlineVariant: level(0.90))
-        // #0 is a deterministic cross-platform M3 palette, not wallpaper sampling.
-        // Stored palette IDs and the 69 Android palettes are never migrated.
-        if id == 0 && !shifted {
-            if dark {
-                result.background = RGB(hex: 0x2A2A2A); result.surface = result.background
-                result.surfaceContainerLowest = RGB(hex: 0x1E1E1E)
-                result.surfaceContainerLow = RGB(hex: 0x262626); result.surfaceContainer = RGB(hex: 0x303030)
-                result.surfaceContainerHigh = RGB(hex: 0x383838); result.surfaceContainerHighest = RGB(hex: 0x424242)
-                result.surfaceVariant = result.surfaceContainerHighest; result.surfaceDim = result.surfaceContainerLowest
-                result.surfaceBright = RGB(hex: 0x484848); result.onSurface = RGB(hex: 0xECECEC)
-                result.onSurfaceVariant = RGB(hex: 0xC8C8C8); result.outline = RGB(hex: 0x9A9A9A); result.outlineVariant = RGB(hex: 0x5C5C5C)
-            } else {
-                result.background = RGB(hex: 0xF9F8FE); result.surface = result.background
-                result.surfaceContainerLowest = RGB(hex: 0xFFFFFF)
-                result.surfaceContainerLow = RGB(hex: 0xF3F2F8); result.surfaceContainer = RGB(hex: 0xEEEDF3)
-                result.surfaceContainerHigh = RGB(hex: 0xE8E7ED); result.surfaceContainerHighest = RGB(hex: 0xE2E1E7)
-                result.surfaceVariant = result.surfaceContainerHighest; result.surfaceDim = RGB(hex: 0xDAD9DF); result.surfaceBright = result.background
-                result.primary = RGB(hex: 0x4D5C93); result.primaryContainer = RGB(hex: 0xDFE1FA)
-                result.secondary = RGB(hex: 0x595D72); result.secondaryContainer = RGB(hex: 0xDFE1FA)
-                result.tertiary = RGB(hex: 0x75546F); result.tertiaryContainer = RGB(hex: 0xFFD7F3)
-                result.onSurface = RGB(hex: 0x1C1B21); result.onSurfaceVariant = RGB(hex: 0x47464F)
-                result.outline = RGB(hex: 0x777680); result.outlineVariant = RGB(hex: 0xC7C5D0)
-            }
-        }
+            outline: dark ? m : e, outlineVariant: level(0.90),
+            inverseSurface: dark ? l : d, inverseOnSurface: dark ? d : l, inversePrimary: dark ? e : p, isDark: dark)
         if !config.colorfulDark && (config.defaultBackground || (dark && config.amoled)) {
             result.background = RGB(hex: dark ? (config.amoled ? 0 : 0x2A2A2A) : 0xFFFFFF)
             result.surface = result.background; result.surfaceContainerLowest = result.background
@@ -91,4 +77,31 @@ struct LVThemePalette: Equatable {
         if id == 2 && dark { result.onSurface = RGB(hex: 0x93A1A1); result.onSurfaceVariant = result.onSurface }
         return result
     }
+    // Deterministic OnePlus screenshot baseline. Dynamic never enters five-shade
+    // shifting, including when colorfulDark is enabled. Dark accents use the
+    // paired M3 indigo baseline until an original-device sample is available.
+    static func dynamic(_ config: ThemeConfiguration, dark: Bool) -> LVThemePalette {
+        func rgb(_ light: UInt32, _ night: UInt32) -> RGB { RGB(hex: dark ? night : light) }
+        var result = LVThemePalette(
+            background: rgb(0xF9F8FE, 0x2A2A2A), surface: rgb(0xF9F8FE, 0x2A2A2A),
+            surfaceContainerLowest: rgb(0xFFFFFF, 0x1E1E1E), surfaceContainerLow: rgb(0xF3F2F8, 0x262626),
+            surfaceContainer: rgb(0xEEEDF3, 0x303030), surfaceContainerHigh: rgb(0xE8E7ED, 0x383838),
+            surfaceContainerHighest: rgb(0xE2E1E7, 0x424242), surfaceVariant: rgb(0xE2E1E7, 0x3A3A3A),
+            surfaceDim: rgb(0xDAD9DF, 0x222222), surfaceBright: rgb(0xF9F8FE, 0x3C3C3C),
+            primary: rgb(0x4D5C93, 0xB8C4FF), primaryContainer: rgb(0xDFE1FA, 0x35447A),
+            secondary: rgb(0x595D72, 0xC2C5DD), secondaryContainer: rgb(0xDFE1FA, 0x424659),
+            tertiary: rgb(0x75546F, 0xE4BADA), tertiaryContainer: rgb(0xFFD7F3, 0x5B3D57),
+            onSurface: rgb(0x1C1B21, 0xECECEC), onSurfaceVariant: rgb(0x47464F, 0xC8C8C8),
+            outline: rgb(0x777680, 0x9A9A9A), outlineVariant: rgb(0xC7C5D0, 0x5C5C5C),
+            inverseSurface: rgb(0x313036, 0xE5E1E9), inverseOnSurface: rgb(0xF3F0F7, 0x313036),
+            inversePrimary: rgb(0xB8C4FF, 0x4D5C93), isDark: dark, isDynamic: true,
+            secondaryContainerForeground: rgb(0x191C32, 0xDFE1FA))
+        if !config.colorfulDark && (config.defaultBackground || (dark && config.amoled)) {
+            result.background = RGB(hex: dark ? (config.amoled ? 0 : 0x2A2A2A) : 0xFFFFFF)
+            result.surface = result.background; result.surfaceContainerLowest = result.background
+            if dark && config.amoled { result.onSurface = RGB(hex: 0xFFFFFF) }
+        }
+        return result
+    }
+
 }

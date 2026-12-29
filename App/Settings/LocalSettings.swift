@@ -6,32 +6,23 @@ import SwiftUI
     var body: some View {
         LVScreen {
             VStack(spacing: 0) {
-                LVTopAppBar(title: "settings")
+                LVTopAppBar(title: "settings", back: { model.router.selected = .library })
                 ScrollView {
-                    VStack(spacing: 16) {
-                        LVSettingsGroupCard("settings_appearance_usage") {
-                            row("settings_general", icon: "gearshape", route: "general")
-                            row("settings_video", icon: "play.rectangle", route: "video")
-                            row("settings_music", icon: "music.note", route: "music")
-                        }
-                        LVSettingsGroupCard("settings_sources_storage") {
-                            row("settings_sources", icon: "folder", route: "sources")
-                            row("settings_downloads", icon: "arrow.down.circle", route: "downloads")
-                            row("backup_title", icon: "externaldrive", route: "backup")
-                        }
-                        LVSettingsGroupCard("settings_security_system") {
-                            row("settings_privacy", icon: "shield", route: "privacy")
-                            row("settings_advanced", icon: "slider.horizontal.3", route: "advanced")
-                            row("about", icon: "info.circle", route: "about")
-                        }
-                    }.padding(12)
+                    VStack(spacing: 0) {
+                        row("settings_general", icon: "Settings", route: "general")
+                        row("settings_sources", icon: "Folder", route: "sources")
+                        row("settings_privacy", icon: "Security", route: "privacy")
+                        row("settings_downloads", icon: "FileDownload", route: "downloads")
+                        row("settings_advanced", icon: "Adb", route: "advanced")
+                        row("about", icon: "Info", route: "about")
+                    }
                 }
             }
         }
     }
     private func row(_ title: String, icon: String, route: String) -> some View {
         NavigationLink(value: AppRoute.settings(route)) {
-            HStack(spacing: 16) { Image(systemName: icon).font(.system(size: 24)).foregroundColor(theme.primary).frame(width: 24); Text(LocalizedStringKey(title)); Spacer(); Image(systemName: "chevron.right").font(.system(size: 12)).foregroundColor(theme.onSurfaceVariant) }.frame(minHeight: 56).foregroundColor(theme.onSurface)
+            HStack(spacing: 16) { LVMaterialIcon(name: icon).foregroundColor(theme.primary).frame(width: 24); Text(LocalizedStringKey(title)); Spacer() }.font(.system(size: 16, weight: .medium)).padding(.horizontal, 16).frame(minHeight: 64).foregroundColor(theme.onSurface)
         }.buttonStyle(.plain)
     }
 }
@@ -49,7 +40,7 @@ import SwiftUI
             case "downloads": DownloadSettings(model: model)
             case "advanced": StorageSettings(model: model)
             case "backup": BackupSettings(model: model)
-            case "appearance": ThemePicker(theme: model.theme)
+            case "appearance": Color.clear.onAppear { model.showThemeSelector() }
             case "reader": SettingsView(preferences: model.preferences, diagnostics: nil, store: nil)
             case "filters": ReaderFilters(preferences: model.preferences)
             case "series":
@@ -75,7 +66,7 @@ import SwiftUI
     @ObservedObject var preferences: ReaderPreferences
     var body: some View {
         LVForm {
-            Section("appearance") { NavigationLink("appearance", value: AppRoute.settings("appearance")); Toggle("navigation_persistent", isOn: bool("navigation_persistent")); Toggle("library_reselect_music", isOn: bool("library_reselect_music")) }
+            Section("appearance") { Button("appearance") { model.showThemeSelector() }; ThemeGeneralControls(theme: model.theme); Toggle("navigation_persistent", isOn: bool("navigation_persistent")); Toggle("library_reselect_music", isOn: bool("library_reselect_music")) }
             Section("browse_grid") {
                 Toggle("display_grid", isOn: bool("browser_grid"))
                 Stepper("\(NSLocalizedString("grid_width", comment: "")): \(preferences.integer("browser_cell_width"))", value: int("browser_cell_width"), in: 50...200, step: 10)
@@ -83,6 +74,7 @@ import SwiftUI
                 Picker("subtitle", selection: int("browser_subtitle")) { ForEach(Array(SubtitleMode.allCases.enumerated()), id: \.offset) { index, mode in Text(LocalizedStringKey(mode.label)).tag(index) } }
                 Button("reset_folder_overrides") { guard let index = model.index else { return }; model.execute { try await index.resetFolders() } }
             }
+            Section("settings_general") { NavigationLink("settings_video", value: AppRoute.settings("video")); NavigationLink("settings_music", value: AppRoute.settings("music")) }
             Section("reader_settings") { NavigationLink("reader_settings", value: AppRoute.settings("reader")); NavigationLink("reader_filters", value: AppRoute.settings("filters")) }
             Section("trash") { NavigationLink("trash", value: AppRoute.trash) }
         }.scrollContentBackground(.hidden).navigationTitle("settings_general")
@@ -92,26 +84,84 @@ import SwiftUI
 }
 @MainActor private struct SourceSettings: View {
     @ObservedObject var model: AppModel
+    @ObservedObject private var network: NetworkWorkspace
+    @Environment(\.themeTokens) private var theme
     @State private var removing: UUID?
+    @State private var removingNetwork: NetworkSource?
+    init(model: AppModel) { self.model = model; network = model.network }
     var body: some View {
         LVList {
-            Section("network_sources") { NavigationLink("network_sources") { NetworkSourceManager(workspace: model.network) } }
-            Section("folders") {
-                ForEach(model.catalog.sources) { source in
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(source.name)
-                        Text(LocalizedStringKey("source_" + source.availability.rawValue)).font(.caption).foregroundColor(.secondary)
-                        Toggle("source_library_role", isOn: Binding(get: { source.libraryRole }, set: { value in var next = source; next.libraryRole = value; guard let index = model.index else { return }; model.execute { try await index.setSource(next, items: nil) } }))
-                        HStack { Button("reauthorize") { model.replacingSource = source.id; model.authorizing = true }; Spacer(); Button("remove_source", role: .destructive) { removing = source.id } }.buttonStyle(.borderless)
-                    }.padding(.vertical, 4)
+            localGroup("library", library: true)
+            localGroup("folders", library: false)
+            networkGroup("network_smb_shares", kinds: [.smb], action: { model.editNetwork(.smb) }, add: "network_add_smb")
+            networkGroup("network_kind_webDAV", kinds: [.webDAV], action: { model.editNetwork(.webDAV) }, add: "webdav_add")
+            networkGroup("network_services", kinds: [.opds, .plex, .jellyfin, .emby, .navidrome], action: { model.showNetworkChooser() }, add: "catalog_add")
+        }.navigationTitle("manage_sources")
+            .toolbar { ToolbarItem(placement: .navigationBarTrailing) { Button { Task { await model.scanSources() } } label: { Image(systemName: "arrow.clockwise") }.accessibilityLabel(Text("refresh")) } }
+            .lvConfirmationDialog("remove_source_confirm", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } })) {
+                Button("remove_source", role: .destructive) { if let id = removing { model.removeSource(id) } }; Button("cancel", role: .cancel) {}
+            }
+            .lvConfirmationDialog("remove_source_confirm", isPresented: Binding(get: { removingNetwork != nil }, set: { if !$0 { removingNetwork = nil } })) {
+                Button("remove_source", role: .destructive) { if let source = removingNetwork { Task { do { try await network.remove(source.id) } catch { network.failure = HTTPTransport.failure(error) } } } }
+                Button("cancel", role: .cancel) {}
+            }
+    }
+    private func localGroup(_ title: String, library: Bool) -> some View {
+        Section(LocalizedStringKey(title)) {
+            ForEach(model.catalog.sources.filter { $0.libraryRole == library }) { source in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(source.name)
+                    Text(LocalizedStringKey("source_" + source.availability.rawValue)).font(.system(size: 14)).foregroundColor(theme.onSurfaceVariant)
+                    Toggle("source_library_role", isOn: Binding(get: { source.libraryRole }, set: { value in var next = source; next.libraryRole = value; guard let index = model.index else { return }; model.execute { try await index.setSource(next, items: nil) } }))
+                    HStack {
+                        Button("copy") {
+                            guard let index = model.index else { return }
+                            let copy = LocalSource(id: UUID(), name: source.name, bookmark: source.bookmark, availability: source.availability, libraryRole: source.libraryRole)
+                            model.execute { try await index.setSource(copy, items: nil) }
+                        }
+                        Button("reauthorize") { model.replacingSource = source.id; model.authorizing = true }
+                        Button("remove_source", role: .destructive) { removing = source.id }
+                    }.buttonStyle(.borderless)
+                }.padding(.vertical, 8)
+            }
+            Button(LocalizedStringKey(library ? "add_library_source" : "add_folder_source")) { model.showLocalSources(library: library) }
+        }
+    }
+    private func networkGroup(_ title: String, kinds: [SourceKind], action: @escaping () -> Void, add: String) -> some View {
+        Section(LocalizedStringKey(title)) {
+            ForEach(network.sources.filter { kinds.contains($0.kind) }) { source in
+                HStack {
+                    Button(source.name) { model.editNetwork(source.kind, source: source) }
+                    Spacer()
+                    Menu {
+                        Button("copy") {
+                            Task {
+                                do {
+                                    var copy = source; copy.id = UUID(); copy.accountReference = UUID(); copy.alternate = nil
+                                    try await network.save(copy, credential: network.credentials.load(source.id))
+                                } catch { network.failure = HTTPTransport.failure(error) }
+                            }
+                        }
+                        Button("network_edit_source") { model.editNetwork(source.kind, source: source) }
+                        Button("remove_source", role: .destructive) { removingNetwork = source }
+                    } label: { Image(systemName: "ellipsis").frame(minWidth: 48, minHeight: 48) }
                 }
-                Button("authorize_folder") { model.authorizing = true }
             }
-            Button("refresh") { Task { await model.scanSources() } }
-        }.scrollContentBackground(.hidden).navigationTitle("settings_sources")
-            .confirmationDialog("remove_source_confirm", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
-                Button("remove_source", role: .destructive) { if let id = removing { model.removeSource(id) }; removing = nil }; Button("cancel", role: .cancel) {}
+            Button(LocalizedStringKey(add), action: action)
+        }
+    }
+}
+@MainActor private struct ThemeGeneralControls: View {
+    @ObservedObject var theme: ThemeStore
+    var body: some View {
+        Group {
+            Picker("theme_mode", selection: $theme.configuration.mode) { ForEach(ThemeMode.allCases, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) } }
+            Toggle("theme_colorful_dark", isOn: Binding(get: { theme.configuration.colorfulDark }, set: { value in theme.configuration.colorfulDark = value; if value { theme.configuration.mode = .dark } }))
+            if !theme.configuration.colorfulDark {
+                Toggle("theme_default_background", isOn: $theme.configuration.defaultBackground)
+                Toggle("theme_amoled", isOn: $theme.configuration.amoled)
             }
+        }
     }
 }
 @MainActor private struct PrivacySettings: View {
@@ -124,7 +174,7 @@ import SwiftUI
                 Toggle("history_directories", isOn: Binding(get: { model.catalog.historyPolicy.recordDirectories }, set: { value in var policy = model.catalog.historyPolicy; policy.recordDirectories = value; model.policy(policy) }))
                 Toggle("search_history_record", isOn: Binding(get: { model.catalog.historyPolicy.recordSearches }, set: { value in var policy = model.catalog.historyPolicy; policy.recordSearches = value; model.policy(policy) }))
                 Picker("history_default_filter", selection: Binding(get: { model.catalog.historyPolicy.defaultCategory }, set: { value in var policy = model.catalog.historyPolicy; policy.defaultCategory = value; model.policy(policy) })) {
-                    ForEach(HistoryCategory.allCases.filter { ![HistoryCategory.opds, .servers].contains($0) }, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) }
+                    ForEach(HistoryCategory.displayOrder.filter { ![HistoryCategory.opds, .servers].contains($0) }, id: \.rawValue) { Text(LocalizedStringKey($0.label)).tag($0) }
                 }
                 ForEach([HistoryCategory.galleries, .videos, .music, .ebooks, .files], id: \.rawValue) { category in
                     Toggle(LocalizedStringKey(category.label), isOn: Binding(get: { model.catalog.historyPolicy.enabledMask & (1 << category.rawValue) != 0 }, set: { enabled in var policy = model.catalog.historyPolicy; if enabled { policy.enabledMask |= 1 << category.rawValue } else { policy.enabledMask &= ~(1 << category.rawValue) }; model.policy(policy) }))
@@ -158,7 +208,7 @@ import SwiftUI
                 Text("privacy_screen_boundary").font(.footnote)
             }
         }.scrollContentBackground(.hidden).navigationTitle("settings_privacy")
-            .confirmationDialog("clear_history_confirm", isPresented: $clearing, titleVisibility: .visible) { Button("clear_history", role: .destructive) { model.clearHistory() }; Button("cancel", role: .cancel) {} }
+            .lvConfirmationDialog("clear_history_confirm", isPresented: $clearing, titleVisibility: .visible) { Button("clear_history", role: .destructive) { model.clearHistory() }; Button("cancel", role: .cancel) {} }
     }
     private func privacy<T>(_ path: WritableKeyPath<PrivacyPolicy, T>) -> Binding<T> {
         Binding(get: { model.catalog.privacyPolicy[keyPath: path] }, set: { value in var policy = model.catalog.privacyPolicy; policy[keyPath: path] = value; model.privacy(policy) })
@@ -176,7 +226,7 @@ import SwiftUI
     var body: some View {
         LVForm {
             Section("local_export") { Text("local_export_help"); NavigationLink("browse", value: AppRoute.folder(ResourceID.importedSource, "")); Button("import_files") { model.importFolder = false; model.importing = true } }
-            Section("network_transfers") { NavigationLink("network_transfers") { TransferPanel(workspace: model.network, center: model.network.transfers) } }
+            Section("network_transfers") { Button("network_transfers") { model.showTransfers() } }
         }.scrollContentBackground(.hidden).navigationTitle("settings_downloads")
     }
 }
@@ -194,9 +244,10 @@ import SwiftUI
                 Button("clear_cover_cache") { model.execute { try await model.store?.clearCoverCache() } }
                 Button("refresh") { Task { await model.scanSources(); bytes = await model.store?.storageBytes() ?? 0 } }
             }
+            Section("backup_title") { NavigationLink("backup_title", value: AppRoute.settings("backup")) }
             if let store = model.store { Section("diagnostics") { NavigationLink("diagnostics") { DiagnosticsView(service: model.diagnostics, store: store) } } }
         }.scrollContentBackground(.hidden).navigationTitle("settings_advanced").task { bytes = await model.store?.storageBytes() ?? 0 }
-            .confirmationDialog("delete_confirm", isPresented: $deleting, titleVisibility: .visible) { Button("empty_trash", role: .destructive) { model.batch(.delete, ids: Set(model.media.filter(\.trashed).map(\.id))) }; Button("cancel", role: .cancel) {} }
+            .lvConfirmationDialog("delete_confirm", isPresented: $deleting, titleVisibility: .visible) { Button("empty_trash", role: .destructive) { model.batch(.delete, ids: Set(model.media.filter(\.trashed).map(\.id))) }; Button("cancel", role: .cancel) {} }
     }
 }
 private struct AboutSettings: View {
@@ -210,7 +261,7 @@ private struct PlaybackLicenses: View {
         ScrollView { Text(verbatim: text).font(.caption.monospaced()).textSelection(.enabled).padding() }
             .navigationTitle("licenses")
             .task {
-                text = ["THIRD-PARTY-PLAYBACK", "MobileVLCKit-COPYING"].compactMap { name in
+                text = ["THIRD-PARTY-PLAYBACK", "MobileVLCKit-COPYING", "THIRD-PARTY-UI"].compactMap { name in
                     Bundle.main.url(forResource: name, withExtension: "txt").flatMap { try? String(contentsOf: $0, encoding: .utf8) }
                 }.joined(separator: "\n\n")
             }

@@ -18,7 +18,7 @@ enum ReaderMetadata {
 }
 @MainActor struct ReaderMetadataView: View {
     let values: [String: String]
-    @Environment(\.dismiss) private var dismiss
+    @Environment(\.lvDismiss) private var dismiss
     var body: some View {
         NavigationStack {
             LVForm {

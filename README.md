@@ -1,8 +1,8 @@
 # LocalViewer Reader — iOS 原生分支
 
-独立 SwiftUI / UIKit 阅读与媒体应用，当前源码为 **Milestone 4 + 双端 UI 统一**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 **1.1.1 (7)**。本批以 `24e6cea68b` 为实现基线，仅完成本地 Windows/WSL 验证，不推送；Xcode 16.4 编译、IPA 审计和 iPhone/iPad 截图验收由后续云构建与设备验证完成，历史绿编不能代替本批验收。
+独立 SwiftUI / UIKit 阅读与媒体应用，当前源码为 **Milestone 4 + 原版 UI 修复**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 **1.1.2 (8)**。本批以 `625e8e6943` 为实现基线，完成本地 Windows/WSL 验证，仅本地提交；Xcode 16.4 编译、IPA 审计和 iPhone/iPad 截图验收由后续云构建与设备验证完成，历史绿编不能代替本批验收。
 
-build 7 接入统一 `LVThemeTokens` / `LVDesignSystem`、56 pt 搜索胶囊、40 pt 添加媒体源主按钮、80 pt 底栏/导航轨和仅位于图标后的 56 × 32 pt 指示器。空图库隐藏空分组，四栈保活，迷你播放条位于底栏上方，所有设置及二级表面显式着色。`#0` 浅色采用 Android 截图基准 M3 色；已有 `#21/#22` 及其他用户色板配置保持。页面清单、尺寸色值、测试日志和未完成的设备矩阵见 [UI 统一交付记录](docs/UI-UNIFICATION-BUILD7.md)。
+build 8 默认主题改为 `#0/#0`，仅一次迁移旧完整默认指纹，保留用户自选与备份恢复值；修复 `#0` 多彩深色误继承 Glacier Mist。十项添加媒体源、协议选择及七协议编辑器走居中 Material 对话框；主题选择器透明实时预览；阅读器底单仅顶部圆角，实体底色延伸至 Home Indicator。图库、浏览、历史、六项设置首页和管理源按原版重组，保留四栈、阅读手势和原媒体会话。详细映射、平台缺口、原391项及新增39项回归、实测日志和设备待验矩阵见 [build 8 严格 UI 修复记录](docs/STRICT-UI-BUILD8.md)。[build 7 记录](docs/UI-UNIFICATION-BUILD7.md) 保留为历史。
 
 M4 接入 `.lvbackup` 分区备份、PBKDF2/AES-256-GCM 加密、Files 导入导出、校验后预览与确认、合并/覆盖、设备专属 Keychain 加密回滚、启动恢复、Stage 1 无损幂等迁移、全来源历史授权、封面隐私、后台独立遮罩、设备认证应用锁和完整离线探针。实现与密码格式见 [M4 记录](docs/MILESTONE-4.md)，逐项功能清单与真实缺口见 [Android 1.14.28.1 完整对照](docs/ANDROID-PARITY.md)。
 
@@ -20,7 +20,7 @@ M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独�
 - Windows：`python scripts/verify-ios.py`；Git Bash 分别执行 `bash -n scripts/install-xcodegen.sh` 和 `bash -n scripts/build-unsigned-ipa.sh`。
 - macOS：`swift test`，然后 `bash scripts/build-unsigned-ipa.sh`。脚本也会先运行静态检查及核心测试。
 - GitHub Actions 和 Codemagic 在 `main`／`ios-custom` push 时构建，GitHub 另支持手动 dispatch；两者调用同一打包脚本。
-- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.1-7-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标、双语资源和最终 IPA 内的 Face ID 声明，并只在应用 target 将 Swift/C 编译警告视为构建失败。
+- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.2-8-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标、双语资源和最终 IPA 内的 Face ID 声明，并只在应用 target 将 Swift/C 编译警告视为构建失败。
 
 Windows 结构检查不能替代 Swift 类型检查、macOS `swift test`、Xcode 编译和 iPhone 验收。本次不自动推送远端。未签名 IPA 需通过有效签名方式安装。
 
@@ -58,7 +58,7 @@ M2 的 WebDAV/AList/OpenList、SMB2/3、OPDS 1.2/2、Plex、Emby/Jellyfin、Navi
 
 ## 备份与恢复
 
-1. 打开“设置 → 备份与恢复”，选择设置、书库元数据、阅读/播放进度、收藏、来源、音乐列表/队列。历史和凭据默认排除；默认启用口令加密。
+1. 打开“设置 → 高级 → 备份与恢复”，选择设置、书库元数据、阅读/播放进度、收藏、来源、音乐列表/队列。历史和凭据默认排除；默认启用口令加密。添加媒体源中的“导入备份”可直接选择文件进入同一恢复流程。
 2. 输入并重复口令，至少 12 个 UTF-8 字节且四种不同字符。需要携带账号/密码/Token 时显式勾选凭据。导出到 Files，口令单独保管；应用不提供找回。
 3. 新设备选择 `.lvbackup`，输入口令并校验。确认预览中的各分区条数、加密凭据和缺少原文件数量，选择合并或覆盖，再明确确认。
 4. 错密、损坏、结构错误在任何写入前拒绝。已确认的恢复先生成加密回滚快照；普通提交失败回滚，进程中断则下次启动先恢复。回滚失败会冻结写入并保留日志，请保留应用数据后重试，勿卸载清数据。
