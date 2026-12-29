@@ -552,6 +552,35 @@ def audit_milestone_four(project, info, en, zh):
     print('PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates')
 
 
+def audit_final_fixes():
+    lock = text('Core/PrivacyLockMachine.swift')
+    for marker in ['case locked, authenticating, unlocked', 'request == generation', 'pendingSuccess', 'state == .unlocked', 'func background()']:
+        require(marker in lock, 'Persistent lock state and request generation: ' + marker)
+    controller = text('App/Settings/PrivacyController.swift')
+    require('var shieldsContent = true' in controller and 'UIApplication.shared.applicationState == .active' in controller, 'First frame and actual foreground privacy protection')
+    require('.opacity(privacy.shieldsContent ? 0 : 1)' in text('App/LocalViewerReaderApp.swift'), 'First-frame opaque protection preserves business presentation lifetime')
+    require('FolderPreferences.validateKey(key)' in text('Core/BackupValidation.swift'), 'Backup accepts typed UI folder contexts')
+    for prefix in ['trash', 'series', 'history', 'library']:
+        require('"' + prefix + '"' in text('Core/BrowserRules.swift'), 'Real folder context ' + prefix)
+    require('VideoGestureRules.holdRates' in text('Core/BackupPreferences.swift') and 'VideoGestureRules.holdRates' in text('App/Settings/PlaybackSettings.swift'), 'UI and backup share every legal hold speed')
+    require('LibraryJournal.matchingImport(' in text('App/Library/LibraryStore.swift'), 'Import and downloaded originals use journalled reattachment')
+    persistence = text('Core/AutomaticHistoryPersistence.swift')
+    require('permitsNavigation(generation:' in persistence and 'authorization.permits(item, generation:' in persistence, 'Navigation and media tag commits honor originating authorization generation')
+    require('NavigationPersistence(' in text('App/Shell/AppRouter.swift') and 'PlaybackTagPersistence(' in text('App/Music/MusicArtwork.swift'), 'Actual navigation/artwork adapters use privacy stores')
+    restore = text('App/Backup/RestoreService.swift')
+    require(restore.index('RestoreLease.shared.acquire()') < restore.index('await BackupService.capture'), 'Restore acquires exclusive lease before suspension')
+    require(restore.index('RestoreTransaction.preflight(') < restore.index('quiesceForRestore()'), 'Capacity preflight precedes session shutdown')
+    require('transactionID: record.transactionID' in restore and restore.count('clearIfFinished') >= 3, 'Recovery binds transaction ownership and cleans finished keys')
+    network = text('App/Sources/NetworkWorkspace.swift')
+    quiesce = network.split('func quiesceForRestore()', 1)[1].split('func endMaintenance()', 1)[0]
+    require('hasUnfinishedTasks' in quiesce and 'cancelSource' not in quiesce, 'Restore refuses pending transfers without cancellation')
+    require(network.count('PersistentState.read(') >= 4 and network.count('PersistentState.playback(') >= 2, 'Startup and reload use identical validated network readers')
+    require('PersistentState.playback(' in text('App/Backup/BackupService.swift'), 'Backup filters legacy orphan playback records like startup')
+    require('try Self.validate(next)' in text('Core/ReaderModeProgressStore.swift'), 'Migration checks final merged mode progress before mutation')
+    require('verify-ipa-permissions.py' in text('scripts/build-unsigned-ipa.sh'), 'Final packaged IPA permission audit is mandatory')
+    print('PASS final-audit lock / real backup inputs / media reattachment / privacy / preflight / key lifecycle / cold reload gates')
+
+
 def main():
     required = ['README.md', 'LICENSE', 'NOTICE', '.gitattributes', '.gitignore', 'project.yml', 'Package.swift', 'codemagic.yaml', '.github/workflows/ios-unsigned-ipa.yml', 'Config/Info.plist', 'Resources/PrivacyInfo.xcprivacy']
     groups = {
@@ -576,7 +605,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '5', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.0', 'CURRENT_PROJECT_VERSION': '6', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -603,7 +632,7 @@ def main():
     require(info['NSAppTransportSecurity'] == {'NSAllowsLocalNetworking': True}, 'ATS local-only exception; no arbitrary loads')
     for language in ['en', 'zh-Hans']:
         permission = strings(f'Resources/{language}.lproj/InfoPlist.strings')
-        require(set(permission) == {'NSLocalNetworkUsageDescription', 'NSFaceIDUsageDescription'} and bool(permission['NSLocalNetworkUsageDescription']), 'Localized permission copy')
+        require(set(permission) == {'NSLocalNetworkUsageDescription', 'NSFaceIDUsageDescription'} and all(permission[key].strip() for key in permission), 'Localized network and Face ID permission copy')
     privacy = plistlib.loads((ROOT / 'Resources/PrivacyInfo.xcprivacy').read_bytes())
     require(privacy['NSPrivacyCollectedDataTypes'] == [] and privacy['NSPrivacyTracking'] is False, 'Privacy declaration')
     for path in (ROOT / 'Resources').rglob('*.json'): json.loads(path.read_text(encoding='utf-8'))
@@ -649,6 +678,7 @@ def main():
     audit_milestone_two(project, en, zh)
     audit_milestone_three(project, info, en, zh)
     audit_milestone_four(project, info, en, zh)
+    audit_final_fixes()
 
     report = text('Core/DiagnosticReport.swift')
     expected = {'schema_version','app_version','build','rules_version','build_channel','device_class','system_version','is_physical_device','probes'}

@@ -650,3 +650,4 @@
 "backup_missing_media" = "Original media files not present";
 
 "privacy_specific_sources" = "Individual configured sources";
+"backup_associations_affected" = "Existing associations replaced or removed";

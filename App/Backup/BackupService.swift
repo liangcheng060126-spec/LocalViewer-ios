@@ -10,13 +10,9 @@ import Foundation
         payload.readerModeProgress = try model.preferences.snapshotModeProgress()
         payload.networkSources = model.network.sources
         payload.networkLinks = model.network.items
-        func read<T: Decodable>(_ name: String, fallback: T) throws -> T {
-            let url = root.appendingPathComponent(name)
-            return FileManager.default.fileExists(atPath: url.path) ? try JSONDecoder().decode(T.self, from: BackupArchive.read(url)) : fallback
-        }
-        payload.remotePlayback = try read("network-playback-v1.json", fallback: [RemotePlaybackDescriptor]())
-        payload.playlists = try read("music-playlists-v1.json", fallback: [SavedMusicPlaylist]())
-        payload.queue = try read("music-queue-v1.json", fallback: MusicQueue())
+        payload.remotePlayback = try PersistentState.playback(root: root, sources: payload.networkSources)
+        payload.playlists = try PersistentState.read([SavedMusicPlaylist].self, root: root, name: "music-playlists-v1.json", fallback: [])
+        payload.queue = try PersistentState.read(MusicQueue.self, root: root, name: "music-queue-v1.json", fallback: MusicQueue())
         if credentials {
             payload.credentials = try payload.networkSources.map { source in
                 let credential = try model.network.credentials.load(source.id)
@@ -27,6 +23,8 @@ import Foundation
     }
     static func export(_ model: AppModel, selection: BackupSelection, password: String?) async throws -> Data {
         guard !model.busy, let store = model.store, let index = model.index else { throw BackupFailure.conflict }
+        let lease = try RestoreLease.shared.acquire()
+        defer { RestoreLease.shared.release(lease) }
         if selection.credentials { guard selection.sources, password != nil else { throw BackupFailure.password } }
         if let password = password { try BackupCrypto.checkPassword(password) }
         model.setMaintenance(true)

@@ -1,4 +1,4 @@
-> 当前源码为 **M4 / 1.1.0 (5)**，实测与最终矩阵见 [MILESTONE-4.md](MILESTONE-4.md)、[ANDROID-PARITY.md](ANDROID-PARITY.md) 和 `m4-*` 输出。M3 基线 `145a3b7a7c` 已云端绿编；本批尚未推送、未执行 Xcode 或 iPhone 验收。下文保留 Stage 1 历史记录。
+> 当前源码为 **M4 / 1.1.0 (6)**，实测与最终矩阵见 [MILESTONE-4.md](MILESTONE-4.md)、[ANDROID-PARITY.md](ANDROID-PARITY.md) 和 `m4-*` 输出。M3 基线 `145a3b7a7c` 已云端绿编；本批尚未推送、未执行 Xcode 或 iPhone 验收。下文保留 Stage 1 历史记录。
 
 # 实施验证与首次编译关注点
 

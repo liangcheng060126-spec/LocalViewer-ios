@@ -16,7 +16,7 @@ private struct NavigationSnapshot: Codable {
     var anchors: [String: ResourceID] = [:]
 }
 @MainActor final class AppRouter: ObservableObject {
-    private let defaults: UserDefaults
+    private let persistence: NavigationPersistence
     @Published var selected: MainTab { didSet { save() } }
     @Published var libraryPath: [AppRoute] { didSet { save() } }
     @Published var browsePath: [AppRoute] { didSet { save() } }
@@ -30,16 +30,24 @@ private struct NavigationSnapshot: Codable {
     @Published var grouped = false
     @Published var historyTop = 0
     private var anchors: [String: ResourceID]
-    init(defaults: UserDefaults = .standard) {
-        self.defaults = defaults
-        let state = defaults.data(forKey: "navigation.v1").flatMap { try? JSONDecoder().decode(NavigationSnapshot.self, from: $0) } ?? NavigationSnapshot()
+    init(defaults: UserDefaults = .standard, authorization: HistoryAuthorization) {
+        persistence = NavigationPersistence(defaults: defaults, authorization: authorization)
+        let state = persistence.read().flatMap { try? JSONDecoder().decode(NavigationSnapshot.self, from: $0) } ?? NavigationSnapshot()
         selected = state.selected; libraryPath = state.library; browsePath = state.browse; historyPath = state.history; settingsPath = state.settings
         let restored = state.windows.isEmpty || Set(state.windows.map(\.id)).count != state.windows.count ? [ExplorerWindow()] : Array(state.windows.prefix(12))
         windows = restored; activeWindow = state.activeWindow.flatMap { id in restored.contains(where: { $0.id == id }) ? id : nil } ?? restored.first?.id; anchors = state.anchors
     }
     private func save() {
         let snapshot = NavigationSnapshot(selected: selected, library: libraryPath, browse: browsePath, history: historyPath, settings: settingsPath, windows: windows, activeWindow: activeWindow, anchors: anchors)
-        if let data = try? JSONEncoder().encode(snapshot) { defaults.set(data, forKey: "navigation.v1") }
+        if let data = try? JSONEncoder().encode(snapshot) { persistence.save(data) }
+    }
+    func historyPolicyChanged() {
+        guard persistence.requiresReset else { return }
+        // Reset while the previous generation is still denied; none of the
+        // disabled interval's paths or anchors can be serialized on re-enable.
+        libraryPath = []; browsePath = []; historyPath = []; settingsPath = []
+        windows = [ExplorerWindow()]; activeWindow = windows.first?.id; anchors = [:]
+        persistence.resetGeneration()
     }
     func select(_ tab: MainTab, musicReselect: Bool) {
         if selected == tab {

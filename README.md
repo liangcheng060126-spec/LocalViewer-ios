@@ -1,6 +1,6 @@
 # LocalViewer Reader — iOS 原生分支
 
-独立 SwiftUI / UIKit 阅读与媒体应用，当前源码推进至蓝图的 **Milestone 4**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 **1.1.0 (5)**。M3 基线 `145a3b7a7c` 已由 Codemagic M2 / Xcode 16.4 绿编：254/254 测试、123 个 Swift 文件零警告、AMSMB2/MobileVLCKit arm64/@rpath 审计通过，未签名 IPA 18.48 MiB。**本批 build 5 尚未推送或执行 Xcode 编译，不能将基线记录当作本批实编验收。**
+独立 SwiftUI / UIKit 阅读与媒体应用，当前源码推进至蓝图的 **Milestone 4**，Android 阅读规则基线 **1.14.28.1**。工程、Scheme、Product 均为 `LocalViewerReader`，Bundle ID `moe.tarsin.localviewer.ios`，版本 **1.1.0 (6)**。M3 基线 `145a3b7a7c` 已由 Codemagic M2 / Xcode 16.4 绿编：254/254 测试、123 个 Swift 文件零警告、AMSMB2/MobileVLCKit arm64/@rpath 审计通过，未签名 IPA 18.48 MiB。**本批 build 6 尚未推送或执行 Xcode 编译，不能将基线记录当作本批实编验收。**
 
 M4 接入 `.lvbackup` 分区备份、PBKDF2/AES-256-GCM 加密、Files 导入导出、校验后预览与确认、合并/覆盖、设备专属 Keychain 加密回滚、启动恢复、Stage 1 无损幂等迁移、全来源历史授权、封面隐私、后台独立遮罩、设备认证应用锁和完整离线探针。实现与密码格式见 [M4 记录](docs/MILESTONE-4.md)，逐项功能清单与真实缺口见 [Android 1.14.28.1 完整对照](docs/ANDROID-PARITY.md)。
 
@@ -18,7 +18,7 @@ M1 新功能：图库／浏览／历史／设置四入口，平板侧栏、独�
 - Windows：`python scripts/verify-ios.py`；Git Bash 分别执行 `bash -n scripts/install-xcodegen.sh` 和 `bash -n scripts/build-unsigned-ipa.sh`。
 - macOS：`swift test`，然后 `bash scripts/build-unsigned-ipa.sh`。脚本也会先运行静态检查及核心测试。
 - GitHub Actions 和 Codemagic 在 `main`／`ios-custom` push 时构建，GitHub 另支持手动 dispatch；两者调用同一打包脚本。
-- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.0-5-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标与双语资源，并只在应用 target 将 Swift/C 编译警告视为构建失败。
+- 目标产物：`build/ios-artifacts/LocalViewerReader-1.1.0-6-ios-arm64-unsigned.ipa` 与 `SHA256SUMS.txt`。脚本检查 `iphoneos`、Mach-O `IOS` 平台、arm64、签名／描述文件边界、两个真实动态框架、许可证、图标、双语资源和最终 IPA 内的 Face ID 声明，并只在应用 target 将 Swift/C 编译警告视为构建失败。
 
 Windows 结构检查不能替代 Swift 类型检查、macOS `swift test`、Xcode 编译和 iPhone 验收。本次不自动推送远端。未签名 IPA 需通过有效签名方式安装。
 

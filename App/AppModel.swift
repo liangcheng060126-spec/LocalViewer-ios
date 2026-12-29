@@ -27,14 +27,22 @@ struct ReaderPresentation: Identifiable {
     let filesAccess: FilesAccess
     let network: NetworkWorkspace
     let playback: PlaybackCoordinator
-    let historyAuthorization = HistoryAuthorization()
+    let historyAuthorization: HistoryAuthorization
     @Published var incomingBackup: URL?
     private(set) var store: LibraryStore?
     private(set) var index: MediaIndex?
     init() {
+        let authorization = HistoryAuthorization(); historyAuthorization = authorization
         let recovered = RestoreService.recoverAtLaunch()
         preferences = ReaderPreferences(allowWrites: recovered); diagnostics = DiagnosticsService(); theme = ThemeStore()
-        router = AppRouter(); filesAccess = FilesAccess(); network = NetworkWorkspace(); playback = PlaybackCoordinator()
+        // Load privacy authorization synchronously before creating any automatic
+        // navigation or playback persistence. MediaIndex refreshes it below too.
+        if let root = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true),
+           let bytes = try? BackupArchive.read(root.appendingPathComponent("media-index-v1.json")),
+           let catalog = try? JSONDecoder().decode(CatalogSnapshot.self, from: bytes) {
+            authorization.set(catalog.historyPolicy); PrivacyAuthorization.shared.set(catalog.privacyPolicy)
+        }
+        router = AppRouter(authorization: authorization); filesAccess = FilesAccess(); network = NetworkWorkspace(); playback = PlaybackCoordinator()
         guard recovered else { errorKey = "backup_recovery_required"; busy = true; return }
         network.model = self
         playback.connect(self)
@@ -163,6 +171,7 @@ struct ReaderPresentation: Identifiable {
     func policy(_ policy: HistoryPolicy) {
         guard !busy, let index = index else { return }
         historyAuthorization.set(policy)
+        router.historyPolicyChanged()
         execute { try await index.setPolicy(policy) }
     }
     func privacy(_ policy: PrivacyPolicy) { guard !busy, let index = index else { return }; PrivacyAuthorization.shared.set(policy); execute { try await index.setPrivacy(policy) } }

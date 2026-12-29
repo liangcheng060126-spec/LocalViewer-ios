@@ -19,7 +19,7 @@ enum DeviceClass: String, Codable { case iphone, ipad, other }
 struct DiagnosticReport: Encodable {
     let schemaVersion = 1
     let appVersion = "1.1.0"
-    let build = 5
+    let build = 6
     let rulesVersion = "1.14.28.1"
     let buildChannel: BuildChannel
     let deviceClass: DeviceClass

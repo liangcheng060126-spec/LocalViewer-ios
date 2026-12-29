@@ -3,6 +3,7 @@ import Foundation
 enum EpisodeSwipeMode: String, Codable, CaseIterable { case disabled, shortVideos, all }
 enum VideoGestureAction: Equatable { case none, brightness, volume, seek, previous, next, pictureInPicture, rotate }
 enum VideoGestureRules {
+    static let holdRates = [0, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300]
     static func episodeAllowed(mode: EpisodeSwipeMode, duration: Int64, minutes: Int) -> Bool {
         mode == .all || (mode == .shortVideos && duration > 0 && duration <= Int64(min(180, max(1, minutes))) * 60_000)
     }

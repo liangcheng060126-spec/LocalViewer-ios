@@ -85,7 +85,7 @@ actor LibraryStore {
         do { pageSource = mediaKind.readerKind == nil ? nil : try PageSourceFactory.open(url: local, kind: kind, charset: charset) }
         catch DocumentError.encrypted where mediaKind == .pdf { pageSource = nil }
         let fingerprint = try Self.fingerprint(local)
-        if let existing = books.first(where: { $0.fingerprint == fingerprint && !$0.trashed }) { return existing }
+        if let existing = try LibraryJournal.matchingImport(fingerprint: fingerprint, stagingID: id, incomingName: name, books: books, root: root) { return existing }
         var book = Book(id: id, title: external.deletingPathExtension().lastPathComponent, kind: kind, sourceName: name,
                         fingerprint: fingerprint, pageCount: pageSource?.pageCount ?? 0, imported: Date())
         book.charset = charset

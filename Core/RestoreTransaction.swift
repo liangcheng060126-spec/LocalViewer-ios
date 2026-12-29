@@ -5,6 +5,7 @@ struct RestoreSnapshot: Codable {
     var absent: [String]
     var preferences: [String: BackupPreference]
     var credentials: [BackupCredential]
+    var transactionID: UUID?
 }
 enum RestoreTransaction {
     static let filenames = ["library.json", "progress.json", "media-index-v1.json", "network-sources-v1.json",
@@ -23,11 +24,12 @@ enum RestoreTransaction {
         }
         return RestoreSnapshot(files: files, absent: absent, preferences: preferences, credentials: credentials)
     }
-    static func recover(root: URL, key: Data, restorePrivate: (RestoreSnapshot) throws -> Void) throws {
+    static func recover(root: URL, key: Data, transactionID: UUID? = nil, restorePrivate: (RestoreSnapshot) throws -> Void) throws {
         let url = root.appendingPathComponent(journalName)
         guard FileManager.default.fileExists(atPath: url.path) else { return }
         let bytes = try BackupArchive.read(url)
         let snapshot = try JSONDecoder().decode(RestoreSnapshot.self, from: BackupCrypto.open(bytes, key: key, aad: aad))
+        guard transactionID == nil || snapshot.transactionID == transactionID else { throw BackupFailure.rollback }
         guard Set(snapshot.files.keys).isDisjoint(with: snapshot.absent),
               Set(snapshot.files.keys).union(snapshot.absent) == Set(filenames) else { throw BackupFailure.rollback }
         // Keep the journal until every participant has restored successfully.
@@ -45,6 +47,7 @@ enum RestoreTransaction {
         guard Set(files.keys) == Set(filenames) else { throw BackupFailure.invalid }
         let journal = root.appendingPathComponent(journalName)
         guard !FileManager.default.fileExists(atPath: journal.path) else { throw BackupFailure.rollback }
+        try preflight(files: files, snapshot: snapshot)
         let rollback = try JSONEncoder().encode(snapshot)
         guard rollback.count < BackupArchive.maximumBytes - 128 else { throw BackupFailure.tooLarge }
         try BackupCrypto.seal(rollback, key: key, aad: aad).write(to: journal, options: .atomic)
@@ -61,13 +64,41 @@ enum RestoreTransaction {
             throw BackupFailure.invalid
         }
     }
+    static func preflight(files: [String: Data], snapshot: RestoreSnapshot, unfinishedTransfers: Bool = false, root: URL? = nil) throws {
+        // Pure checks: callers run this before sessions, files or keys are changed.
+        guard !unfinishedTransfers else { throw BackupFailure.conflict }
+        guard Set(files.keys) == Set(filenames) else { throw BackupFailure.invalid }
+        let encoded = try JSONEncoder().encode(snapshot).count
+        guard files.values.allSatisfy({ $0.count <= BackupArchive.maximumBytes }),
+              snapshot.files.values.reduce(0, { $0 + $1.count }) <= BackupArchive.maximumBytes / 2,
+              encoded < BackupArchive.maximumBytes - 128 else { throw BackupFailure.tooLarge }
+        if let root = root {
+            let attributes = try FileManager.default.attributesOfFileSystem(forPath: root.path)
+            let targetBytes = files.values.reduce(0) { $0 + $1.count }
+            let requiredBytes = UInt64(encoded * 2 + targetBytes * 2 + 1024 * 1024)
+            guard let free = attributes[.systemFreeSize] as? NSNumber,
+                  free.uint64Value >= requiredBytes else { throw BackupFailure.tooLarge }
+        }
+    }
     static func files(_ value: BackupPayload) throws -> [String: Data] {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
-        return try ["library.json": encoder.encode(value.books),
+        let files = try ["library.json": encoder.encode(value.books),
             "progress.json": encoder.encode(Dictionary(uniqueKeysWithValues: value.books.map { ($0.id.uuidString, $0.progress) })),
             "media-index-v1.json": encoder.encode(value.catalog), "network-sources-v1.json": encoder.encode(value.networkSources),
             "network-library-links-v1.json": encoder.encode(value.networkLinks), "network-playback-v1.json": encoder.encode(value.remotePlayback),
             "music-playlists-v1.json": encoder.encode(value.playlists), "music-queue-v1.json": encoder.encode(value.queue),
             ReaderModeProgressStore.filename: encoder.encode(value.readerModeProgress)]
+        for (name, data) in files {
+            guard data.count <= BackupArchive.maximumBytes else { throw BackupFailure.tooLarge }
+            switch name {
+            case "network-sources-v1.json": _ = try PersistentState.decode([NetworkSource].self, data: data, name: name)
+            case "network-library-links-v1.json": _ = try PersistentState.decode([MediaItem].self, data: data, name: name)
+            case "network-playback-v1.json": _ = try PersistentState.decode([RemotePlaybackDescriptor].self, data: data, name: name)
+            case "music-playlists-v1.json": _ = try PersistentState.decode([SavedMusicPlaylist].self, data: data, name: name)
+            case "music-queue-v1.json": _ = try PersistentState.decode(MusicQueue.self, data: data, name: name)
+            default: break
+            }
+        }
+        return files
     }
 }

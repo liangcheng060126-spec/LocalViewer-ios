@@ -4,10 +4,11 @@ import Foundation
 // recovery tests. A journal is removed only after both indexes are durable.
 enum LibraryJournal {
     struct Operation: Codable {
-        enum Kind: String, Codable { case importing, trash, restore, delete }
+        enum Kind: String, Codable { case importing, rehydrate, trash, restore, delete }
         let kind: Kind
         let id: UUID
         let next: [Book]
+        var stagingID: UUID?
     }
     static func write<T: Encodable>(_ value: T, to url: URL) throws {
         let encoder = JSONEncoder(); encoder.outputFormatting = [.sortedKeys]
@@ -20,8 +21,9 @@ enum LibraryJournal {
         case .delete: guard target == nil else { throw DocumentError.corrupt }
         case .trash: guard target?.trashed == true else { throw DocumentError.corrupt }
         case .importing, .restore: guard target?.trashed == false else { throw DocumentError.corrupt }
+        case .rehydrate: guard target?.trashed == false, operation.stagingID != nil else { throw DocumentError.corrupt }
         }
-        return Operation(kind: operation.kind, id: operation.id, next: next)
+        return Operation(kind: operation.kind, id: operation.id, next: next, stagingID: operation.stagingID)
     }
     static func writeIndex(_ books: [Book], root: URL) throws {
         let safe = try LibraryIndex.validated(books)
@@ -36,6 +38,23 @@ enum LibraryJournal {
         try writeIndex(operation.next, root: root)
         try FileManager.default.removeItem(at: journal)
         return operation.next
+    }
+    static func matchingImport(fingerprint: String, stagingID: UUID, incomingName: String, books: [Book], root: URL,
+                               checkpoint: () throws -> Void = {}) throws -> Book? {
+        guard let existing = books.first(where: { $0.fingerprint == fingerprint && !$0.trashed }) else { return nil }
+        let fm = FileManager.default
+        let destination = root.appendingPathComponent("Library").appendingPathComponent(existing.id.uuidString).appendingPathComponent("source").appendingPathComponent(existing.sourceName)
+        guard !fm.fileExists(atPath: destination.path) else { return existing }
+        guard !incomingName.isEmpty, !incomingName.contains("/"), !incomingName.contains("\\"), incomingName != ".", incomingName != ".." else { throw DocumentError.invalidPath }
+        let source = root.appendingPathComponent("Staging").appendingPathComponent(stagingID.uuidString).appendingPathComponent("source")
+        let incoming = source.appendingPathComponent(incomingName), named = source.appendingPathComponent(existing.sourceName)
+        if incoming != named { try fm.moveItem(at: incoming, to: named) }
+        let journal = root.appendingPathComponent("operations.json")
+        guard !fm.fileExists(atPath: journal.path) else { throw DocumentError.conflict }
+        try write(validated(Operation(kind: .rehydrate, id: existing.id, next: books, stagingID: stagingID)), to: journal)
+        try checkpoint()
+        _ = try recoverPending(root: root)
+        return existing
     }
     static func saveProgress(id: UUID, progress: ReadingProgress, pageCount: Int, charset: TextCharset, books: [Book], root: URL, recordHistory: Bool = true) throws -> [Book] {
         var next = try recoverPending(root: root) ?? LibraryIndex.validated(books)
@@ -52,7 +71,18 @@ enum LibraryJournal {
         let id = operation.id.uuidString
         let library = root.appendingPathComponent("Library").appendingPathComponent(id)
         let trash = root.appendingPathComponent("Trash").appendingPathComponent(id)
-        let stage = root.appendingPathComponent("Staging").appendingPathComponent(id)
+        let stage = root.appendingPathComponent("Staging").appendingPathComponent((operation.stagingID ?? operation.id).uuidString)
+        if operation.kind == .rehydrate {
+            guard let book = operation.next.first(where: { $0.id == operation.id }) else { throw DocumentError.corrupt }
+            let destination = library.appendingPathComponent("source").appendingPathComponent(book.sourceName)
+            let staged = stage.appendingPathComponent("source").appendingPathComponent(book.sourceName)
+            if !fm.fileExists(atPath: destination.path) {
+                try fm.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try fm.moveItem(at: staged, to: destination)
+            }
+            if fm.fileExists(atPath: stage.path) { try fm.removeItem(at: stage) }
+            return
+        }
         if operation.kind == .delete {
             if fm.fileExists(atPath: trash.path) { try fm.removeItem(at: trash) }
             return

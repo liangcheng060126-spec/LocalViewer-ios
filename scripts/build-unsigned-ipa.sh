@@ -68,7 +68,11 @@ echo "$platform" | awk '/platform/ { if ($2 == "IOS") ok=1; else bad=1 } END { e
 version="$(read_plist CFBundleShortVersionString)"
 build="$(read_plist CFBundleVersion)"
 test "$version" = 1.1.0
-test "$build" = 5
+test "$build" = 6
+test -n "$(read_plist NSFaceIDUsageDescription)"
+for language in en zh-Hans; do
+  test -n "$(/usr/libexec/PlistBuddy -c 'Print :NSFaceIDUsageDescription' "$app/$language.lproj/InfoPlist.strings")"
+done
 python3 scripts/verify-smb-package.py "$packages" "$lock_dir/Package.resolved"
 smb="$app/Frameworks/AMSMB2.framework"
 test -d "$smb"
@@ -98,6 +102,7 @@ name="LocalViewerReader-$version-$build-ios-arm64-unsigned.ipa"
   /usr/bin/zip -qry "$name" Payload
 )
 unzip -tq "$package/$name"
+python3 scripts/verify-ipa-permissions.py "$package/$name"
 unzip -Z1 "$package/$name" | python3 -c 'import sys; p="Payload/LocalViewerReader.app/"; names=set(sys.stdin.read().splitlines()); required={p+x for x in ["LocalViewerReader","Info.plist","Assets.car","en.lproj/Localizable.strings","zh-Hans.lproj/Localizable.strings","en.lproj/InfoPlist.strings","zh-Hans.lproj/InfoPlist.strings","PrivacyInfo.xcprivacy","MobileVLCKit-COPYING.txt","Frameworks/AMSMB2.framework/AMSMB2","Frameworks/MobileVLCKit.framework/MobileVLCKit"]}; assert required <= names'
 mv "$package/$name" "$out/$name"
 (

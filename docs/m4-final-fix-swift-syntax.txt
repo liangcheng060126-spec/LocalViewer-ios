@@ -1,0 +1,1 @@
+PASS Swift frontend parsed 127 implementation files, warnings-as-errors; Apple SDK type checking still required.

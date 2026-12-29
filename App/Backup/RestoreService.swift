@@ -5,10 +5,13 @@ import Foundation
     static func recoverAtLaunch() -> Bool {
         do {
             let root = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
-            guard FileManager.default.fileExists(atPath: root.appendingPathComponent(RestoreTransaction.journalName).path) else { return true }
             let vault = CredentialStore()
-            guard let key = Data(base64Encoded: try vault.read(keyID, .restoreKey)), key.count == 32 else { return false }
-            try RestoreTransaction.recover(root: root, key: key) { try restorePrivate($0, vault: vault) }
+            guard FileManager.default.fileExists(atPath: root.appendingPathComponent(RestoreTransaction.journalName).path) else {
+                try RestoreKeyRecord.clearIfFinished(root: root) { try vault.write("", id: keyID, field: .restoreKey) }; return true
+            }
+            let record = try RestoreKeyRecord.decode(vault.read(keyID, .restoreKey))
+            try RestoreTransaction.recover(root: root, key: record.key, transactionID: record.transactionID == RestoreKeyRecord.legacyID ? nil : record.transactionID) { try restorePrivate($0, vault: vault) }
+            try RestoreKeyRecord.clearIfFinished(root: root) { try vault.write("", id: keyID, field: .restoreKey) }
             return true
         } catch { return false }
     }
@@ -21,14 +24,22 @@ import Foundation
     static func apply(_ incoming: BackupPayload, mode: RestoreMode, model: AppModel) async throws {
         guard !model.busy, model.selectedReader == nil, model.preview == nil,
               let store = model.store, let index = model.index else { throw BackupFailure.conflict }
+        let lease = try RestoreLease.shared.acquire()
+        defer { RestoreLease.shared.release(lease) }
+        let root = store.root
+        guard !FileManager.default.fileExists(atPath: root.appendingPathComponent(RestoreTransaction.journalName).path) else { throw BackupFailure.rollback }
+        guard !model.network.transfers.hasUnfinishedTasks else { throw BackupFailure.conflict }
         try BackupValidation.validate(incoming, encrypted: true)
         // Reject conflicts against the current library before stopping sessions or
         // changing any persistent participant, then re-plan under the write freeze.
         let previewed = try RestorePlan.make(current: await BackupService.capture(model, credentials: false), incoming: incoming, mode: mode)
         if previewed.catalog.privacyPolicy.appLock, !PrivacyController.canLock { throw BackupFailure.unsupported }
+        // Complete every capacity/serialization check before stopping a player or
+        // touching transfers, preferences, credentials or user files.
+        let previewSnapshot = try RestoreTransaction.snapshot(root: root, preferences: try BackupPreferences.capture(.standard), credentials: [])
+        try RestoreTransaction.preflight(files: RestoreTransaction.files(previewed), snapshot: previewSnapshot, unfinishedTransfers: model.network.transfers.hasUnfinishedTasks, root: root)
+        guard !model.busy else { throw BackupFailure.conflict }
         model.setMaintenance(true)
-        await model.network.quiesceForRestore()
-        model.playback.beginMaintenance()
         await store.freeze(true); await index.freeze(true)
         do {
             let current = try await BackupService.capture(model, credentials: false)
@@ -39,8 +50,8 @@ import Foundation
                 let credential = try vault.load(id)
                 return BackupCredential(sourceID: id, username: credential.username, password: credential.password, token: credential.token)
             }
-            let root = store.root
-            let snapshot = try RestoreTransaction.snapshot(root: root, preferences: current.preferences, credentials: oldCredentials)
+            var snapshot = try RestoreTransaction.snapshot(root: root, preferences: current.preferences, credentials: oldCredentials)
+            snapshot.transactionID = lease
             // Restored alternate endpoints need fresh explicit approval on this device.
             if incoming.selection.sources {
                 let restored = Set(incoming.networkSources.map(\.id))
@@ -49,9 +60,14 @@ import Foundation
                     planned.networkSources[i].revision += 1; planned.networkSources[i].accountReference = UUID()
                 }
             }
-            let key = try BackupCrypto.random(32)
-            try vault.write(key.base64EncodedString(), id: keyID, field: .restoreKey)
             let files = try RestoreTransaction.files(planned)
+            try RestoreTransaction.preflight(files: files, snapshot: snapshot, unfinishedTransfers: model.network.transfers.hasUnfinishedTasks, root: root)
+            try await model.network.quiesceForRestore()
+            model.playback.beginMaintenance()
+            guard !FileManager.default.fileExists(atPath: root.appendingPathComponent(RestoreTransaction.journalName).path) else { throw BackupFailure.rollback }
+            let key = try BackupCrypto.random(32)
+            let keyRecord = RestoreKeyRecord(transactionID: lease, key: key)
+            try vault.write(keyRecord.encoded(), id: keyID, field: .restoreKey)
             try RestoreTransaction.commit(root: root, files: files, snapshot: snapshot, key: key, applyPrivate: {
                 if incoming.selection.settings { try BackupPreferences.apply(planned.preferences, defaults: .standard, replace: true) }
                 for id in ids {
@@ -76,12 +92,14 @@ import Foundation
                 catch { throw BackupFailure.rollback }
                 throw BackupFailure.invalid
             }
+            try RestoreKeyRecord.clearIfFinished(root: root) { try vault.write("", id: keyID, field: .restoreKey) }
             await store.freeze(false); await index.freeze(false); model.network.endMaintenance(); model.playback.endMaintenance(); model.setMaintenance(false)
             await model.refresh()
         } catch {
             // If rollback itself failed, retain the encrypted journal and freeze all
             // writes. Startup retries recovery before opening any store.
             if case BackupFailure.rollback = error { model.errorKey = "backup_recovery_required"; throw error }
+            try RestoreKeyRecord.clearIfFinished(root: root) { try model.network.credentials.write("", id: keyID, field: .restoreKey) }
             do { try await reload(model) }
             catch { model.errorKey = "backup_recovery_required"; throw BackupFailure.rollback }
             await store.freeze(false); await index.freeze(false); model.network.endMaintenance(); model.playback.endMaintenance(); model.setMaintenance(false); await model.refresh()
@@ -92,6 +110,7 @@ import Foundation
         try await model.store?.reload(); try await model.index?.reload()
         try model.network.reloadAfterRestore(); try model.playback.playlists.reload()
         try model.preferences.reload(); model.playback.preferences.reload(); model.theme.reload()
-        model.playback.reloadQueue()
+        try model.playback.reloadQueue()
+        model.router.historyPolicyChanged()
     }
 }

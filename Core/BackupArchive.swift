@@ -56,14 +56,26 @@ struct BackupPayload: Codable, Equatable {
         if !options.sources { next.catalog.sources = []; next.catalog.externalItems = []; next.networkSources = []; next.networkLinks = []; next.remotePlayback = []; next.credentials = [] }
         // Security-scoped bookmarks are device-bound capabilities, never portable grants.
         next.catalog.sources = next.catalog.sources.map { source in var source = source; source.bookmark = Data(); source.availability = .revoked; return source }
-        if !options.history { next.catalog.history = []; next.catalog.searches = []; next.books = next.books.map { var book = $0; book.lastRead = nil; return book } }
+        if !options.history { next.catalog.history = []; next.catalog.searches = []; next.remotePlayback = [] }
         if !options.progress {
             next.catalog.progress = []
             next.readerModeProgress = [:]
-            next.books = next.books.map { var book = $0; book.progress = ReadingProgress(); return book }
         }
         if !options.favorites { next.catalog.favorites = [] }
         if !options.music { next.playlists = []; next.queue = MusicQueue() }
+        func scrub(_ book: Book) -> Book {
+            var book = book
+            if !options.history { book.lastRead = nil }
+            if !options.progress { book.progress = ReadingProgress() }
+            return book
+        }
+        func scrubItem(_ item: MediaItem) -> MediaItem { var item = item; item.book = item.book.map(scrub); return item }
+        func scrubEntry(_ entry: PlaybackEntry) -> PlaybackEntry { var entry = entry; entry.item = scrubItem(entry.item); return entry }
+        next.books = next.books.map(scrub)
+        next.catalog.externalItems = next.catalog.externalItems.map(scrubItem)
+        next.networkLinks = next.networkLinks.map(scrubItem)
+        next.playlists = next.playlists.map { var list = $0; list.entries = list.entries.map(scrubEntry); return list }
+        next.queue.mapEntries(scrubEntry)
         if !options.credentials { next.credentials = [] }
         return next
     }

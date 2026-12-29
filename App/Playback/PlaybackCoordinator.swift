@@ -26,12 +26,9 @@ import UIKit
     init() { music = MediaSession(video: false, preferences: preferences); video = MediaSession(video: true, preferences: preferences) }
     func connect(_ model: AppModel) {
         self.model = model
+        metadata.connect(model.historyAuthorization)
         queueURL = try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("music-queue-v1.json")
-        if let queueURL = queueURL, let data = try? Data(contentsOf: queueURL), data.count <= 16 * 1024 * 1024,
-           let queue = try? JSONDecoder().decode(MusicQueue.self, from: data), queue.entries.count <= 20_000, Set(queue.entries.map(\.id)).count == queue.entries.count {
-            music.restore(queue)
-            if queue.current != nil { mini = .docked }
-        }
+        do { try reloadQueue() } catch { music.notice = "error_save" }
         for session in [music, video] {
             session.activateAudio = { try AVAudioSession.sharedInstance().setActive(true) }
             session.resolve = { [weak self] entry, engine in guard let self = self else { throw PlaybackFailure.cancelled }; return try await self.resolve(entry, engine: engine) }
@@ -50,7 +47,7 @@ import UIKit
         video.canPlay = { [weak self] in guard let self = self else { return false }; return PlaybackFocusRules.videoMayPlay(background: self.inBackground, backgroundAllowed: self.preferences.bool("video_background"), pictureInPicture: self.pictureInPictureActive) }
         music.storeQueue = { [weak self] queue in
             guard let self = self, !self.maintenance, let url = self.queueURL, self.model?.historyAuthorization.permitsQueue(queue) == true else { return }
-            do { try LibraryJournal.write(queue, to: url) } catch { self.music.notice = "error_save" }
+            do { try PersistentState.write(queue, to: url) } catch { self.music.notice = "error_save" }
         }
         nowPlaying = NowPlayingService(coordinator: self)
         observeAudioSession()
@@ -114,8 +111,9 @@ import UIKit
         closeVideo(); closeMusic()
     }
     func endMaintenance() { maintenance = false }
-    func reloadQueue() {
-        guard let queueURL = queueURL, let data = try? BackupArchive.read(queueURL), let queue = try? JSONDecoder().decode(MusicQueue.self, from: data).validated() else { return }
+    func reloadQueue() throws {
+        guard let queueURL = queueURL else { throw BackupFailure.invalid }
+        let queue = try PersistentState.read(MusicQueue.self, root: queueURL.deletingLastPathComponent(), name: queueURL.lastPathComponent, fallback: MusicQueue()).validated()
         music.restore(queue); mini = queue.current == nil ? .hidden : .docked
     }
     func playSaved(_ entries: [PlaybackEntry]) { start(entries, selected: entries.first?.id, video: false) }

@@ -18,7 +18,7 @@ enum BackupPreferences {
         "reader_background": 0...10, "slideshow_seconds": 1...3600,
         "pref_ebook_font_family": 0...2, "pref_ebook_paragraph_spacing": 0...40, "pref_ebook_first_indent": 0...4,
         "pref_ebook_margin": 4...64, "pref_ebook_alignment": 0...3,
-        "video_hold_rate": 100...800, "video_hold_safe": 0...100, "video_episode_minutes": 1...1440,
+        "video_hold_rate": 0...800, "video_hold_safe": 0...100, "video_episode_minutes": 1...1440,
         "video_volume": 0...200, "video_completion": 50...100, "video_tone_mapper": 0...1,
         "music_volume": 0...200, "music_sleep_minutes": 0...1440
     ]
@@ -42,6 +42,10 @@ enum BackupPreferences {
         guard values.count <= 100_000 else { throw BackupFailure.tooLarge }
         for (key, value) in values {
             guard accepts(key) else { throw BackupFailure.invalid }
+            if key == "video_hold_rate" {
+                guard case .integer(let number) = value, VideoGestureRules.holdRates.contains(number) else { throw BackupFailure.invalid }
+                continue
+            }
             if let range = integers[key] { guard case .integer(let number) = value, range.contains(number) else { throw BackupFailure.invalid }; continue }
             if booleans.contains(key) { guard case .boolean = value else { throw BackupFailure.invalid }; continue }
             switch key {

@@ -650,3 +650,4 @@
 "backup_missing_media" = "尚无原文件的书库项";
 
 "privacy_specific_sources" = "分别控制已配置来源";
+"backup_associations_affected" = "将覆盖或移除的现有关联";

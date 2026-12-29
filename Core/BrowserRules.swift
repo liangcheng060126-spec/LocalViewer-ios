@@ -15,6 +15,22 @@ struct FolderPreferences: Codable, Equatable {
     var mode: BrowseMode = .automatic
     var reversed: Bool { descending[field.rawValue] ?? false }
     static func key(source: UUID, directory: String) throws -> String { source.uuidString + ":" + (try ResourceLocation.normalized(directory)) }
+    static func validateKey(_ key: String) throws {
+        guard key.utf8.count <= 8192, !key.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) }) else { throw BackupFailure.invalid }
+        if key == "trash" { return }
+        let pieces = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
+        guard pieces.count == 2 else { throw BackupFailure.invalid }
+        let context = String(pieces[0]), suffix = String(pieces[1])
+        if context == "series" { guard !suffix.isEmpty else { throw BackupFailure.invalid }; return }
+        if context == "history" { guard Int(suffix).flatMap(HistoryCategory.init(rawValue:)) != nil else { throw BackupFailure.invalid }; return }
+        if context == "library" {
+            let values = suffix.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+            guard values.count == 4, ["true", "false"].contains(values[0]), ["true", "false"].contains(values[1]),
+                  Int(values[2]).map({ (0...3).contains($0) }) == true, ["true", "false"].contains(values[3]) else { throw BackupFailure.invalid }
+            return
+        }
+        guard UUID(uuidString: context) != nil, try ResourceLocation.normalized(suffix) == suffix else { throw BackupFailure.invalid }
+    }
 }
 enum NaturalSort {
     static func compare(_ a: String, _ b: String) -> ComparisonResult {

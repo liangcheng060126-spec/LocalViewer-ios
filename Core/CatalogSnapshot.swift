@@ -32,11 +32,11 @@ struct CatalogSnapshot: Codable, Equatable {
         safe.folders = folders.mapValues { value in var value = value; value.cellWidth = min(200, max(50, value.cellWidth)); return value }
         safe.progress = progress.map { entry in
             var entry = entry
-            entry.progress.pageCount = min(50_000, max(0, entry.progress.pageCount))
+            entry.progress.pageCount = min(Int(Int32.max), max(0, entry.progress.pageCount))
             entry.progress.reading.realPage = min(max(0, entry.progress.reading.realPage), max(0, entry.progress.pageCount - 1))
             entry.progress.reading.pageFraction = ReaderRules.clamp(entry.progress.reading.pageFraction, 0, 1)
-            if let offset = entry.progress.reading.characterOffset { entry.progress.reading.characterOffset = min(EPUBParser.maxTotalText, max(0, offset)) }
-            if let offset = entry.progress.reading.chapterOffset { entry.progress.reading.chapterOffset = min(EPUBParser.maxTotalText, max(0, offset)) }
+            if let offset = entry.progress.reading.characterOffset { entry.progress.reading.characterOffset = min(64 * 1024 * 1024, max(0, offset)) }
+            if let offset = entry.progress.reading.chapterOffset { entry.progress.reading.chapterOffset = min(64 * 1024 * 1024, max(0, offset)) }
             if let position = entry.progress.playbackMilliseconds { entry.progress.playbackMilliseconds = min(MusicQueue.maximumMilliseconds, max(0, position)) }
             if let duration = entry.progress.durationMilliseconds { entry.progress.durationMilliseconds = min(MusicQueue.maximumMilliseconds, max(0, duration)) }
             return entry

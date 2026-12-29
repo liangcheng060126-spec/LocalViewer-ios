@@ -7,30 +7,38 @@ import LocalAuthentication
 @MainActor final class PrivacyController: ObservableObject {
     static var canLock: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
     private var window: UIWindow?
-    private var inactiveAt: Date?
-    private var authenticatedAt: Date?
-    private var authenticating = false
+    @Published private(set) var shieldsContent = true
+    private var machine = PrivacyLockMachine(enabled: true)
+    private var context: LAContext?
     func inactive() {
-        if inactiveAt == nil { inactiveAt = Date() }
+        machine.inactive(now: Date())
         let policy = PrivacyAuthorization.shared.policy
         if policy.backgroundCover != .off || policy.appLock { show(blur: policy.backgroundCover == .blur, locked: false) }
     }
     func active() {
+        guard UIApplication.shared.applicationState == .active else { inactive(); return }
         let policy = PrivacyAuthorization.shared.policy
-        let elapsed = inactiveAt.map { Date().timeIntervalSince($0) } ?? .infinity
-        if policy.appLock, authenticatedAt == nil || elapsed >= Double(policy.unlockDelaySeconds) {
-            show(blur: false, locked: true)
-        } else { window?.isHidden = true; window = nil }
-        inactiveAt = nil
+        machine.active(policy: policy, now: Date())
+        render()
+    }
+    func background() {
+        machine.background(); context?.invalidate(); context = nil
+    }
+    private func render() {
+        shieldsContent = machine.state != .unlocked
+        if shieldsContent { show(blur: false, locked: machine.state == .locked) }
+        else { window?.isHidden = true; window = nil }
     }
     func unlock() {
-        guard !authenticating else { return }; authenticating = true
+        guard let request = machine.begin() else { return }
         let context = LAContext()
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { authenticating = false; return }
+        self.context = context; render()
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) else { machine.complete(request, success: false); render(); return }
         context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: NSLocalizedString("privacy_unlock_reason", comment: "")) { [weak self] success, _ in
             Task { @MainActor in
-                guard let self = self else { return }; self.authenticating = false
-                if success { self.authenticatedAt = Date(); self.inactiveAt = nil; self.window?.isHidden = true; self.window = nil }
+                guard let self = self else { return }
+                self.machine.complete(request, success: success)
+                if self.machine.foreground { self.render() }
             }
         }
     }
@@ -43,7 +51,7 @@ import LocalAuthentication
         cover.isHidden = false; window = cover
     }
 }
-private struct PrivacyCoverView: View {
+struct PrivacyCoverView: View {
     let blur: Bool
     let locked: Bool
     let unlock: () -> Void

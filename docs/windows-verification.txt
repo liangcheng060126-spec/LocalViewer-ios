@@ -1,64 +1,80 @@
-Windows verification - 2026-12-29
-Second-audit P0/P1 repair; ios-custom local commit only.
+LocalViewer iOS final audit fixes: 1.1.0 / build 6
+
+Date: 2026-12-29; branch: ios-custom; baseline: 2f45b135fbc998e6e2850ca9996ba73e9bd4bc6d
+
+
+
+Windows structural verification (not Apple SDK compilation):
 
 $ python scripts/verify-ios.py
 PASS required file structure
 PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
 PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
-PASS 108 bilingual keys, placeholders and five exact reading labels
-PASS 40 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS 642 bilingual keys, placeholders and five exact reading labels
+PASS 146 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
 PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates
+PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates
+PASS final-audit lock / real backup inputs / media reattachment / privacy / preflight / key lifecycle / cold reload gates
 PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
 PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
-PASS source hygiene: 63 files; 32 Swift test methods registered (execution requires Swift)
-PASS verify-ios: 6504 checks; structural verification only, macOS swift test / xcodebuild still required
+PASS source hygiene: 207 files; 374 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 32525 checks; structural verification only, macOS swift test / xcodebuild still required
 Exit code: 0
 
 $ python -S scripts/verify-ios.py
 PASS required file structure
 PASS YAML syntax, target ownership, iOS16 / Swift5 settings and dual-cloud triggers
 PASS plist / privacy XML, asset JSON and real RGB 1024x1024 PNG
-PASS 108 bilingual keys, placeholders and five exact reading labels
-PASS 40 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
+PASS 642 bilingual keys, placeholders and five exact reading labels
+PASS 146 Swift files: delimiters, imports boundary, unique entry, API denylist, rules and parser guards
 PASS second-audit P0/P1 source gates and independent UTF-16 / offset / Deflate fixture models (not Swift execution)
+PASS M1 navigation / themes / EPUB / bookmarks / capabilities / history / localization / migration / latch gates
+PASS M2 Keychain / route policy / real network adapters / queue / pinned SwiftPM / framework audit gates
+PASS M3 real dual engines / pinned VLC arm64 / retry / streaming / PiP / music / reader coexistence gates
+PASS M4 authenticated portable backup / atomic rollback / legacy migration / actual privacy commits / offline probes / bilingual resource gates
+PASS final-audit lock / real backup inputs / media reattachment / privacy / preflight / key lifecycle / cold reload gates
 PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures
 PASS XcodeGen 2.44.1 SHA-256 pin, shared dual-cloud build and unsigned arm64 IPA guards
-PASS source hygiene: 63 files; 32 Swift test methods registered (execution requires Swift)
-PASS verify-ios: 6501 checks; structural verification only, macOS swift test / xcodebuild still required
+PASS source hygiene: 207 files; 374 Swift test methods registered (execution requires Swift)
+PASS verify-ios: 32522 checks; structural verification only, macOS swift test / xcodebuild still required
 Exit code: 0
 
-$ Git Bash -n scripts/build-unsigned-ipa.sh
 
-Exit code: 0
+WSL Swift 6.1.2: swift test -Xswiftc -warnings-as-errors
 
-$ Git Bash -n scripts/install-xcodegen.sh
+Test Suite 'TransferAndRangeTests' passed at 2026-12-29 09:57:35.387
+	 Executed 19 tests, with 0 failures (0 unexpected) in 0.002 (0.002) seconds
+Test Suite 'debug.xctest' passed at 2026-12-29 09:57:35.388
+	 Executed 374 tests, with 4 tests skipped and 0 failures (0 unexpected) in 7.236 (7.236) seconds
+Test Suite 'All tests' passed at 2026-12-29 09:57:35.388
+	 Executed 374 tests, with 4 tests skipped and 0 failures (0 unexpected) in 7.236 (7.236) seconds
+◇ Test run started.
+↳ Testing Library Version: 6.1.2 (d6b70f9ef9eb207)
+↳ Target Platform: x86_64-unknown-linux-gnu
+✔ Test run with 0 tests passed after 0.001 seconds.
 
-Exit code: 0
+PASS Swift frontend parsed 127 implementation files, warnings-as-errors; Apple SDK type checking still required.
 
-PASS Python syntax compilation: verifier and asset generator (no bytecode artifacts).
 
-$ git diff --check
+PASS bash -n scripts/build-unsigned-ipa.sh
+PASS bash -n scripts/install-xcodegen.sh
+PASS bash -n scripts/test-core.sh
 
-Exit code: 0
 
-swift: not installed / not on PATH
-xcodebuild: not installed / not on PATH
-NOT RUN swift test: 32 registered methods require the Swift toolchain.
-NOT RUN xcodebuild / IPA / simulator / device acceptance: macOS Xcode is unavailable.
-Python source gates and independent models are not Swift or Apple SDK execution.
+PASS unchanged Config/Package.resolved SHA-256 5e738d46726e951f17baf33347590361d00fa6161b1b974e4ee5cfde5cd5a888
+PASS unchanged Config/PlaybackVendor.json SHA-256 7ee193f5783926f4c2f2df4b289708cad5fad9d24e36eca2350abc2e50201690
+PASS xcodebuild -list command and all three pin arguments unchanged
+PASS warnings-as-errors remain scoped only to LocalViewerReader target; marketing 1.1.0 / build 6
+PASS git diff --check
+PASS WSL Swift build/test log contains zero warning/error diagnostics
 
-$ git -C Android branch --show-current
-local-custom
-Exit code: 0
+PASS packaged-permission checker positive/negative binary-plist IPA fixtures; no real build-6 IPA available.
 
-$ git -C Android rev-parse HEAD
-c4c5921d4e6514b76c8179ec5699b7e5e587d2de
-Exit code: 0
+macOS/Xcode/iPhoneOS type checking, cloud build, actual Keychain/LocalAuthentication/UI/IPA acceptance NOT RUN.
 
-$ git -C Android status --porcelain
+No push, Android repository commands or ADB operations performed.
 
-Exit code: 0
-
-PASS Android local-custom baseline c4c5921d4e6514b76c8179ec5699b7e5e587d2de is unchanged and clean.
-No git push and no ADB commands were executed.
-The new local iOS commit SHA and final clean status are reported separately to avoid a self-referencing commit.
+Original 317 XCTest methods retained; only build assertion updated. Added 57 final audit business regressions.

@@ -20,6 +20,8 @@ struct BackupDocument: FileDocument {
     @State private var encrypt = true
     @State private var password = ""
     @State private var confirmation = ""
+    @State private var importPassword = ""
+    @State private var fileGeneration = UUID()
     @State private var document: BackupDocument?
     @State private var exporting = false
     @State private var importing = false
@@ -42,12 +44,12 @@ struct BackupDocument: FileDocument {
                 Button("backup_export") { export() }.disabled(working || model.busy)
             }
             Section("backup_restore") {
-                Button("backup_choose") { password = ""; confirmation = ""; payload = nil; importing = true }
+                Button("backup_choose") { importPassword = ""; payload = nil; importing = true }.disabled(working || model.busy)
                 if imported != nil {
-                    SecureField("backup_password", text: $password).textContentType(.password)
+                    SecureField("backup_password", text: $importPassword).textContentType(.password)
                     Button("backup_validate") { validate() }.disabled(working)
                 }
-                if let payload = payload { RestorePreview(model: model, payload: payload, completed: { self.payload = nil; imported = nil; message = "backup_restored" }) }
+                if let payload = payload { RestorePreview(model: model, payload: payload, completed: { self.payload = nil; imported = nil; message = "backup_restored" }).id(fileGeneration) }
             }
             Section { Text("backup_scope_help").font(.footnote); Text("backup_android_boundary").font(.footnote) }
             if working { ProgressView("loading") }
@@ -60,25 +62,38 @@ struct BackupDocument: FileDocument {
             .alert("backup_title", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) { Button("ok") { message = nil } } message: { Text(LocalizedStringKey(message ?? "backup_failed")) }
             .task { if let initialURL = initialURL { read(initialURL) } }
             .onChange(of: selection.sources) { value in if !value { selection.credentials = false } }
-            .onDisappear { work?.cancel(); password = ""; confirmation = ""; imported = nil; payload = nil; document = nil }
+            .onDisappear { work?.cancel(); fileGeneration = UUID(); password = ""; confirmation = ""; importPassword = ""; imported = nil; payload = nil; document = nil; working = false }
     }
     private func read(_ url: URL) {
-        password = ""; confirmation = ""; payload = nil
-        do {
-            let access = url.startAccessingSecurityScopedResource(); defer { if access { url.stopAccessingSecurityScopedResource() } }
-            imported = try BackupArchive.read(url)
-            if imported?.dropFirst(8).first == 0 { validate() }
-        } catch { imported = nil; message = "backup_failed" }
+        guard !working else { return }
+        importPassword = ""; payload = nil; imported = nil; working = true
+        let generation = UUID(); fileGeneration = generation
+        work = Task { @MainActor in
+            do {
+                let bytes = try await Task.detached(priority: .userInitiated) {
+                    let access = url.startAccessingSecurityScopedResource()
+                    defer { if access { url.stopAccessingSecurityScopedResource() } }
+                    return try BackupArchive.read(url)
+                }.value
+                guard !Task.isCancelled, fileGeneration == generation else { return }
+                imported = bytes; working = false; work = nil
+                if bytes.dropFirst(8).first == 0 { validate() }
+            } catch {
+                guard !Task.isCancelled, fileGeneration == generation else { return }
+                working = false; work = nil; message = "backup_failed"
+            }
+        }
     }
     private func validate() {
         guard let bytes = imported, !working else { return }
-        let secret = password; password = ""; confirmation = ""; working = true
+        let secret = importPassword; importPassword = ""; working = true
+        let generation = fileGeneration
         work = Task { @MainActor in
-            defer { working = false; work = nil }
+            defer { if fileGeneration == generation { working = false; work = nil } }
             do {
                 let value = try await Task.detached(priority: .userInitiated) { try BackupArchive.decode(bytes, password: secret.isEmpty ? nil : secret) }.value
-                guard !Task.isCancelled else { return }; payload = value
-            } catch { if !Task.isCancelled { payload = nil; message = "backup_invalid" } }
+                guard !Task.isCancelled, fileGeneration == generation else { return }; payload = value
+            } catch { if !Task.isCancelled, fileGeneration == generation { payload = nil; message = "backup_invalid" } }
         }
     }
     private func export() {

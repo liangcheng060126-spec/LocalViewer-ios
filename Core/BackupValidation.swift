@@ -2,16 +2,25 @@ import Foundation
 
 enum BackupValidation {
     static func progress(_ value: ReadingProgress) throws {
-        guard (0...50_000).contains(value.realPage), value.pageFraction.isFinite, (0...1).contains(value.pageFraction),
+        guard (0...Int(Int32.max)).contains(value.realPage), value.pageFraction.isFinite, (0...1).contains(value.pageFraction),
               value.chapterIndex.map({ (0...50_000).contains($0) }) ?? true,
-              value.characterOffset.map({ (0...EPUBParser.maxTotalText).contains($0) }) ?? true,
-              value.chapterOffset.map({ (0...EPUBParser.maxTotalText).contains($0) }) ?? true,
+              value.characterOffset.map({ (0...64 * 1024 * 1024).contains($0) }) ?? true,
+              value.chapterOffset.map({ (0...64 * 1024 * 1024).contains($0) }) ?? true,
               (value.chapterID?.utf8.count ?? 0) <= 4096 else { throw BackupFailure.invalid }
     }
     static func resource(_ id: ResourceID) throws {
         guard id.objectID.utf8.count <= 8192, !id.objectID.contains("\0"),
               !id.objectID.contains("://") else { throw BackupFailure.invalid }
-        if id.sourceID == ResourceID.importedSource, UUID(uuidString: id.objectID) == nil { throw BackupFailure.invalid }
+        if id.sourceID == ResourceID.importedSource {
+            if id.objectID.isEmpty { return } // The application's own library root.
+            let pieces = id.objectID.split(separator: "#", maxSplits: 1, omittingEmptySubsequences: false)
+            guard UUID(uuidString: String(pieces[0])) != nil else { throw BackupFailure.invalid }
+            if pieces.count == 2 {
+                let member = String(pieces[1])
+                guard !member.isEmpty else { throw BackupFailure.invalid }
+                _ = try ResourceLocation.normalized(member)
+            }
+        }
     }
     static func item(_ value: MediaItem) throws {
         try resource(value.id)
@@ -41,7 +50,7 @@ enum BackupValidation {
         guard values.count <= 200_000, try LibraryIndex.validated(values) == values else { throw BackupFailure.invalid }
         for value in values {
             try progress(value.progress)
-            guard value.pageCount <= 50_000, value.title.utf8.count <= 16384, value.sourceName.utf8.count <= 1024,
+            guard value.pageCount <= Int(Int32.max), value.title.utf8.count <= 16384, value.sourceName.utf8.count <= 1024,
                   value.fingerprint.utf8.count <= 4096, value.imported.timeIntervalSince1970.isFinite,
                   value.lastRead?.timeIntervalSince1970.isFinite ?? true, (value.byteCount ?? 0) >= 0 else { throw BackupFailure.invalid }
         }
@@ -86,15 +95,14 @@ enum BackupValidation {
         for id in value.catalog.favorites { try resource(id) }
         for entry in value.catalog.progress {
             try resource(entry.id); try progress(entry.progress.reading)
-            guard (0...50_000).contains(entry.progress.pageCount),
+            guard (0...Int(Int32.max)).contains(entry.progress.pageCount),
                   entry.progress.playbackMilliseconds.map({ (0...MusicQueue.maximumMilliseconds).contains($0) }) ?? true,
                   entry.progress.durationMilliseconds.map({ (0...MusicQueue.maximumMilliseconds).contains($0) }) ?? true else { throw BackupFailure.invalid }
         }
         for (key, folder) in value.catalog.folders {
-            let pieces = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-            guard pieces.count == 2, UUID(uuidString: String(pieces[0])) != nil, (50...200).contains(folder.cellWidth),
+            try FolderPreferences.validateKey(key)
+            guard (50...200).contains(folder.cellWidth),
                   folder.descending.keys.allSatisfy({ SortField(rawValue: $0) != nil }) else { throw BackupFailure.invalid }
-            _ = try ResourceLocation.normalized(String(pieces[1]))
         }
         guard value.catalog.searches.allSatisfy({ $0.count <= 256 && !$0.contains("\0") }) else { throw BackupFailure.invalid }
         for item in value.catalog.externalItems + value.networkLinks { try self.item(item) }

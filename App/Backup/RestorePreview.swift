@@ -25,6 +25,7 @@ import SwiftUI
                 LabeledContent("backup_sources", value: String(summary.sources))
                 LabeledContent("backup_music", value: String(summary.playlists))
                 LabeledContent("backup_credentials", value: String(summary.credentials))
+                LabeledContent("backup_associations_affected", value: String(affectedAssociations))
                 if let store = model.store { LabeledContent("backup_missing_media", value: String(RestoreSummary.missingMedia(payload.selected(selection).books, root: store.root))) }
             }
             DisclosureGroup("backup_select_parts") {
@@ -47,5 +48,10 @@ import SwiftUI
             Button("cancel", role: .cancel) {}
         }.alert("backup_title", isPresented: $failed) { Button("ok") {} } message: { Text("backup_restore_failed") }
             .onChange(of: selection.sources) { value in if !value { selection.credentials = false } }
+    }
+    private var affectedAssociations: Int {
+        var current = BackupPayload(); current.catalog = model.catalog
+        current.networkLinks = model.network.items; current.remotePlayback = model.network.persistedPlayback
+        return RestorePlan.affectedAssociations(current: current, incoming: payload.selected(selection), mode: mode)
     }
 }

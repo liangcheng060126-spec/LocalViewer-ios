@@ -34,7 +34,7 @@ import SwiftUI
     }
     private var videoGestures: some View {
         Section("playback_gestures") {
-            Picker("playback_speed", selection: int("video_hold_rate")) { ForEach([0, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300], id: \.self) { percent in Text(String(format: NSLocalizedString("playback_hold_rate", comment: ""), Double(percent) / 100)).tag(percent) } }
+            Picker("playback_speed", selection: int("video_hold_rate")) { ForEach(VideoGestureRules.holdRates, id: \.self) { percent in Text(String(format: NSLocalizedString("playback_hold_rate", comment: ""), Double(percent) / 100)).tag(percent) } }
             Stepper(value: int("video_hold_safe"), in: 0...40, step: 5) { Text(String(format: NSLocalizedString("playback_hold_safe", comment: ""), preferences.int("video_hold_safe"))) }
             Picker("playback_episode_swipe", selection: string("video_episode_swipe")) { ForEach(EpisodeSwipeMode.allCases, id: \.rawValue) { Text(LocalizedStringKey("playback_swipe_" + $0.rawValue)).tag($0.rawValue) } }
             Stepper(value: int("video_episode_minutes"), in: 1...180) { Text(String(format: NSLocalizedString("playback_episode_limit", comment: ""), preferences.int("video_episode_minutes"))) }

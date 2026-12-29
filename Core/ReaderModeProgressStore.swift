@@ -15,6 +15,7 @@ final class ReaderModeProgressStore {
             if next[key] == nil { next[key] = position }; legacyKeys.append(key)
         }
         if !legacyKeys.isEmpty {
+            try Self.validate(next)
             try LibraryJournal.write(next, to: url); values = next
             for key in legacyKeys { defaults.removeObject(forKey: key) }
         }

@@ -36,6 +36,7 @@ struct MusicQueue: Codable, Equatable {
         let selected = currentID
         replace(entries + new, start: selected)
     }
+    mutating func mapEntries(_ transform: (PlaybackEntry) -> PlaybackEntry) { entries = entries.map(transform) }
     mutating func select(_ id: String) { if entries.contains(where: { $0.id == id }) { currentID = id } }
     mutating func remove(_ id: String) {
         let next = neighbor(direction: 1, automatic: false)?.id

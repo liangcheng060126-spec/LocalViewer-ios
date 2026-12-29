@@ -1,6 +1,6 @@
 # Complete M4 source file manifest
 
-197 source/configuration/resource/documentation files. 142 implementation/test Swift files (50 Core, 74 App, 18 test files), plus Package.swift. Current version: 1.1.0 (5). Generated projects, vendor binaries and build caches are excluded. M4 has not yet been Xcode-built; see MILESTONE-4.md and ANDROID-PARITY.md.
+207 source/configuration/resource/documentation files. 146 implementation/test Swift files (53 Core, 74 App, 19 test files), plus Package.swift. Current version: 1.1.0 (6). Generated projects, vendor binaries and build caches are excluded. Build 6 has not yet been Xcode-built; see MILESTONE-4.md and M4-FINAL-AUDIT-FIXES.md.
 
 | File | Responsibility |
 |---|---|
@@ -85,6 +85,7 @@
 | `Config/Package.resolved` | Exact AMSMB2 and test-only swift-atomics source pins |
 | `Config/PlaybackVendor.json` | Official archive and original arm64 binary hash, platform, SDK and install-name pins |
 | `Core/AutoTurnMachine.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
+| `Core/AutomaticHistoryPersistence.swift` | History-authorized navigation and playback tag persistence with originating request generations |
 | `Core/BackupArchive.swift` | Versioned portable partitions, selected projection, bounded chunk container and authenticated terminal |
 | `Core/BackupCrypto.swift` | Apple CryptoKit/CommonCrypto and Linux system OpenSSL AES-256-GCM/PBKDF2 adapter |
 | `Core/BackupPreferences.swift` | Typed owned preference whitelist, capture/validation/apply without credentials or paths |
@@ -108,10 +109,12 @@
 | `Core/NetworkPolicy.swift` | Source validation, explicit HTTP policy, auth scope/redirect stripping and bound alternate approval |
 | `Core/OPDSParser.swift` | OPDS Atom/JSON/groups, acquisition/cover/MIME links and safe OpenSearch templates |
 | `Core/PaletteCatalog.swift` | 69 original numbered Android palette values with source checksum |
+| `Core/PersistentState.swift` | Shared bounded validated state readers/writers, exclusive restore lease and transaction-bound rollback key lifecycle |
 | `Core/PlaybackHTTPRules.swift` | Closed/open/suffix HTTP ranges and forwarding grammar |
 | `Core/PlaybackModels.swift` | Engine routing, bounded resume/completion, stable playback entries and privacy rules |
 | `Core/PlaybackRetry.swift` | Pure monotonic 180-second / 3-second retry state machine |
 | `Core/PlaylistParser.swift` | Bounded CUE/M3U/M3U8/PLS parsing, 75fps cue timelines and path safety |
+| `Core/PrivacyLockMachine.swift` | Persistent app-lock state and stale authentication callback protection independent of the snapshot cover |
 | `Core/PrivacyPolicy.swift` | Privacy policy plus synchronized last-moment history/search/queue/cache authorization |
 | `Core/ProbeFixtures.swift` | Retained Foundation reader rules, parsers, models and diagnostics |
 | `Core/ProbeLatch.swift` | Sendable, lock-protected, single-resume diagnostic continuation |
@@ -159,6 +162,7 @@
 | `Tests/ReaderCoreTests/DiagnosticsConcurrencyTests.swift` | Actual ProbeLatch completion/timeout race regressions |
 | `Tests/ReaderCoreTests/DocumentTests.swift` | Retained Stage 1 ReaderCore XCTest regressions |
 | `Tests/ReaderCoreTests/EPUBTests.swift` | EPUB parsing, security, cancellation and multi-entry ZIP fixtures |
+| `Tests/ReaderCoreTests/FinalAuditRegressionTests.swift` | 57 final audit business regressions for lock, backup, media repair, privacy, restore safety, partitions and cold migration |
 | `Tests/ReaderCoreTests/Fixtures/README.md` | Actual Stage 1 encoder output / provenance from a9a257de20; synthetic content, migration resource |
 | `Tests/ReaderCoreTests/Fixtures/stage1-library.json` | Actual Stage 1 encoder output / provenance from a9a257de20; synthetic content, migration resource |
 | `Tests/ReaderCoreTests/Fixtures/stage1-progress.json` | Actual Stage 1 encoder output / provenance from a9a257de20; synthetic content, migration resource |
@@ -178,6 +182,7 @@
 | `codemagic.yaml` | Project metadata, build configuration, application entry, license or documentation |
 | `docs/ANDROID-PARITY.md` | Complete M1–M4 Android 1.14.28.1 comparison separating implemented/built/device/platform gaps |
 | `docs/FILE-MANIFEST.md` | Retained design/audit/verification documentation |
+| `docs/M4-FINAL-AUDIT-FIXES.md` | Complete P0/P1/P2 and required regression traceability with explicit device acceptance limits |
 | `docs/MILESTONE-1.md` | M1 implementation, contracts, limits and pending cloud/device acceptance |
 | `docs/MILESTONE-2.md` | M2 implementation, dependency decisions, verification and explicit cloud/device boundaries |
 | `docs/MILESTONE-3.md` | M3 implementation, actual local verification, vendor facts and pending acceptance boundaries |
@@ -187,6 +192,10 @@
 | `docs/m2-swift-test.txt` | Actual Swift 6.1.2 Linux warnings-as-errors compile/XCTest execution output; three platform skips |
 | `docs/m2-windows-verification.txt` | Actual Python/-S/Shell/source audit and grammar verification output |
 | `docs/m4-bash-syntax.txt` | Actual M4 verification output; no device/user content |
+| `docs/m4-final-fix-bash-syntax.txt` | Final build-6 verification output |
+| `docs/m4-final-fix-swift-syntax.txt` | Final build-6 verification output |
+| `docs/m4-final-fix-swift-test.txt` | Final build-6 verification output |
+| `docs/m4-final-fix-windows-verification.txt` | Final build-6 verification output |
 | `docs/m4-swift-syntax.txt` | Actual M4 verification output; no device/user content |
 | `docs/m4-swift-test.txt` | Actual M4 verification output; no device/user content |
 | `docs/m4-windows-verification.txt` | Actual M4 verification output; no device/user content |
@@ -199,5 +208,6 @@
 | `scripts/prepare-vlc.py` | Full official archive verification and exact arm64 framework preparation before XcodeGen |
 | `scripts/test-core.sh` | Portable warnings-as-errors Swift Core test entry for macOS or Linux |
 | `scripts/verify-ios.py` | Reproducible build, generation or verification script |
+| `scripts/verify-ipa-permissions.py` | Inspect actual IPA base and binary localized Face ID / local-network declarations |
 | `scripts/verify-smb-package.py` | Validate actual fetched AMSMB2/libsmb2 commits, product manifests and SwiftPM lock pins |
 | `scripts/vlc_binary.py` | Shared stdlib fat/thin Mach-O parser and iPhoneOS dylib audit |

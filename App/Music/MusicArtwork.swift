@@ -9,13 +9,20 @@ import Combine
     @Published private(set) var tags: [ResourceID: MusicTags] = [:]
     private let root: URL?
     private var scanning = false
+    private var persistence: PlaybackTagPersistence?
+    private var authorization: HistoryAuthorization?
     init() {
         root = try? FileManager.default.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: true).appendingPathComponent("PlaybackArtwork", isDirectory: true)
         if let root = root { try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
             if let data = try? Data(contentsOf: root.appendingPathComponent("tags.json")), data.count <= 16 * 1024 * 1024 { tags = (try? JSONDecoder().decode([ResourceID: MusicTags].self, from: data)) ?? [:] }
         }
     }
+    func connect(_ authorization: HistoryAuthorization) {
+        self.authorization = authorization
+        if let root = root { persistence = PlaybackTagPersistence(root: root, authorization: authorization) }
+    }
     func load(_ entry: PlaybackEntry, resource: PlaybackResource, into session: MediaSession, workspace: NetworkWorkspace?, allowServer: Bool) async {
+        let generation = authorization?.generation ?? -1
         var result = await probe(resource.asset(), fallback: entry.tags)
         if let vlc = session.engine as? VLCKitEngine {
             let snapshot = vlc.metadataSnapshot()
@@ -25,25 +32,27 @@ import Combine
             if result.1 == nil { result.1 = snapshot.1 }
         }
         guard resource.valid(), !Task.isCancelled else { return }
-        tags[entry.item.id] = result.0; saveTags()
+        tags[entry.item.id] = result.0
+        try? persistence?.record(result.0, item: entry.item, generation: generation)
         var artwork = result.1
         if artwork == nil, resource.url.isFileURL { artwork = localCover(resource.url, lease: resource.lease) }
         if artwork == nil, allowServer, let workspace = workspace { artwork = await workspace.playbackArtwork(entry.item.id) }
-        if PrivacyAuthorization.shared.policy.coverCache, let artwork = artwork, let path = cacheURL(entry.item.id), let data = artwork.jpegData(compressionQuality: 0.85) { try? data.write(to: path, options: .atomic) }
+        if authorization?.permits(entry.item, generation: generation) == true, PrivacyAuthorization.shared.policy.coverCache, let artwork = artwork, let path = cacheURL(entry.item.id), let data = artwork.jpegData(compressionQuality: 0.85) { try? data.write(to: path, options: .atomic) }
         guard session.current?.id == entry.id, !Task.isCancelled else { return }
         session.tags = result.0; session.artwork = artwork; session.didChange?()
     }
     func scan(_ model: AppModel) async {
         guard !scanning else { return }; scanning = true; defer { scanning = false }
         for item in model.media.filter({ $0.kind == .audio && !$0.trashed && !$0.hidden && [.files, .imported].contains($0.sourceKind) }) {
+            let generation = authorization?.generation ?? -1
             if Task.isCancelled { return }
             if tags[item.id] != nil { continue }
             guard let (url, lease) = try? await model.resolve(item) else { continue }
             let result = await probe(AVURLAsset(url: url), fallback: MusicTags(title: item.title))
             withExtendedLifetime(lease) {}
             tags[item.id] = result.0
+            try? persistence?.record(result.0, item: item, generation: generation)
         }
-        saveTags()
     }
     private func probe(_ asset: AVAsset, fallback: MusicTags) async -> (MusicTags, UIImage?) {
         var tags = fallback; var artwork: UIImage?
@@ -83,5 +92,4 @@ import Combine
         let digest = SHA256.hash(data: Data((id.sourceID.uuidString + ":" + id.objectID).utf8)).map { String(format: "%02x", $0) }.joined()
         return root?.appendingPathComponent(digest + ".jpg")
     }
-    private func saveTags() { if let root = root { try? LibraryJournal.write(tags, to: root.appendingPathComponent("tags.json")) } }
 }

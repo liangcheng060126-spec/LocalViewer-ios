@@ -16,7 +16,13 @@ enum MigrationRules {
         if FileManager.default.fileExists(atPath: progress.path) {
             let saved = try JSONDecoder().decode([String: ReadingProgress].self, from: BackupArchive.read(progress))
             for (id, position) in saved { guard UUID(uuidString: id) != nil else { throw DocumentError.corrupt }; try BackupValidation.progress(position) }
-            for index in books.indices { if let position = saved[books[index].id.uuidString] { books[index].progress = position } }
+            // Stage 1 wrote library first, detached progress second. A newer
+            // library means the second write was interrupted; retain its position.
+            let libraryDate = try library.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast
+            let progressDate = try progress.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate ?? .distantPast
+            for index in books.indices {
+                if progressDate >= libraryDate, let position = saved[books[index].id.uuidString] { books[index].progress = position }
+            }
         }
         try BackupValidation.books(books)
         return books

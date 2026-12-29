@@ -22,6 +22,8 @@ struct TransferJob: Identifiable {
     private weak var workspace: NetworkWorkspace?
     // Paused/cancelled tasks continue to occupy a slot until the underlying operation actually settles.
     private var tasks: [UUID: Task<Void, Never>] = [:]
+    private var loadFailed = false
+    var hasUnfinishedTasks: Bool { loadFailed || !tasks.isEmpty || jobs.contains { !$0.state.terminal } }
     init(workspace: NetworkWorkspace) {
         self.workspace = workspace
         do {
@@ -37,7 +39,7 @@ struct TransferJob: Identifiable {
                 }
             }
             guard Set(jobs.map(\.id)).count == jobs.count else { throw NetworkFailure.malformed }
-        } catch { jobs = []; workspace.failure = HTTPTransport.failure(error) }
+        } catch { loadFailed = true; jobs = []; workspace.failure = HTTPTransport.failure(error) }
     }
     private static func root() throws -> URL {
         try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -56,6 +58,7 @@ struct TransferJob: Identifiable {
         } catch { workspace.failure = HTTPTransport.failure(error) }
     }
     @discardableResult func download(_ entry: RemoteEntry, source: NetworkSource, open: Bool) throws -> UUID {
+        guard workspace?.model?.busy != true else { throw BackupFailure.conflict }
         guard jobs.count < 256 else { throw NetworkFailure.tooLarge }
         guard !entry.isDirectory else { throw NetworkFailure.malformed }
         if let previous = jobs.first(where: { $0.sourceID == source.id && $0.revision == source.revision && $0.entry.id == entry.id && $0.direction == .download && !$0.state.terminal }) { return previous.id }
@@ -63,6 +66,7 @@ struct TransferJob: Identifiable {
         jobs.append(job); persist(); schedule(); return job.id
     }
     func upload(_ file: URL, source: NetworkSource, directory: String) throws {
+        guard workspace?.model?.busy != true else { throw BackupFailure.conflict }
         guard jobs.count < 256 else { throw NetworkFailure.tooLarge }
         guard source.allowWrites, !source.catalogReadOnly else { throw NetworkFailure.readOnly }
         let access = file.startAccessingSecurityScopedResource(); defer { if access { file.stopAccessingSecurityScopedResource() } }
