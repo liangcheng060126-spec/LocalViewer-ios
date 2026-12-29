@@ -713,3 +713,10 @@
 "copy" = "复制";
 "search" = "搜索";
 "network_test_required_ios" = "iOS 保存前始终测试连接。";
+"runtime_diagnostics_title" = "运行期诊断日志";
+"runtime_diagnostics_count" = "运行期诊断日志（最近 %ld 条）";
+"runtime_diagnostics_privacy" = "仅在内存保留最近 80 条固定分类与受限数字码，不含地址、账号、文件名或异常原文；退出应用后自动消失。";
+"runtime_diagnostics_copy" = "复制脱敏诊断日志";
+"runtime_diagnostics_clear" = "清空运行日志";
+"runtime_diagnostics_empty" = "暂无运行期日志。";
+"diagnostics_copy_full" = "复制完整诊断报告（含离线自检 + 运行日志）";

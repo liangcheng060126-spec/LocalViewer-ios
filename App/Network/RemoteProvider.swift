@@ -36,7 +36,10 @@ actor HTTPRemoteProvider: RemoteProvider {
     private func davDirURL(_ path: String = "") throws -> URL {
         let target = try url(path)
         guard var parts = URLComponents(url: target, resolvingAgainstBaseURL: false) else { throw NetworkFailure.invalidAddress }
-        if !parts.percentEncodedPath.hasSuffix("/") { parts.percentEncodedPath += "/" }
+        if !parts.percentEncodedPath.hasSuffix("/") {
+            parts.percentEncodedPath += "/"
+            source.recordDiagnostic(.list, phase: .validate, outcome: .ok, detailCode: .trailingSlashAdded)
+        }
         guard let resolved = parts.url else { throw NetworkFailure.invalidAddress }
         return resolved
     }
@@ -45,6 +48,16 @@ actor HTTPRemoteProvider: RemoteProvider {
     }
     func capabilities() -> SourceCapabilities { RemoteCapabilities.granted(source: source, serverWrites: writes, trash: source.kind == .webDAV) }
     func test() async throws -> String? {
+        do {
+            let result = try await testImpl()
+            source.recordDiagnostic(.testConnection, phase: .complete, outcome: .ok)
+            return result
+        } catch {
+            source.recordDiagnostic(.testConnection, failure: DiagnosticError.classify(error))
+            throw error
+        }
+    }
+    private func testImpl() async throws -> String? {
         try check()
         switch source.kind {
         case .webDAV:
@@ -56,21 +69,22 @@ actor HTTPRemoteProvider: RemoteProvider {
                 writes = allowed.isSuperset(of: ["PUT", "MKCOL", "MOVE", "DELETE"])
             } else {
                 writes = source.allowWrites
+                source.recordDiagnostic(.options, phase: .response, outcome: .fallback, detailCode: .optionsSkipped)
             }
             _ = try await davList("", preserveHTTPStatus: true); return nil
         case .opds: _ = try await list("", query: "", sort: .name); return nil
         case .plex:
             let response = try await get(url("identity"), headers: ["Accept": "application/json"])
-            guard let id = try ServerCatalogParser.plex(response.data).id, !id.isEmpty else { throw NetworkFailure.identityMismatch }
+            guard let id = try decodeCatalog({ try ServerCatalogParser.plex(response.data).id }), !id.isEmpty else { throw NetworkFailure.identityMismatch }
             if let expected = source.serverID, expected != id { throw NetworkFailure.identityMismatch }
             _ = try await get(url("library/sections"), headers: ["Accept": "application/json"]); return id
         case .emby, .jellyfin:
             let response = try await get(url("System/Info"))
-            guard let id = try ServerCatalogParser.object(response.data)["Id"] as? String else { throw NetworkFailure.identityMismatch }
+            guard let id = try decodeCatalog({ try ServerCatalogParser.object(response.data)["Id"] as? String }) else { throw NetworkFailure.identityMismatch }
             if let expected = source.serverID, expected != id { throw NetworkFailure.identityMismatch }; return id
         case .navidrome:
             let response = try await get(subsonicURL("ping"))
-            let root = try ServerCatalogParser.object(response.data)["subsonic-response"] as? [String: Any]
+            let root = try decodeCatalog { try ServerCatalogParser.object(response.data)["subsonic-response"] as? [String: Any] }
             guard root?["status"] as? String == "ok" else { throw NetworkFailure.authentication }
             let identity = try await musicIdentity()
             if let expected = source.serverID, expected != identity { throw NetworkFailure.identityMismatch }
@@ -79,6 +93,16 @@ actor HTTPRemoteProvider: RemoteProvider {
         }
     }
     func list(_ path: String, query: String, sort: ServerSort) async throws -> RemotePage {
+        do {
+            let result = try await listImpl(path, query: query, sort: sort)
+            source.recordDiagnostic(.list, phase: .parse, outcome: .ok, detailCode: .listing(result.entries.count))
+            return result
+        } catch {
+            source.recordDiagnostic(.list, failure: DiagnosticError.classify(error), phase: .parse)
+            throw error
+        }
+    }
+    private func listImpl(_ path: String, query: String, sort: ServerSort) async throws -> RemotePage {
         try check()
         switch source.kind {
         case .webDAV: return RemotePage(entries: try await davList(path))
@@ -179,6 +203,23 @@ actor HTTPRemoteProvider: RemoteProvider {
         let body = Data("<?xml version=\"1.0\"?><d:propfind xmlns:d=\"DAV:\"><d:prop><d:displayname/><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:getetag/><d:current-user-privilege-set/></d:prop></d:propfind>".utf8)
         let response = try await transport.send(transport.request(davDirURL(path), method: "PROPFIND", headers: ["Depth": "1", "Content-Type": "application/xml; charset=utf-8"], body: body), preserveHTTPStatus: preserveHTTPStatus)
         guard response.response.statusCode == 207 || (200..<300).contains(response.response.statusCode) else { throw NetworkFailure.malformed }
-        return try WebDAVParser.parse(response.data, base: source.baseURL, directory: path, capabilities: capabilities())
+        do {
+            let entries = try WebDAVParser.parse(response.data, base: source.baseURL, directory: path, capabilities: capabilities())
+            source.recordDiagnostic(.propfind, phase: .parse, outcome: .ok, httpStatus: response.response.statusCode, detailCode: .listing(entries.count))
+            return entries
+        } catch {
+            source.recordDiagnostic(.propfind, failure: DiagnosticError.classify(error), phase: .parse, detailCode: .xmlInvalid)
+            throw error
+        }
+    }
+    private func decodeCatalog<T>(_ decode: () throws -> T) rethrows -> T {
+        do {
+            let value = try decode()
+            source.recordDiagnostic(.list, phase: .parse, outcome: .ok)
+            return value
+        } catch {
+            source.recordDiagnostic(.list, failure: DiagnosticError.classify(error), phase: .parse, detailCode: .parseInvalid)
+            throw error
+        }
     }
 }

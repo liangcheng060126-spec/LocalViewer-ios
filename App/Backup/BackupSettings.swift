@@ -93,7 +93,12 @@ struct BackupDocument: FileDocument {
             do {
                 let value = try await Task.detached(priority: .userInitiated) { try BackupArchive.decode(bytes, password: secret.isEmpty ? nil : secret) }.value
                 guard !Task.isCancelled, fileGeneration == generation else { return }; payload = value
-            } catch { if !Task.isCancelled, fileGeneration == generation { payload = nil; message = "backup_invalid" } }
+            } catch {
+                let diagnostic = DiagnosticError.classify(error)
+                RuntimeDiagnostics.shared.record(subsystem: .backup, protocolKind: .local, action: .backupRestore, phase: .validate,
+                                                 outcome: diagnostic.outcome, failureCode: diagnostic.failureCode)
+                if !Task.isCancelled, fileGeneration == generation { payload = nil; message = "backup_invalid" }
+            }
         }
     }
     private func export() {

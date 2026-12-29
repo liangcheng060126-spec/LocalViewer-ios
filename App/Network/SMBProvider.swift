@@ -39,8 +39,12 @@ actor SMBProvider: RemoteProvider {
             guard !closed else { try? await client.disconnectShare(); throw NetworkFailure.cancelled }
             do { try await client.echo() }
             catch { try? await client.disconnectShare(); try await client.connectShare(name: share, encrypted: source.encryptedSMB) }
+            source.recordDiagnostic(.open, phase: .connect, outcome: .ok)
             return (client, fullPath, share)
-        } catch { connections[share] = nil; throw map(error) }
+        } catch {
+            source.recordDiagnostic(.open, failure: DiagnosticError.classify(error), phase: .connect)
+            connections[share] = nil; throw map(error)
+        }
     }
     private func map(_ error: Error) -> NetworkFailure {
         if let error = error as? NetworkFailure { return error }
@@ -50,10 +54,23 @@ actor SMBProvider: RemoteProvider {
         return .offline
     }
     func test() async throws -> String? {
+        do {
+            let result = try await testImpl()
+            source.recordDiagnostic(.testConnection, phase: .complete, outcome: .ok)
+            return result
+        } catch {
+            source.recordDiagnostic(.testConnection, failure: DiagnosticError.classify(error))
+            throw error
+        }
+    }
+    private func testImpl() async throws -> String? {
         if source.share.isEmpty {
             guard !source.encryptedSMB else { throw NetworkFailure.invalidAddress }
             let client = try manager(); defer { Task { try? await client.disconnectShare() } }
-            _ = try await client.listShares(); return nil
+            let shares = try await client.listShares()
+            source.recordDiagnostic(.list, phase: .response, outcome: .ok, detailCode: .sharesEnumerated)
+            source.recordDiagnostic(.list, phase: .parse, outcome: .ok, detailCode: .listing(shares.count))
+            return nil
         }
         let (client, path, share) = try await connection("")
         _ = try await client.contentsOfDirectory(atPath: path)
@@ -66,9 +83,20 @@ actor SMBProvider: RemoteProvider {
         return nil
     }
     func list(_ path: String, query: String, sort: ServerSort) async throws -> RemotePage {
+        do {
+            let result = try await listImpl(path, query: query, sort: sort)
+            source.recordDiagnostic(.list, phase: .complete, outcome: .ok, detailCode: .listing(result.entries.count))
+            return result
+        } catch {
+            source.recordDiagnostic(.list, failure: DiagnosticError.classify(error), phase: .response)
+            throw error
+        }
+    }
+    private func listImpl(_ path: String, query: String, sort: ServerSort) async throws -> RemotePage {
         if source.share.isEmpty, path.isEmpty {
             guard !source.encryptedSMB else { throw NetworkFailure.invalidAddress }
             let client = try manager(); let shares = try await client.listShares(); try? await client.disconnectShare()
+            source.recordDiagnostic(.list, phase: .response, outcome: .ok, detailCode: .sharesEnumerated)
             return RemotePage(entries: shares.map { RemoteEntry(id: $0.name, title: $0.name, path: $0.name, kind: .directory) })
         }
         let (client, fullPath, share) = try await connection(path)

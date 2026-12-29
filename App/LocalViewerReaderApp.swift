@@ -5,6 +5,7 @@ import UIKit
     @StateObject private var model = AppModel()
     @StateObject private var privacy = PrivacyController()
     @Environment(\.scenePhase) private var scenePhase
+    init() { _ = RuntimeDiagnostics.shared }
     var body: some Scene {
         WindowGroup {
             ZStack {

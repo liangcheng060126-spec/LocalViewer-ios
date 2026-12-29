@@ -118,6 +118,8 @@ import UIKit
         self.position = max(0, override ?? current.startMilliseconds); duration = current.endMilliseconds ?? 0
         let kind = forced ?? PlaybackRouter.engine(filename: current.item.location.relativePath, preference: preferences.engine(video: video))
         requestedKind = kind
+        RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: kind == .system ? .avplayer : .vlckit,
+                                         action: .open, phase: .validate, outcome: .ok)
         loadTask = Task { [weak self] in
             guard let self = self else { return }
             do {
@@ -139,10 +141,16 @@ import UIKit
                 engine.setScale(self.scale); engine.setVolume(Float(self.preferences.int(self.video ? "video_volume" : "music_volume")) / 100)
                 if self.playIntent, self.canPlay?() ?? true { engine.play() } else { self.playIntent = false; engine.pause() }
                 if let subtitleURL = self.subtitleURL { self.importSubtitle(subtitleURL) }
+                RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: kind == .system ? .avplayer : .vlckit,
+                                                 action: .open, phase: .complete, outcome: .ok)
                 self.ensureTicker(); self.didChange?()
                 await self.metadata?(current, resource, self)
             } catch {
                 guard self.generation == token, !Task.isCancelled else { return }
+                let diagnostic = DiagnosticError.classify(error)
+                RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: kind == .system ? .avplayer : .vlckit,
+                                                 action: .open, phase: diagnostic.phase, outcome: diagnostic.outcome,
+                                                 failureCode: diagnostic.failureCode, httpStatus: diagnostic.httpStatus, osErrorCode: diagnostic.osErrorCode, detailCode: diagnostic.detailCode)
                 self.failed(PlaybackErrors.failure(error))
             }
         }
@@ -154,8 +162,15 @@ import UIKit
         duration = min(MusicQueue.maximumMilliseconds, max(engine.duration, current?.endMilliseconds ?? 0))
         if case .failed(let failure) = engine.phase { failed(streamFailure ?? failure); return }
         if isFailure, engine.phase != .playing { return }
+        let previousPhase = phase
         phase = engine.phase
-        if phase == .playing { retry.reset() }
+        if phase == .playing {
+            if previousPhase != .playing {
+                RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: engine.kind == .system ? .avplayer : .vlckit,
+                                                 action: .play, phase: .decode, outcome: .ok)
+            }
+            retry.reset()
+        }
         if phase == .ended || (playing && current?.endMilliseconds.map { position >= $0 } == true) {
             guard !handlingEnd else { return }; handlingEnd = true; save(); advance(1, automatic: true)
         }
@@ -163,7 +178,14 @@ import UIKit
     }
     private func failed(_ failure: PlaybackFailure) {
         guard current != nil else { return }
+        RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: engineKind == .system ? .avplayer : .vlckit,
+                                         action: .play, phase: failure == .codec ? .decode : .complete,
+                                         outcome: failure == .cancelled ? .cancelled : .fail, failureCode: DiagnosticFailureCode(failure),
+                                         detailCode: failure == .codec ? .codecUnsupported : .none)
         if let fallback = PlaybackRouter.fallback(from: engineKind, failure: failure, preference: preferences.engine(video: video), alreadySwitched: switched) {
+            RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: fallback == .software ? .vlckit : .avplayer,
+                                             action: .fallback, phase: .decode, outcome: .fallback, failureCode: DiagnosticFailureCode(failure),
+                                             detailCode: fallback == .software ? .vlcFallback : .systemFallback)
             switched = true; begin(position: position, kind: fallback); return
         }
         phase = .failed(failure)

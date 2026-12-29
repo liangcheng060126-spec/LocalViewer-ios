@@ -22,6 +22,17 @@ import Foundation
         guard UserDefaults.standard.synchronize() else { throw BackupFailure.rollback }
     }
     static func apply(_ incoming: BackupPayload, mode: RestoreMode, model: AppModel) async throws {
+        do {
+            try await applyImpl(incoming, mode: mode, model: model)
+            RuntimeDiagnostics.shared.record(subsystem: .backup, protocolKind: .local, action: .backupRestore, phase: .commit, outcome: .ok)
+        } catch {
+            let diagnostic = DiagnosticError.classify(error)
+            RuntimeDiagnostics.shared.record(subsystem: .backup, protocolKind: .local, action: .backupRestore, phase: .validate,
+                                             outcome: diagnostic.outcome, failureCode: diagnostic.failureCode, osErrorCode: diagnostic.osErrorCode)
+            throw error
+        }
+    }
+    private static func applyImpl(_ incoming: BackupPayload, mode: RestoreMode, model: AppModel) async throws {
         guard !model.busy, model.selectedReader == nil, model.preview == nil,
               let store = model.store, let index = model.index else { throw BackupFailure.conflict }
         let lease = try RestoreLease.shared.acquire()

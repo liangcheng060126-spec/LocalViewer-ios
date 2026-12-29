@@ -40,6 +40,8 @@ import UIKit
     @State private var busy = false
     @State private var status: String?
     @State private var statusCode: Int?
+    @State private var statusFailed = false
+    @State private var diagnosticsCopied = false
     @State private var alternate = ""
     @State private var approvingAlternate = false
     @State private var rebinding = false
@@ -170,6 +172,14 @@ import UIKit
             Text(verbatim: message).font(.system(size: 14)).foregroundColor(theme.snackbarMessage)
                 .padding(12).frame(maxWidth: .infinity, alignment: .leading)
                 .background(theme.snackbarContainer, in: RoundedRectangle(cornerRadius: 4)).padding(.top, 8)
+            if statusFailed {
+                Button("runtime_diagnostics_copy") {
+                    guard UIApplication.shared.applicationState == .active,
+                          let text = try? RuntimeDiagnostics.shared.snapshot().markdown() else { return }
+                    UIPasteboard.general.string = text; diagnosticsCopied = true
+                }.font(.system(size: 14)).foregroundColor(theme.primary).frame(minHeight: 44)
+                if diagnosticsCopied { Text("copied").font(.caption).foregroundColor(theme.onSurfaceVariant) }
+            }
         }
         if busy { ProgressView().padding(.top, 8) }
     }
@@ -223,10 +233,18 @@ import UIKit
         }
     }
     private func test() async throws {
+        do { try await testImpl() }
+        catch {
+            source.recordDiagnostic(.testConnection, failure: DiagnosticError.classify(error))
+            throw error
+        }
+    }
+    private func testImpl() async throws {
         if source.kind == .smb { source = try SourceUIRules.smb(host: host, port: port, path: sharePath, source: source) }
         else if source.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { source.name = URL(string: source.address)?.host ?? "" }
         if anonymous { credential.username = ""; credential.password = ""; source.domain = "" }
         _ = try source.validated()
+        source.recordDiagnostic(.testConnection, phase: .validate, outcome: .ok)
         if [.emby, .jellyfin].contains(source.kind), !credential.password.isEmpty {
             let login = try await ServerLogin.fin(source: source, credentials: credential)
             credential.token = login.token; source.userID = login.userID; source.serverID = login.serverID
@@ -242,12 +260,12 @@ import UIKit
         catch { await provider.close(); throw error }
     }
     private func perform(_ operation: @escaping @MainActor () async throws -> Void) {
-        guard !busy else { return }; busy = true; status = nil; statusCode = nil
+        guard !busy else { return }; busy = true; status = nil; statusCode = nil; statusFailed = false; diagnosticsCopied = false
         Task {
             defer { busy = false }
             do { try await operation() }
-            catch let error as MediaServerHttpError { status = NetworkFailure.http(error.status).key; statusCode = error.status }
-            catch { status = HTTPTransport.failure(error).key }
+            catch let error as MediaServerHttpError { status = NetworkFailure.http(error.status).key; statusCode = error.status; statusFailed = true }
+            catch { status = HTTPTransport.failure(error).key; statusFailed = true }
         }
     }
 }

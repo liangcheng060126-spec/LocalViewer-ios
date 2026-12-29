@@ -127,7 +127,7 @@ final class UIPrivacyVersionTests: XCTestCase {
     }
     func testBuild8ReportRetainsExactNineFieldWhitelist() throws {
         let report = DiagnosticReport(channel: .local, device: .iphone, systemMajor: 18, systemMinor: 0, physical: true, statuses: [:])
-        XCTAssertEqual(report.appVersion, "1.1.2"); XCTAssertEqual(report.build, 9)
+        XCTAssertEqual(report.appVersion, "1.1.3"); XCTAssertEqual(report.build, 10)
         let object = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(try report.json().utf8)) as? [String: Any])
         XCTAssertEqual(Set(object.keys), ["schema_version", "app_version", "build", "rules_version", "build_channel", "device_class", "system_version", "is_physical_device", "probes"])
         XCTAssertEqual(object.count, 9)

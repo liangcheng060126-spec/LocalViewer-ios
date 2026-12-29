@@ -22,6 +22,18 @@ import Foundation
         return payload
     }
     static func export(_ model: AppModel, selection: BackupSelection, password: String?) async throws -> Data {
+        do {
+            let result = try await exportImpl(model, selection: selection, password: password)
+            RuntimeDiagnostics.shared.record(subsystem: .backup, protocolKind: .local, action: .backupExport, phase: .storage, outcome: .ok)
+            return result
+        } catch {
+            let diagnostic = DiagnosticError.classify(error)
+            RuntimeDiagnostics.shared.record(subsystem: .backup, protocolKind: .local, action: .backupExport, phase: .validate,
+                                             outcome: diagnostic.outcome, failureCode: diagnostic.failureCode, osErrorCode: diagnostic.osErrorCode)
+            throw error
+        }
+    }
+    private static func exportImpl(_ model: AppModel, selection: BackupSelection, password: String?) async throws -> Data {
         guard !model.busy, let store = model.store, let index = model.index else { throw BackupFailure.conflict }
         let lease = try RestoreLease.shared.acquire()
         defer { RestoreLease.shared.release(lease) }

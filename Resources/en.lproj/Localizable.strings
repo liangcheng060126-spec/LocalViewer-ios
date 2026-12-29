@@ -713,3 +713,10 @@
 "copy" = "Copy";
 "search" = "Search";
 "network_test_required_ios" = "iOS always tests the connection before saving.";
+"runtime_diagnostics_title" = "Runtime diagnostic log";
+"runtime_diagnostics_count" = "Runtime diagnostic log (latest %ld events)";
+"runtime_diagnostics_privacy" = "Only fixed categories and limited numeric codes are kept in memory (up to 80 events). No addresses, account details, filenames or error messages. Cleared when the app exits.";
+"runtime_diagnostics_copy" = "Copy redacted diagnostic log";
+"runtime_diagnostics_clear" = "Clear runtime log";
+"runtime_diagnostics_empty" = "No runtime events yet.";
+"diagnostics_copy_full" = "Copy full diagnostic report (offline checks + runtime log)";

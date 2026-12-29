@@ -654,6 +654,37 @@ def verify_ui_consistency(project, en, zh):
     print('PASS UI-01..UI-31 strict original-source theme / precise chrome / four stacks / empty library / all secondary surfaces / preserved actions')
 
 
+def audit_runtime_diagnostics():
+    core = text('Core/RuntimeDiagnostics.swift')
+    clean = stripped_swift(core)
+    event = swift_body(core, 'struct RuntimeDiagnosticEvent:')
+    expected = {
+        'seq': 'Int', 'elapsedMs': 'Int', 'subsystem': 'DiagnosticSubsystem', 'protocolKind': 'DiagnosticProtocol',
+        'action': 'DiagnosticAction', 'phase': 'DiagnosticPhase', 'outcome': 'DiagnosticOutcome',
+        'failureCode': 'DiagnosticFailureCode', 'httpStatus': 'Int?', 'osErrorCode': 'Int?',
+        'hostClass': 'DiagnosticHostClass', 'schemeClass': 'DiagnosticSchemeClass', 'portClass': 'DiagnosticPortClass',
+        'detailCode': 'DiagnosticDetailCode'
+    }
+    require(dict(re.findall(r'\blet (\w+): (\w+\??)\s*\n', event)) == expected, 'Runtime event exact typed whitelist; no free text')
+    for forbidden in ['UserDefaults', 'FileManager', 'localizedDescription', 'userInfo', 'NSLog', 'print(', 'Date(', 'timeIntervalSince1970']:
+        require(forbidden not in clean, 'Runtime diagnostics forbidden persistence / private input: ' + forbidden)
+    for token in ['static let capacity = 80', 'NSLock()', '@unchecked Sendable', 'DispatchTime.now()', 'allowedOSCode', '(100...599).contains', 'fileprivate init(seq:', 'func clear()', 'func snapshot()']:
+        require(token in core, 'Runtime bounded / numeric / concurrency boundary: ' + token)
+    version = text('Core/DiagnosticReport.swift')
+    for field in ['appVersion', 'build']:
+        literal = re.search(r'let ' + field + r' = ([^\n]+)', version)[1]
+        require('let ' + field + ' = ' + literal in core, 'Runtime and offline report version match: ' + field)
+    tests = text('Tests/ReaderCoreTests/RuntimeDiagnosticsTests.swift')
+    for case in ['HostClassificationNeverReturnsTheHost', 'RingBufferKeepsLatest80InOrder', 'ConcurrentWritesAndSnapshotsAreAtomic', 'ConcurrentClearAndWritesNeverExceedCapacity', 'HTTPAndOSIntegersAreValidatedAtStorageBoundary', 'JSONHasExactWhitelistAndNoSensitiveInput', 'OfflineReportRemainsNineFieldsWhenCombined']:
+        require('func test' + case + '(' in tests, 'Runtime XCTest coverage: ' + case)
+    for name in ['App/Network/HTTPTransport.swift', 'App/Network/RemoteProvider.swift', 'App/Network/SMBProvider.swift', 'App/Playback/MediaSession.swift', 'App/Playback/AVPlayerEngine.swift', 'App/Backup/BackupService.swift', 'App/Backup/RestoreService.swift', 'App/Backup/BackupSettings.swift']:
+        require('recordDiagnostic' in text(name) or 'RuntimeDiagnostics.shared.record' in text(name), 'Runtime actual adapter: ' + name)
+    view = text('App/Settings/DiagnosticsView.swift')
+    require(all(token in view for token in ['LVSettingsGroupCard(', 'runtime_diagnostics_clear', 'diagnostics_copy_full', '.privacySensitive()', '.markdown(offline: report)']), 'Runtime themed UI / explicit combined copy / clear')
+    require('runtime_diagnostics_copy' in text('App/Sources/SourceManager.swift'), 'Connection failure inline diagnostic copy')
+    print('PASS runtime diagnostics exact typed whitelist / memory ring / adapters / explicit copy / privacy gates')
+
+
 def main():
     required = ['README.md', 'LICENSE', 'NOTICE', '.gitattributes', '.gitignore', 'project.yml', 'Package.swift', 'codemagic.yaml', '.github/workflows/ios-unsigned-ipa.yml', 'Config/Info.plist', 'Resources/PrivacyInfo.xcprivacy']
     groups = {
@@ -678,7 +709,7 @@ def main():
             require(isinstance(independent, dict) and independent.keys() == parsed[name].keys(), name + ': independent YAML parser mismatch')
     project = parsed['project.yml']; settings = project['settings']['base']
     require(project['name'] == 'LocalViewerReader', 'Project name')
-    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.2', 'CURRENT_PROJECT_VERSION': '9', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
+    for key, expected in {'SWIFT_VERSION': '5.0', 'SWIFT_STRICT_CONCURRENCY': 'minimal', 'IPHONEOS_DEPLOYMENT_TARGET': '16.0', 'MARKETING_VERSION': '1.1.3', 'CURRENT_PROJECT_VERSION': '10', 'TARGETED_DEVICE_FAMILY': '1,2'}.items(): require(settings[key] == expected, key)
     target = project['targets']['LocalViewerReader']
     require([x['path'] for x in target['sources']] == ['App', 'Core', 'Resources'], 'Target file membership')
     require(target['settings']['base']['PRODUCT_BUNDLE_IDENTIFIER'] == 'moe.tarsin.localviewer.ios', 'Bundle ID')
@@ -769,6 +800,7 @@ def main():
         if name != 'image':
             with zipfile.ZipFile(io.BytesIO(raw)) as archive: require(archive.read('probe.txt') == b'hello', 'Embedded ZIP fixture')
     print('PASS diagnostic whitelist and embedded Stored / Deflate / image fixtures')
+    audit_runtime_diagnostics()
 
     installer = text('scripts/install-xcodegen.sh'); build = text('scripts/build-unsigned-ipa.sh')
     checksum = 'a2e905fb68446e9bb4008cdfe2e13e3f176d0cbcca828b71770f8e53fca91b73'

@@ -50,6 +50,10 @@ import UIKit
                 guard let self = self, self.generation == token else { return }
                 if observed.status == .failed {
                     let status = observed.errorLog()?.events.last?.errorStatusCode
+                    let diagnostic = DiagnosticError.classify(observed.error ?? PlaybackFailure.codec)
+                    RuntimeDiagnostics.shared.record(subsystem: .playback, protocolKind: .avplayer, action: .play, phase: .decode,
+                                                     outcome: diagnostic.outcome, failureCode: diagnostic.failureCode,
+                                                     httpStatus: status, osErrorCode: diagnostic.osErrorCode, detailCode: diagnostic.detailCode)
                     self.phase = .failed(PlaybackErrors.failure(observed.error ?? PlaybackFailure.codec, httpStatus: status)); self.changed?()
                 } else if observed.status == .readyToPlay, self.intended { self.play() }
             }
